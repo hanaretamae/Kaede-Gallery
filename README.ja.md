@@ -113,6 +113,8 @@ cargo run --release -p gallery-cli -- scan /tmp/kaede-gallery-demo
 ## プロジェクト情報
 
 - [設計と実装の基準](docs/design.md)
+- [文書一覧](docs/README.md)
+- [AI エージェント向け指示](AGENTS.md)
 - [開発環境とチェック](CONTRIBUTING.ja.md)
 - [サードパーティ通知](THIRD_PARTY_NOTICES.ja.md)
 - [MIT License](LICENSE)

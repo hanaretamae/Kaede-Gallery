@@ -118,6 +118,8 @@ Do not use a personal Vault as test data.
 ## Project information
 
 - [Design and implementation contract](docs/design.md)
+- [Documentation map](docs/README.md)
+- [AI agent instructions](AGENTS.md)
 - [Developer setup and checks](CONTRIBUTING.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
 - [MIT License](LICENSE)

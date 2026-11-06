@@ -7,8 +7,9 @@ English: [CONTRIBUTING.md](CONTRIBUTING.md)
 > 一般サポート窓口ではなく、Pull Request は collaborator に限定しています。
 > 以下は開発者向けの手順です。
 
-変更前に [`AGENTS.md`](AGENTS.md)、[AI 向け指示](.github/copilot-instructions.md)、
-[`docs/design.md`](docs/design.md) を確認してください。
+変更前に [`AGENTS.md`](AGENTS.md) と [`docs/design.md`](docs/design.md) を確認してください。
+各文書の役割は [`docs/README.md`](docs/README.md)、AI を利用した開発の詳細方針は
+[`docs/AI_DEVELOPMENT.md`](docs/AI_DEVELOPMENT.md) にあります。
 アーキテクチャ・挙動・プライバシー・セキュリティ・フェーズ境界については
 設計文書を基準とし、矛盾があれば黙って要件を変更せずに報告してください。
 

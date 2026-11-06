@@ -6,8 +6,10 @@
 > to collaborators. This guide describes the project development workflow.
 > See [the Japanese version](CONTRIBUTING.ja.md).
 
-Read [`AGENTS.md`](AGENTS.md), [the AI instructions](.github/copilot-instructions.md),
-and [`docs/design.md`](docs/design.md) before making changes. The design
+Read [`AGENTS.md`](AGENTS.md) and [`docs/design.md`](docs/design.md) before
+making changes. [`docs/README.md`](docs/README.md) lists the role of each
+document, and [`docs/AI_DEVELOPMENT.md`](docs/AI_DEVELOPMENT.md) describes the
+detailed AI-assisted development policy. The design
 document is authoritative for architecture, behavior, privacy, security, and
 phase boundaries. Report conflicts rather than silently changing those
 requirements.
