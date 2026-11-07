@@ -128,7 +128,6 @@ internal enum class GallerySettingsPage {
 private val GallerySettingsPage.parent: GallerySettingsPage?
     get() = when (this) {
         GallerySettingsPage.HOME -> null
-        GallerySettingsPage.LIST_DISPLAY -> GallerySettingsPage.APPEARANCE
         GallerySettingsPage.LICENSES -> GallerySettingsPage.ABOUT
         else -> GallerySettingsPage.HOME
     }
@@ -356,6 +355,11 @@ private fun GallerySettingsContent(
                             GallerySettingsPage.APPEARANCE,
                         ),
                         SettingsNavigationEntry(
+                            strings.listDisplay,
+                            Icons.AutoMirrored.Filled.ViewList,
+                            GallerySettingsPage.LIST_DISPLAY,
+                        ),
+                        SettingsNavigationEntry(
                             strings.vault,
                             Icons.Filled.Folder,
                             GallerySettingsPage.VAULT,
@@ -419,20 +423,7 @@ private fun GallerySettingsContent(
                 }
 
                 if (page == GallerySettingsPage.APPEARANCE) {
-                AppearanceSettingsList(settings, stateHolder, strings)
-                SettingsNavigationGroup(
-                    entries = listOf(
-                        SettingsNavigationEntry(
-                            strings.listDisplay,
-                            Icons.AutoMirrored.Filled.ViewList,
-                            GallerySettingsPage.LIST_DISPLAY,
-                        ),
-                    ),
-                    selectedPage = null,
-                    onNavigate = navigateTo,
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
+                    AppearanceSettingsList(settings, stateHolder, strings)
                 }
 
                 if (page == GallerySettingsPage.VAULT && hasVaultSettings) {
@@ -867,7 +858,7 @@ private fun GallerySettingsContent(
                     }
                     SettingsPageColumn(
                         scrollState = pageScrollState,
-                        modifier = Modifier.fillMaxSize().then(predictiveBackExit(pages.preview))
+                        modifier = Modifier.fillMaxSize().then(predictiveBackPage(pages.preview))
                             .testTag("SettingsDetailPane"),
                     ) {
                         Text(
@@ -891,7 +882,7 @@ private fun GallerySettingsContent(
             val pageScrollState = rememberScrollState()
             val pageScrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
             Scaffold(
-                modifier = Modifier.fillMaxSize().then(predictiveBackExit(pages.preview))
+                modifier = Modifier.fillMaxSize().then(predictiveBackPage(pages.preview))
                     .nestedScroll(pageScrollBehavior.nestedScrollConnection),
                 containerColor = MaterialTheme.colorScheme.background,
                 topBar = {

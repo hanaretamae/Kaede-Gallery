@@ -374,7 +374,7 @@ fun KaedeGalleryApp(
                     }
                 },
             ) { currentDestination ->
-                Box(Modifier.fillMaxSize().then(predictiveBackExit(navigation.preview))) {
+                Box(Modifier.fillMaxSize().then(predictiveBackPage(navigation.preview))) {
                 when (currentDestination) {
                     GalleryDestination.Settings -> GallerySettingsScreen(
                         stateHolder = activeSettingsStateHolder,

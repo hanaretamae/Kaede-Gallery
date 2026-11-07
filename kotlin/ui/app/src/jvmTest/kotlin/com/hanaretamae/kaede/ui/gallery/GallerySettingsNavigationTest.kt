@@ -251,14 +251,23 @@ class GallerySettingsNavigationTest {
         compose.runOnIdle { assertNotNull(backHandler).invoke() }
         compose.onNodeWithText("Kaede Gallery").assertIsDisplayed()
 
-        // Gallery list is a subpage of Appearance.
+        // Paging and list is a General page on the home list, not an Appearance subpage.
         compose.runOnIdle { assertNotNull(backHandler).invoke() }
-        compose.onNode(hasText(strings.appearance) and hasClickAction()).performClick()
         compose.onNode(hasText(strings.listDisplay) and hasClickAction())
             .performScrollTo().performClick()
         compose.onNodeWithText(strings.pageSize).assertIsDisplayed()
         compose.runOnIdle { assertNotNull(backHandler).invoke() }
+        compose.onNodeWithText(strings.general).assertIsDisplayed()
+        compose.runOnIdle { assertNull(backHandler) }
+    }
+
+    @Test
+    fun appearancePageNoLongerContainsPagingAndList() {
+        showSettings()
+        val strings = EnglishGallerySettingsStrings
+        compose.onNode(hasText(strings.appearance) and hasClickAction()).performClick()
         compose.onNodeWithText(strings.theme).assertIsDisplayed()
+        compose.onNodeWithText(strings.listDisplay).assertDoesNotExist()
     }
 
     @Test
@@ -478,7 +487,6 @@ class GallerySettingsNavigationTest {
     fun listDisplayPageDoesNotOfferUnavailableMediaIconToggle() {
         showSettings()
         val strings = EnglishGallerySettingsStrings
-        compose.onNode(hasText(strings.appearance) and hasClickAction()).performClick()
         compose.onNode(hasText(strings.listDisplay) and hasClickAction())
             .performScrollTo().performClick()
 

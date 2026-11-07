@@ -81,6 +81,8 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -391,22 +393,35 @@ fun GalleryScreen(
                                 )
                             }
                         }
-                        KaedeIconButton(
-                            label = strings.reload,
-                            onClick = {
-                                val rescan = onRescan
-                                if (rescan == null) {
-                                    stateHolder.refresh()
-                                } else {
-                                    stateHolder.rescan(rescan)
-                                }
-                            },
-                            enabled = !state.loading && !state.rescanning,
-                            colors = IconButtonDefaults.iconButtonColors(
-                                disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            ),
-                        ) {
-                            Icon(Icons.Filled.Refresh, strings.reload)
+                        // A Vault rescan can take a while (notably Android SAF enumeration), so
+                        // show progress in place of the button instead of a disabled button.
+                        if (state.rescanning) {
+                            Box(
+                                modifier = Modifier.size(48.dp).semantics {
+                                    contentDescription = strings.reloading
+                                },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                LoadingIndicator(Modifier.size(40.dp))
+                            }
+                        } else {
+                            KaedeIconButton(
+                                label = strings.reload,
+                                onClick = {
+                                    val rescan = onRescan
+                                    if (rescan == null) {
+                                        stateHolder.refresh()
+                                    } else {
+                                        stateHolder.rescan(rescan)
+                                    }
+                                },
+                                enabled = !state.loading,
+                                colors = IconButtonDefaults.iconButtonColors(
+                                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                ),
+                            ) {
+                                Icon(Icons.Filled.Refresh, strings.reload)
+                            }
                         }
                         KaedeIconButton(label = strings.settings, onClick = onSettings) {
                             Icon(Icons.Filled.Settings, strings.settings)

@@ -370,7 +370,9 @@ the field height. Text entry uses filled Material 3 `TextField` components
 with expressive theme shapes. Filter actions use icons, and tag-chip rows use
 tight vertical spacing. Vault change and forget
 actions are available only in Settings. The app bar uses icon buttons for
-filters, item jump, rescan, and settings.
+filters, item jump, rescan, and settings. On both platforms the rescan button
+starts a full Vault rescan and is replaced by a loading indicator until the
+rescan finishes.
 Gallery, settings, and detail-view toolbars share the 64dp small top app bar
 height below their platform status-bar insets, with `titleLarge` titles. The
 gallery and settings bars use pinned scroll behavior with a transparent
@@ -408,16 +410,15 @@ for unselected choices while retaining Material's selected and disabled colors
 and checked semantics. The example-note preview uses a one-dp `outline`
 frame in both themes. Help guidance is grouped under localized headings and
 rendered as native text.
-The home page contains only navigation rows, grouped as General (Appearance and
-Vault pages), Notes (Note, Tags, and example-note pages), and About this app
-(About, Data — import/export/reset — and Help). The Appearance page groups Theme
-(including system accent and pure black), Font, and Language lists and contains a
-Gallery list subpage (page size, columns, display switches, and unavailable-media
-icons). The Vault page shows the selected Vault with a change button, the
+The home page contains only navigation rows, grouped as General (Appearance,
+Paging and list, and Vault pages), Notes (Note, Tags, and example-note pages),
+and About this app (About, Data — import/export/reset — and Help). The
+Appearance page groups Theme (including system accent and pure black), Font,
+and Language lists. The Paging and list page contains page size, columns, and
+display switches. The Vault page shows the selected Vault with a change button, the
 scan-warning summary with details and rescan, and a destructive forget row; the
 home row for the Vault page has no subtitle. Back from a subpage returns to its
-parent page: Gallery list to Appearance, open-source licenses to About, and other
-pages to the home page.
+parent page: open-source licenses to About, and other pages to the home page.
 At window widths of 840dp or more (Material's expanded width class), settings use a
 list-detail layout: the home list stays in a 360dp leading pane, marks the open
 top-level page as selected, and the page opens beside it with its title as a
@@ -467,11 +468,16 @@ motion scheme, including animated layout expansion so the media viewport does
 not jump when the toolbar appears. Android predictive-back gestures use
 `PredictiveBackHandler` to track left- and right-edge gesture progress. While the
 gesture is in progress, the destination Back returns to is drawn behind, and
-the surface that Back will leave follows Material's full-screen predictive-back
-preview: it scales to 90% and shifts away from the swipe edge by at most
-`width / 20 - 8dp`. Navigation uses a seekable transition, so a committed
-gesture continues from the gesture position and fades the surface out, while a
-cancelled gesture animates back to rest. Leaving settings or a viewer note
+the surfaces follow the Material 3 Expressive full-screen predictive-back
+motion: the surface that Back will leave scales to 90%, shifts away from the
+swipe edge by at most `width / 20 - 8dp`, and rounds its corners to 28dp; the
+destination behind starts offset by up to 96dp toward the swipe edge under a
+black scrim (20% in light themes, 80% in dark themes). Navigation uses a
+seekable transition, so a committed gesture continues from the gesture
+position with emphasized-decelerate easing over 450ms: the leaving surface
+fades out early while the destination settles into place and its scrim fades.
+A cancelled gesture returns to rest with a non-bouncy spring. The surfaces do
+not follow the vertical touch position. Leaving settings or a viewer note
 previews the whole route over the gallery or the previous note. A single-pane
 settings subpage previews the whole page, including its top app bar, over its
 parent page; in two panes only the detail pane moves, over the parent detail

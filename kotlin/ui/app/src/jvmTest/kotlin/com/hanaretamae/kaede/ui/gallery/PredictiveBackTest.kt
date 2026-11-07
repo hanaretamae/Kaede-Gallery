@@ -46,14 +46,14 @@ class PredictiveBackTest {
                 },
             ) { destination ->
                 Box(
-                    Modifier.size(400.dp).then(predictiveBackExit(navigation.preview))
+                    Modifier.size(400.dp).then(predictiveBackPage(navigation.preview))
                         .background(Color.White),
                 ) { Text(destination) }
             }
         }
     }
 
-    private fun left(text: String) = compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.left
+    private fun left(text: String) = compose.onNodeWithText(text).fetchSemanticsNode().positionInRoot.x
 
     @Test
     fun gestureShowsTheDestinationBehindAndCancelReturnsToTheCurrentOne() {
@@ -105,6 +105,42 @@ class PredictiveBackTest {
         compose.waitForIdle()
         compose.onNodeWithText("Second note").assertDoesNotExist()
         compose.onNodeWithText("First note").assertExists()
+    }
+
+    @Test
+    fun destinationBehindStartsWithParallaxAndSettlesWhenBackCommits() {
+        showNavigation()
+        compose.runOnIdle { stack = stack + "Viewer" }
+        compose.waitForIdle()
+        val restingLeft = left("Viewer")
+
+        compose.runOnIdle { progress = 0.5f }
+        compose.waitForIdle()
+        assertTrue(left("Gallery") < restingLeft, "a left-edge gesture offsets the page behind left")
+
+        compose.runOnIdle { progress = -0.5f }
+        compose.waitForIdle()
+        assertTrue(left("Gallery") < restingLeft, "the parallax direction is fixed at gesture start")
+
+        compose.runOnIdle {
+            stack = stack.dropLast(1)
+            progress = 0f
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Viewer").assertDoesNotExist()
+        assertEquals(restingLeft, left("Gallery"))
+    }
+
+    @Test
+    fun rightEdgeGestureOffsetsTheDestinationBehindToTheRight() {
+        showNavigation()
+        compose.runOnIdle { stack = stack + "Viewer" }
+        compose.waitForIdle()
+        val restingLeft = left("Viewer")
+
+        compose.runOnIdle { progress = -0.5f }
+        compose.waitForIdle()
+        assertTrue(left("Gallery") > restingLeft, "a right-edge gesture offsets the page behind right")
     }
 
     @Test
