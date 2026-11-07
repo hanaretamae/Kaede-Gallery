@@ -336,6 +336,12 @@ fun GalleryViewerScreen(
             mediaOffset.value = Offset.Zero
         }
 
+        fun copyPageUrl(url: String) {
+            coroutineScope.launch {
+                clipboard.setClipEntry(plainTextClipEntry(url))
+                snackbarHostState.showSnackbar(strings.copiedPageUrl)
+            }
+        }
         val activeMedia = state.selectedMedia
         val mediaState = activeMedia?.let {
             GalleryViewerMediaState(
@@ -378,125 +384,49 @@ fun GalleryViewerScreen(
                     targetOffsetY = { -it / 2 },
                 ) + fadeOut(animationSpec = motionScheme.defaultEffectsSpec()),
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth()
-                        .background(viewerTopBarColor)
-                        .windowInsetsPadding(WindowInsets.statusBars)
-                        .heightIn(min = 64.dp)
-                        .padding(horizontal = 4.dp)
-                        .testTag("viewer-details-toolbar"),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    CompositionLocalProvider(
-                        LocalContentColor provides viewerTopBarContentColor,
-                    ) {
-                        KaedeIconButton(
-                            label = strings.close,
-                            onClick = {
-                                viewerClosing = true
-                                onClose()
-                            },
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, strings.close)
-                        }
-                        Spacer(Modifier.width(4.dp))
-                        val note = state.note
-                        val noteTitle = note?.let { galleryViewerTitle(it.path, it.title) }
-                        if (noteTitle != null) {
-                            Text(
-                                text = noteTitle,
-                                style = MaterialTheme.typography.titleLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
-                            )
-                        } else {
-                            Spacer(Modifier.weight(1f))
-                        }
-                        if (onWindowFullscreenChanged != null && state.selectedMedia != null) {
-                            KaedeIconButton(
-                                label = if (windowFullscreen) {
-                                    strings.exitFullscreen
-                                } else {
-                                    strings.fullscreen
-                                },
-                                onClick = {
-                                    if (windowFullscreen || presentation.value.fullscreen) {
-                                        if (presentation.value.fullscreen) {
-                                            exitFullscreen()
-                                        } else {
-                                            onWindowFullscreenChanged(false)
-                                        }
+                GalleryViewerToolbar(
+                    title = state.note?.let { galleryViewerTitle(it.path, it.title) },
+                    containerColor = viewerTopBarColor,
+                    contentColor = viewerTopBarContentColor,
+                    strings = strings,
+                    onClose = {
+                        viewerClosing = true
+                        onClose()
+                    },
+                    windowFullscreen = windowFullscreen,
+                    onToggleWindowFullscreen = onWindowFullscreenChanged
+                        ?.takeIf { state.selectedMedia != null }
+                        ?.let { changeWindowFullscreen ->
+                            {
+                                if (windowFullscreen || presentation.value.fullscreen) {
+                                    if (presentation.value.fullscreen) {
+                                        exitFullscreen()
                                     } else {
-                                        enterFullscreen()
-                                        onWindowFullscreenChanged(true)
+                                        changeWindowFullscreen(false)
                                     }
-                                },
-                            ) {
-                                Icon(
-                                    if (windowFullscreen) Icons.Filled.FullscreenExit
-                                    else Icons.Filled.Fullscreen,
-                                    if (windowFullscreen) strings.exitFullscreen
-                                    else strings.fullscreen,
-                                )
+                                } else {
+                                    enterFullscreen()
+                                    changeWindowFullscreen(true)
+                                }
                             }
-                        }
-                        if (mediaActions.isNotEmpty()) {
-                            KaedeIconButton(
-                                label = strings.openMedia,
-                                onClick = { showMediaActions = !showMediaActions },
-                            ) {
-                                Icon(Icons.Filled.MoreVert, strings.openMedia)
-                            }
-                        }
-                        val currentNote = state.note
-                        if (currentNote != null && onOpenVaultNote != null) {
-                            KaedeIconButton(
-                                label = strings.openNoteInObsidian,
-                                onClick = { onOpenVaultNote(currentNote.path) },
-                            ) {
-                                Icon(
-                                    Icons.AutoMirrored.Filled.OpenInNew,
-                                    strings.openNoteInObsidian,
-                                )
-                            }
-                        }
-                    }
-                }
+                        },
+                    onToggleMediaActions = { showMediaActions = !showMediaActions }
+                        .takeIf { mediaActions.isNotEmpty() },
+                    onOpenInObsidian = state.note?.let { currentNote ->
+                        onOpenVaultNote?.let { openNote -> { openNote(currentNote.path) } }
+                    },
+                )
             }
 
-            AnimatedVisibility(
+            GalleryViewerMediaActionsMenu(
                 visible = showMediaActions && mediaActions.isNotEmpty() &&
                     presentation.value.detailsVisible && !presentation.value.fullscreen,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut(),
-            ) {
-                Box(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                    contentAlignment = Alignment.CenterEnd,
-                ) {
-                    Surface(
-                        modifier = Modifier.widthIn(min = 200.dp, max = 320.dp).padding(bottom = 8.dp),
-                        shape = MaterialTheme.shapes.large,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    ) {
-                        Column {
-                            mediaActions.forEachIndexed { index, (label, icon, action) ->
-                                KaedeMenuItem(
-                                    text = label,
-                                    index = index,
-                                    count = mediaActions.size,
-                                    leadingIcon = icon,
-                                    onClick = {
-                                        showMediaActions = false
-                                        action()
-                                    },
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+                actions = mediaActions,
+                onActionSelected = { (_, _, action) ->
+                    showMediaActions = false
+                    action()
+                },
+            )
 
             val media = state.selectedMedia
             if (state.loading) {
@@ -570,60 +500,23 @@ fun GalleryViewerScreen(
                         ) {
                             Text(strings.noMedia, style = MaterialTheme.typography.titleMedium)
                         }
-                        AnimatedVisibility(
-                            visible = state.note != null &&
-                                presentation.value.detailsVisible &&
-                                !presentation.value.fullscreen,
-                            enter = expandVertically(
-                                animationSpec = motionScheme.defaultSpatialSpec(),
-                            ) + fadeIn(animationSpec = motionScheme.defaultEffectsSpec()),
-                            exit = shrinkVertically(
-                                animationSpec = motionScheme.defaultSpatialSpec(),
-                            ) + fadeOut(animationSpec = motionScheme.defaultEffectsSpec()),
-                        ) {
-                            state.note?.let { note ->
-                                Column(
-                                    modifier = Modifier.fillMaxWidth()
-                                        .height(detailsPanelHeight)
-                                        .zIndex(1f)
-                                        .viewerDetailsPanelExpansion(
-                                            enabled = presentation.value.detailsVisible &&
-                                                !presentation.value.fullscreen,
-                                            scrollState = detailsScrollState,
-                                            panelExpansion = detailsPanelExpansionPx,
-                                            expandDistancePx = detailsExpansionDistancePx,
-                                        )
-                                        .verticalScroll(
-                                            detailsScrollState,
-                                            enabled = detailsScrollState.maxValue > 0 ||
-                                                detailsPanelExpansionPx.floatValue > 0f,
-                                        )
-                                        .background(MaterialTheme.colorScheme.surfaceContainer)
-                                        .padding(16.dp),
-                                ) {
-                                    CompositionLocalProvider(
-                                        LocalContentColor provides MaterialTheme.colorScheme.onSurface,
-                                    ) {
-                                        NoteDetails(
-                                            note,
-                                            strings,
-                                            onExternalLink,
-                                            onOpenNote,
-                                            onCopyPageUrl = { url ->
-                                                coroutineScope.launch {
-                                                    clipboard.setClipEntry(plainTextClipEntry(url))
-                                                    snackbarHostState.showSnackbar(strings.copiedPageUrl)
-                                                }
-                                            },
-                                            tagColorRules,
-                                            hiddenTagPrefixes,
-                                            noteStructure,
-                                            onTagClick,
-                                        )
-                                    }
-                                }
-                            }
-                        }
+                        GalleryViewerDetailsPanel(
+                            visible = presentation.value.detailsVisible && !presentation.value.fullscreen,
+                            note = state.note,
+                            height = detailsPanelHeight,
+                            motionScheme = motionScheme,
+                            scrollState = detailsScrollState,
+                            panelExpansion = detailsPanelExpansionPx,
+                            expandDistancePx = detailsExpansionDistancePx,
+                            strings = strings,
+                            onExternalLink = onExternalLink,
+                            onOpenNote = onOpenNote,
+                            onCopyPageUrl = ::copyPageUrl,
+                            tagColorRules = tagColorRules,
+                            hiddenTagPrefixes = hiddenTagPrefixes,
+                            noteStructure = noteStructure,
+                            onTagClick = onTagClick,
+                        )
                     }
                 }
             } else if (media != null) {
@@ -1005,61 +898,23 @@ fun GalleryViewerScreen(
                                 }
                             }
                         }
-                        AnimatedVisibility(
-                            visible = state.note != null &&
-                                presentation.value.detailsVisible &&
-                                !presentation.value.fullscreen,
-                            enter = expandVertically(
-                                animationSpec = motionScheme.defaultSpatialSpec(),
-                            ) + fadeIn(animationSpec = motionScheme.defaultEffectsSpec()),
-                            exit = shrinkVertically(
-                                animationSpec = motionScheme.defaultSpatialSpec(),
-                            ) + fadeOut(animationSpec = motionScheme.defaultEffectsSpec()),
-                        ) {
-                            state.note?.let { note ->
-                                Column(
-                                    modifier = Modifier.fillMaxWidth()
-                                        .height(detailsPanelHeight)
-                                        .zIndex(1f)
-                                        .viewerDetailsPanelExpansion(
-                                            enabled = presentation.value.detailsVisible &&
-                                                !presentation.value.fullscreen,
-                                            scrollState = detailsScrollState,
-                                            panelExpansion = detailsPanelExpansionPx,
-                                            expandDistancePx = detailsExpansionDistancePx,
-                                        )
-                                        .verticalScroll(
-                                            detailsScrollState,
-                                            enabled = detailsScrollState.maxValue > 0 ||
-                                                detailsPanelExpansionPx.floatValue > 0f,
-                                        )
-                                        .background(MaterialTheme.colorScheme.surfaceContainer)
-                                        .testTag("viewer-note-details")
-                                        .padding(16.dp),
-                                ) {
-                                    CompositionLocalProvider(
-                                        LocalContentColor provides MaterialTheme.colorScheme.onSurface,
-                                    ) {
-                                        NoteDetails(
-                                            note,
-                                            strings,
-                                            onExternalLink,
-                                            onOpenNote,
-                                            onCopyPageUrl = { url ->
-                                                coroutineScope.launch {
-                                                    clipboard.setClipEntry(plainTextClipEntry(url))
-                                                    snackbarHostState.showSnackbar(strings.copiedPageUrl)
-                                                }
-                                            },
-                                            tagColorRules,
-                                            hiddenTagPrefixes,
-                                            noteStructure,
-                                            onTagClick,
-                                        )
-                                    }
-                                }
-                            }
-                        }
+                        GalleryViewerDetailsPanel(
+                            visible = presentation.value.detailsVisible && !presentation.value.fullscreen,
+                            note = state.note,
+                            height = detailsPanelHeight,
+                            motionScheme = motionScheme,
+                            scrollState = detailsScrollState,
+                            panelExpansion = detailsPanelExpansionPx,
+                            expandDistancePx = detailsExpansionDistancePx,
+                            strings = strings,
+                            onExternalLink = onExternalLink,
+                            onOpenNote = onOpenNote,
+                            onCopyPageUrl = ::copyPageUrl,
+                            tagColorRules = tagColorRules,
+                            hiddenTagPrefixes = hiddenTagPrefixes,
+                            noteStructure = noteStructure,
+                            onTagClick = onTagClick,
+                        )
                     }
                 }
             }
