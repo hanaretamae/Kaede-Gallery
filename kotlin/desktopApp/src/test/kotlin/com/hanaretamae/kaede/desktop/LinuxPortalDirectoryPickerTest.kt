@@ -15,7 +15,7 @@ class LinuxPortalDirectoryPickerTest {
     @Test
     fun onlyFallsBackBeforeARequestCanBeOpen() {
         assertTrue(shouldUseSwingFallback(IOException("Portal is unavailable.")))
-        assertFalse(shouldUseSwingFallback(PortalSelectionException("Portal request failed.")))
+        assertFalse(shouldUseSwingFallback(PortalSelectionException(PortalFailure.FAILED)))
     }
 
     @Test

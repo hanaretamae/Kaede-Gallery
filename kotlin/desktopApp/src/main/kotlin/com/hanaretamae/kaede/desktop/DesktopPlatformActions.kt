@@ -4,6 +4,7 @@ package com.hanaretamae.kaede.desktop
 
 
 
+import com.hanaretamae.kaede.ui.gallery.GalleryPlatformStrings
 import com.hanaretamae.kaede.core.settings.resolve
 
 import java.awt.Desktop
@@ -44,11 +45,10 @@ internal fun launchDesktopMedia(location: String?, vaultPath: String?, reveal: B
     }
 }
 
-internal fun showDesktopMediaError(reveal: Boolean) {
+internal fun showDesktopMediaError(reveal: Boolean, strings: GalleryPlatformStrings) {
     JOptionPane.showMessageDialog(
         null,
-        if (reveal) "Unable to show the selected media in the file manager."
-        else "Unable to open the selected media.",
+        if (reveal) strings.mediaNotShownInFileManager else strings.mediaNotOpened,
         "Kaede Gallery",
         JOptionPane.ERROR_MESSAGE,
     )

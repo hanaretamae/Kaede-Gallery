@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -236,6 +237,10 @@ fun KaedeGalleryApp(
         appearance = settings?.appearance ?: AppearanceSettings(),
         dynamicColorScheme = activeDynamicColorScheme,
         systemDarkTheme = systemDarkTheme,
+    ) {
+    CompositionLocalProvider(
+        LocalGalleryPlatformStrings provides
+            if (japanese) JapaneseGalleryPlatformStrings else EnglishGalleryPlatformStrings,
     ) {
         if (settings == null) {
             Box(modifier = Modifier.fillMaxSize()) {
@@ -476,7 +481,7 @@ fun KaedeGalleryApp(
                 }
             }
         }
-
+    }
     }
 }
 

@@ -1,5 +1,7 @@
 package com.hanaretamae.kaede.desktop
 
+import com.hanaretamae.kaede.ui.gallery.EnglishGalleryPlatformStrings
+import com.hanaretamae.kaede.ui.gallery.GalleryPlatformStrings
 import com.sun.jna.Native
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -147,7 +149,9 @@ internal fun formatDesktopVideoDuration(seconds: Float): String {
     }
 }
 
-internal class MpvVideoPanel : JPanel(BorderLayout()) {
+internal class MpvVideoPanel(
+    private val strings: GalleryPlatformStrings = EnglishGalleryPlatformStrings,
+) : JPanel(BorderLayout()) {
     private val videoCanvas = VideoCanvas()
     private val status = JLabel("", SwingConstants.CENTER)
     private val state = MutableStateFlow(DesktopVideoPlaybackState())
@@ -189,17 +193,17 @@ internal class MpvVideoPanel : JPanel(BorderLayout()) {
         stopPlayer()
         activePath = mediaPath
         if (mediaPath == null) {
-            setPlaybackError("Video location is unavailable.")
+            setPlaybackError(strings.videoLocationUnavailable)
             return
         }
         if (!MpvVideoCommand.supportsEmbeddedPlayback(System.getProperty("os.name"))) {
-            setPlaybackError("Embedded video playback is unavailable on this platform.")
+            setPlaybackError(strings.embeddedVideoUnsupportedPlatform)
             return
         }
         val path = try {
             desktopPathOf(mediaPath)
         } catch (_: RuntimeException) {
-            setPlaybackError("The selected video is unavailable.")
+            setPlaybackError(strings.videoUnavailable)
             return
         }
         val readableVideo = try {
@@ -208,7 +212,7 @@ internal class MpvVideoPanel : JPanel(BorderLayout()) {
             false
         }
         if (!readableVideo) {
-            setPlaybackError("The selected video is unavailable.")
+            setPlaybackError(strings.videoUnavailable)
             return
         }
         val windowId = try {
@@ -219,7 +223,7 @@ internal class MpvVideoPanel : JPanel(BorderLayout()) {
             0L
         }
         if (windowId == 0L) {
-            setPlaybackError("Embedded video playback is unavailable in this window system.")
+            setPlaybackError(strings.embeddedVideoUnsupportedWindowSystem)
             return
         }
         val isLinux = System.getProperty("os.name").lowercase().contains("linux")
@@ -227,13 +231,13 @@ internal class MpvVideoPanel : JPanel(BorderLayout()) {
             try {
                 createPrivateIpcSocketPath().also { ipcSocketDirectory = it.parent }.toString()
             } catch (_: IOException) {
-                setPlaybackError("In-app video controls could not be initialized.")
+                setPlaybackError(strings.videoControlsNotInitialized)
                 return
             } catch (_: UnsupportedOperationException) {
-                setPlaybackError("In-app video controls are unavailable on this filesystem.")
+                setPlaybackError(strings.videoControlsUnsupportedFilesystem)
                 return
             } catch (_: SecurityException) {
-                setPlaybackError("In-app video controls could not be initialized.")
+                setPlaybackError(strings.videoControlsNotInitialized)
                 return
             }
         } else windowsMpvPipePath()
@@ -258,7 +262,7 @@ internal class MpvVideoPanel : JPanel(BorderLayout()) {
                     if (player === startedProcess) {
                         player = null
                         val playbackError = state.value.errorMessage
-                            ?: if (exitCode == 0) null else "Video playback failed."
+                            ?: if (exitCode == 0) null else strings.videoPlaybackFailed
                         state.value = state.value.copy(
                             connected = false,
                             errorMessage = playbackError,
@@ -278,12 +282,12 @@ internal class MpvVideoPanel : JPanel(BorderLayout()) {
             process?.destroyForcibly()
             if (player === process) player = null
             cleanupIpc()
-            setPlaybackError("The in-app video player could not be started.")
+            setPlaybackError(strings.videoPlayerNotStarted)
         } catch (_: SecurityException) {
             process?.destroyForcibly()
             if (player === process) player = null
             cleanupIpc()
-            setPlaybackError("Video playback could not be started.")
+            setPlaybackError(strings.videoPlaybackNotStarted)
         }
     }
 
@@ -367,9 +371,9 @@ internal class MpvVideoPanel : JPanel(BorderLayout()) {
                 SwingUtilities.invokeLater {
                     if (player === process) {
                         state.value = state.value.copy(
-                            errorMessage = "In-app video controls could not connect to the player.",
+                            errorMessage = strings.videoControlsNotConnected,
                         )
-                        status.text = "In-app video controls could not connect to the player."
+                        status.text = strings.videoControlsNotConnected
                     }
                 }
                 process.destroy()
@@ -413,7 +417,7 @@ internal class MpvVideoPanel : JPanel(BorderLayout()) {
                 if (process.isAlive) {
                     state.value = state.value.copy(
                         connected = false,
-                        errorMessage = "In-app video controls lost their player connection.",
+                        errorMessage = strings.videoControlsDisconnected,
                     )
                 }
             } finally {
@@ -531,7 +535,7 @@ internal class MpvVideoPanel : JPanel(BorderLayout()) {
                     if (player === expectedPlayer) {
                         state.value = state.value.copy(
                             connected = false,
-                            errorMessage = "In-app video controls lost their player connection.",
+                            errorMessage = strings.videoControlsDisconnected,
                         )
                     }
                 }

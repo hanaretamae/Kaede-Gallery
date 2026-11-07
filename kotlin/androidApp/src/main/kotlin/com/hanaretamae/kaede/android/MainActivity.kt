@@ -58,6 +58,7 @@ import com.hanaretamae.kaede.ui.gallery.KaedeGalleryApp
 import com.hanaretamae.kaede.ui.gallery.GallerySettingsScreen
 import com.hanaretamae.kaede.ui.gallery.EnglishGallerySettingsStrings
 import com.hanaretamae.kaede.ui.gallery.JapaneseGallerySettingsStrings
+import com.hanaretamae.kaede.ui.gallery.galleryPlatformStrings
 import com.hanaretamae.kaede.ui.gallery.androidDynamicColorScheme
 import com.hanaretamae.kaede.core.settings.platformSystemLanguagePreference
 import com.hanaretamae.kaede.core.settings.resolve
@@ -166,6 +167,7 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
     }
 
     val appearance = rootSettingsState.settings?.appearance ?: startupAppearance
+    val platformStrings = galleryPlatformStrings(appearance.language)
     val useDarkSystemBars = when (appearance.theme) {
         ThemePreference.SYSTEM -> isSystemInDarkTheme()
         ThemePreference.LIGHT -> false
@@ -233,10 +235,10 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
                     }
                     accept(content)
                 } catch (_: IOException) {
-                    Toast.makeText(context, "The settings file could not be read.", Toast.LENGTH_LONG)
+                    Toast.makeText(context, platformStrings.settingsFileUnreadable, Toast.LENGTH_LONG)
                         .show()
                 } catch (_: SecurityException) {
-                    Toast.makeText(context, "The settings file could not be read.", Toast.LENGTH_LONG)
+                    Toast.makeText(context, platformStrings.settingsFileUnreadable, Toast.LENGTH_LONG)
                         .show()
                 }
             }
@@ -294,18 +296,18 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
                     pendingSettingsExportVault = null
                     Toast.makeText(
                         context,
-                        "Settings cannot be exported inside the selected Vault.",
+                        platformStrings.settingsExportInsideVault,
                         Toast.LENGTH_LONG,
                     ).show()
                 } catch (_: IOException) {
                     pendingSettingsExport = null
                     pendingSettingsExportVault = null
-                    Toast.makeText(context, "The settings file could not be written.", Toast.LENGTH_LONG)
+                    Toast.makeText(context, platformStrings.settingsFileUnwritable, Toast.LENGTH_LONG)
                         .show()
                 } catch (_: SecurityException) {
                     pendingSettingsExport = null
                     pendingSettingsExportVault = null
-                    Toast.makeText(context, "The settings file could not be written.", Toast.LENGTH_LONG)
+                    Toast.makeText(context, platformStrings.settingsFileUnwritable, Toast.LENGTH_LONG)
                         .show()
                 }
             }
@@ -329,7 +331,7 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
         error = null
         val previous = when (val selected = vaultRepository.loadSelected(privateDataDirectory)) {
             is RepositoryResult.Failure -> {
-                error = errorText(selected.error)
+                error = platformStrings.repositoryError(selected.error)
                 loading = false
                 return
             }
@@ -351,12 +353,12 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
                             Intent.FLAG_GRANT_READ_URI_PERMISSION,
                         )
                     } catch (_: SecurityException) {
-                        error = "The selected folder could not be read, and its access grant could not be released."
+                        error = platformStrings.folderUnreadableAndGrantKept
                         loading = false
                         return
                     }
                 }
-                error = "The selected folder could not be read. Select it again."
+                error = platformStrings.folderUnreadable
                 loading = false
                 return
             } catch (_: SecurityException) {
@@ -367,12 +369,12 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
                             Intent.FLAG_GRANT_READ_URI_PERMISSION,
                         )
                     } catch (_: SecurityException) {
-                        error = "The selected folder permission is unavailable, and its access grant could not be released."
+                        error = platformStrings.folderPermissionUnavailableAndGrantKept
                         loading = false
                         return
                     }
                 }
-                error = "The selected folder permission is unavailable. Select it again."
+                error = platformStrings.folderPermissionUnavailable
                 loading = false
                 return
             }
@@ -385,7 +387,7 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
             try {
                 scanner.clearMediaUriCache(Uri.parse(previous))
             } catch (_: AndroidSafVaultScanner.SafAccessException) {
-                error = "The previous Vault's media index could not be cleared."
+                error = platformStrings.previousMediaIndexNotCleared
                 loading = false
                 return
             }
@@ -396,7 +398,7 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
                 )
             ) {
                 is RepositoryResult.Failure -> {
-                    error = errorText(forgotten.error)
+                    error = platformStrings.repositoryError(forgotten.error)
                     loading = false
                     return
                 }
@@ -408,14 +410,14 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
                     Intent.FLAG_GRANT_READ_URI_PERMISSION,
                 )
             } catch (_: SecurityException) {
-                error = "The previous folder access could not be released."
+                error = platformStrings.previousFolderAccessNotReleased
                 loading = false
                 return
             }
         }
         val gallerySettings = when (val loaded = settingsRepository.load()) {
             is RepositoryResult.Failure -> {
-                error = errorText(loaded.error)
+                error = platformStrings.repositoryError(loaded.error)
                 loading = false
                 return
             }
@@ -437,7 +439,7 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
                 )
             ) {
                 is RepositoryResult.Failure -> {
-                    error = errorText(written.error)
+                    error = platformStrings.repositoryError(written.error)
                     loading = false
                     return
                 }
@@ -455,14 +457,14 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
         )
         when (opened) {
             is RepositoryResult.Failure -> {
-                error = errorText(opened.error)
+                error = platformStrings.repositoryError(opened.error)
                 loading = false
             }
             is RepositoryResult.Success -> {
                 when (val saved = vaultRepository.saveSelected(privateDataDirectory, vaultUri)) {
                     is RepositoryResult.Failure -> {
                         opened.value.close()
-                        error = errorText(saved.error)
+                        error = platformStrings.repositoryError(saved.error)
                         loading = false
                     }
                     is RepositoryResult.Success -> {
@@ -488,7 +490,7 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
             } catch (_: SecurityException) {
                 Toast.makeText(
                     context,
-                    "The temporary folder access could not be released.",
+                    platformStrings.temporaryFolderAccessNotReleased,
                     Toast.LENGTH_LONG,
                 ).show()
             }
@@ -507,7 +509,7 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
                 scope.launch {
                     val previous = vaultRepository.loadSelected(privateDataDirectory)
                     if (previous is RepositoryResult.Failure) {
-                        error = errorText(previous.error)
+                        error = platformStrings.repositoryError(previous.error)
                     } else {
                         val isSameVault =
                             (previous as RepositoryResult.Success).value == uri.toString()
@@ -517,7 +519,7 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
                     }
                 }
             } catch (_: SecurityException) {
-                error = "Read access to the selected folder could not be retained."
+                error = platformStrings.folderAccessNotRetained
             }
         }
     }
@@ -525,7 +527,7 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
     LaunchedEffect(vaultRepository, privateDataDirectory) {
         when (val loaded = settingsRepository.load()) {
             is RepositoryResult.Failure -> {
-                error = errorText(loaded.error)
+                error = platformStrings.repositoryError(loaded.error)
                 loading = false
                 return@LaunchedEffect
             }
@@ -533,7 +535,7 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
         }
         when (val selected = vaultRepository.loadSelected(privateDataDirectory)) {
             is RepositoryResult.Failure -> {
-                error = errorText(selected.error)
+                error = platformStrings.repositoryError(selected.error)
                 loading = false
             }
             is RepositoryResult.Success -> {
@@ -541,7 +543,7 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
                 if (selected.value == null) {
                     loading = false
                 } else if (!scanner.hasPersistedReadPermission(Uri.parse(selected.value))) {
-                    error = "The selected folder permission is unavailable. Select it again."
+                    error = platformStrings.folderPermissionUnavailable
                     loading = false
                 } else {
                     val indexExists =
@@ -555,12 +557,9 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
     pendingVaultUri?.let { uri ->
         AlertDialog(
             onDismissRequest = { scope.launch { cancelVaultSwitch(uri) } },
-            title = { Text("Replace selected Vault?") },
+            title = { Text(platformStrings.replaceVaultTitle) },
             text = {
-                Text(
-                    "This removes the previous Vault's local index and thumbnails. " +
-                        "Files in either Vault are never changed.",
-                )
+                Text(platformStrings.replaceVaultMessage)
             },
             confirmButton = {
                 TextButton(
@@ -572,12 +571,12 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
                         }
                     },
                 ) {
-                    Text("Replace")
+                    Text(platformStrings.replace)
                 }
             },
             dismissButton = {
                 TextButton(shapes = ButtonDefaults.shapes(), onClick = { scope.launch { cancelVaultSwitch(uri) } }) {
-                    Text("Cancel")
+                    Text(platformStrings.cancel)
                 }
             },
         )
@@ -666,32 +665,32 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
                     activity.startActivity(
                         Intent.createChooser(
                             intent,
-                            if (reveal) "Show selected media" else "Open selected media",
+                            if (reveal) platformStrings.showSelectedMedia else platformStrings.openSelectedMedia,
                         ),
                     )
                 }
             } catch (_: android.content.ActivityNotFoundException) {
                 Toast.makeText(
                     context,
-                    "No application can handle this media action.",
+                    platformStrings.noAppForMediaAction,
                     Toast.LENGTH_LONG,
                 ).show()
             } catch (_: IllegalArgumentException) {
                 Toast.makeText(
                     context,
-                    "The selected media cannot be used for this action.",
+                    platformStrings.mediaActionUnsupported,
                     Toast.LENGTH_LONG,
                 ).show()
             } catch (_: IOException) {
                 Toast.makeText(
                     context,
-                    "The selected media could not be opened.",
+                    platformStrings.mediaNotOpened,
                     Toast.LENGTH_LONG,
                 ).show()
             } catch (_: SecurityException) {
                 Toast.makeText(
                     context,
-                    "The selected media could not be opened.",
+                    platformStrings.mediaNotOpened,
                     Toast.LENGTH_LONG,
                 ).show()
             }
@@ -758,7 +757,7 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
                 if (uri == null) {
                     Toast.makeText(
                         context,
-                        "The selected note could not be opened.",
+                        platformStrings.noteNotOpened,
                         Toast.LENGTH_LONG,
                     ).show()
                 } else {
@@ -767,13 +766,13 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
                     } catch (_: android.content.ActivityNotFoundException) {
                         Toast.makeText(
                             context,
-                            "No application can open this note.",
+                            platformStrings.noAppForNote,
                             Toast.LENGTH_LONG,
                         ).show()
                     } catch (_: SecurityException) {
                         Toast.makeText(
                             context,
-                            "The selected note could not be opened.",
+                            platformStrings.noteNotOpened,
                             Toast.LENGTH_LONG,
                         ).show()
                     }
@@ -794,13 +793,13 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
                     } catch (_: android.content.ActivityNotFoundException) {
                         Toast.makeText(
                             context,
-                            "No application can open the selected link.",
+                            platformStrings.noAppForLink,
                             Toast.LENGTH_LONG,
                         ).show()
                     } catch (_: SecurityException) {
                         Toast.makeText(
                             context,
-                            "The selected link could not be opened.",
+                            platformStrings.linkNotOpened,
                             Toast.LENGTH_LONG,
                         ).show()
                     }
@@ -869,7 +868,7 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
                         try {
                             scanner.clearMediaUriCache(vaultUri)
                         } catch (_: AndroidSafVaultScanner.SafAccessException) {
-                            cleanupError = "The local media index could not be cleared."
+                            cleanupError = platformStrings.localMediaIndexNotCleared
                         }
                         try {
                             activity.contentResolver.releasePersistableUriPermission(
@@ -877,7 +876,7 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
                                 Intent.FLAG_GRANT_READ_URI_PERMISSION,
                             )
                         } catch (_: SecurityException) {
-                            cleanupError = "The folder access grant could not be released."
+                            cleanupError = platformStrings.folderAccessNotReleased
                         }
                         selectedVault = null
                         error = cleanupError
@@ -900,14 +899,6 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
     }
 }
 
-private fun errorText(error: RepositoryError): String = when (error) {
-    RepositoryError.VAULT_UNAVAILABLE -> "The selected Vault is unavailable."
-    RepositoryError.INVALID_VAULT -> "The selected folder is not a valid Vault."
-    RepositoryError.STORAGE_UNAVAILABLE -> "Private application storage is unavailable."
-    RepositoryError.INDEX_UNAVAILABLE -> "The local gallery index is unavailable."
-    RepositoryError.INVALID_REQUEST -> "The Vault request was invalid."
-    RepositoryError.OPERATION_FAILED -> "The gallery operation failed."
-}
 
 private tailrec fun Context.findActivity(): ComponentActivity? = when (this) {
     is ComponentActivity -> this

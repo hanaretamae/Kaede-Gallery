@@ -2,6 +2,7 @@
 
 package com.hanaretamae.kaede.desktop
 
+import com.hanaretamae.kaede.ui.gallery.galleryPlatformStrings
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -309,6 +310,9 @@ private fun DesktopApplication(
     var initialScanRequired by remember { mutableStateOf(false) }
     var openingVaultName by remember { mutableStateOf<String?>(null) }
     var startupAppearance by remember { mutableStateOf(AppearanceSettings()) }
+    val platformStrings = galleryPlatformStrings(
+        (rootSettingsState.settings?.appearance ?: startupAppearance).language,
+    )
     var showWelcomeExample by remember { mutableStateOf(false) }
 
     suspend fun openVault(path: String, performScan: Boolean = true, force: Boolean = false) {
@@ -318,7 +322,7 @@ private fun DesktopApplication(
             desktopVaultName(path)
         } catch (_: InvalidPathException) {
             loading = false
-            error = errorText(RepositoryError.INVALID_VAULT)
+            error = platformStrings.repositoryError(RepositoryError.INVALID_VAULT)
             vaultSelectionResolved = true
             return
         }
@@ -326,7 +330,7 @@ private fun DesktopApplication(
         val previousPath = when (val previous = vaultRepository.loadSelected(privateData)) {
             is RepositoryResult.Failure -> {
                 loading = false
-                error = errorText(previous.error)
+                error = platformStrings.repositoryError(previous.error)
                 return
             }
             is RepositoryResult.Success -> previous.value
@@ -338,7 +342,7 @@ private fun DesktopApplication(
             when (val forgotten = vaultRepository.clearSelectedData(privateData, previousPath)) {
                 is RepositoryResult.Failure -> {
                     loading = false
-                    error = errorText(forgotten.error)
+                    error = platformStrings.repositoryError(forgotten.error)
                     return
                 }
                 is RepositoryResult.Success -> Unit
@@ -347,7 +351,7 @@ private fun DesktopApplication(
         val gallerySettings = when (val loaded = settingsRepository.load()) {
             is RepositoryResult.Failure -> {
                 loading = false
-                error = errorText(loaded.error)
+                error = platformStrings.repositoryError(loaded.error)
                 return
             }
             is RepositoryResult.Success -> loaded.value
@@ -368,7 +372,7 @@ private fun DesktopApplication(
             ) {
                 is RepositoryResult.Failure -> {
                     loading = false
-                    error = errorText(written.error)
+                    error = platformStrings.repositoryError(written.error)
                     return
                 }
                 is RepositoryResult.Success -> Unit
@@ -385,7 +389,7 @@ private fun DesktopApplication(
         ) {
             is RepositoryResult.Failure -> {
                 loading = false
-                error = errorText(opened.error)
+                error = platformStrings.repositoryError(opened.error)
             }
             is RepositoryResult.Success -> when (
                 val saved = vaultRepository.saveSelected(privateData, path)
@@ -393,7 +397,7 @@ private fun DesktopApplication(
                 is RepositoryResult.Failure -> {
                     opened.value.close()
                     loading = false
-                    error = errorText(saved.error)
+                    error = platformStrings.repositoryError(saved.error)
                 }
                 is RepositoryResult.Success -> {
                     session = DesktopSessionHandle(opened.value)
@@ -408,7 +412,7 @@ private fun DesktopApplication(
     LaunchedEffect(vaultRepository, privateData) {
         when (val selected = vaultRepository.loadSelected(privateData)) {
             is RepositoryResult.Failure -> {
-                error = errorText(selected.error)
+                error = platformStrings.repositoryError(selected.error)
                 loading = false
                 vaultSelectionResolved = true
             }
@@ -487,10 +491,10 @@ private fun DesktopApplication(
                         loading = true
                         error = null
                         try {
-                            val selectedPath = chooseVaultDirectory()
+                            val selectedPath = chooseVaultDirectory(platformStrings)
                             if (selectedPath == null) {
                                 loading = false
-                                error = "No folder was selected. Use Open or Select to confirm the folder."
+                                error = platformStrings.noFolderSelected
                             } else {
                                 openVault(selectedPath)
                             }
@@ -498,9 +502,9 @@ private fun DesktopApplication(
                             throw cancelled
                         } catch (failure: Exception) {
                             loading = false
-                            error = failure.message
-                                ?.takeIf { failure is PortalSelectionException }
-                                ?: "The selected folder could not be opened."
+                            error = (failure as? PortalSelectionException)
+                                ?.failure?.message(platformStrings)
+                                ?: platformStrings.folderNotOpened
                         }
                     }
                 },
@@ -551,7 +555,7 @@ private fun DesktopApplication(
                     val opened = withContext(Dispatchers.IO) {
                         launchDesktopMedia(media.location, selectedVaultPath, reveal = false)
                     }
-                    if (!opened) showDesktopMediaError(reveal = false)
+                    if (!opened) showDesktopMediaError(reveal = false, platformStrings)
                 }
             },
             onRevealMedia = { media ->
@@ -559,7 +563,7 @@ private fun DesktopApplication(
                     val opened = withContext(Dispatchers.IO) {
                         launchDesktopMedia(media.location, selectedVaultPath, reveal = true)
                     }
-                    if (!opened) showDesktopMediaError(reveal = true)
+                    if (!opened) showDesktopMediaError(reveal = true, platformStrings)
                 }
             },
             onSetWallpaperMedia = if (isGnomeDesktop()) {
@@ -571,7 +575,7 @@ private fun DesktopApplication(
                         if (!succeeded) {
                             JOptionPane.showMessageDialog(
                                 null,
-                                "Unable to set the selected image as wallpaper.",
+                                platformStrings.wallpaperNotSet,
                                 "Kaede Gallery",
                                 JOptionPane.ERROR_MESSAGE,
                             )
@@ -589,7 +593,7 @@ private fun DesktopApplication(
                     if (!opened) {
                         JOptionPane.showMessageDialog(
                             null,
-                            "Unable to open the selected note in Obsidian.",
+                            platformStrings.noteNotOpenedInObsidian,
                             "Kaede Gallery",
                             JOptionPane.ERROR_MESSAGE,
                         )
@@ -620,17 +624,17 @@ private fun DesktopApplication(
                 if (!opened) {
                     JOptionPane.showMessageDialog(
                         null,
-                        "Unable to open the selected link.",
+                        platformStrings.linkNotOpened,
                         "Kaede Gallery",
                         JOptionPane.ERROR_MESSAGE,
                     )
                 }
             },
             onImportSettings = { onImported ->
-                scope.launch { importSettingsFile(onImported) }
+                scope.launch { importSettingsFile(platformStrings, onImported) }
             },
             onExportSettings = { content ->
-                scope.launch { exportSettingsFile(content, vaultPath) }
+                scope.launch { exportSettingsFile(platformStrings, content, vaultPath) }
             },
             onRescan = {
                 activeSession.rescan().also { initialScanRequired = false }
@@ -650,11 +654,11 @@ private fun DesktopApplication(
             onChangeVault = {
                 scope.launch {
                     try {
-                        chooseVaultDirectory()?.let { openVault(it) }
+                        chooseVaultDirectory(platformStrings)?.let { openVault(it) }
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (_: Exception) {
-                        showVaultDirectoryPickerError()
+                        showVaultDirectoryPickerError(platformStrings)
                     }
                 }
             },
@@ -789,13 +793,4 @@ private suspend fun persistRustTagSettings(
         temporary?.let(Files::deleteIfExists)
         RepositoryResult.Failure(RepositoryError.STORAGE_UNAVAILABLE)
     }
-}
-
-internal fun errorText(error: RepositoryError): String = when (error) {
-    RepositoryError.VAULT_UNAVAILABLE -> "The selected Vault is unavailable."
-    RepositoryError.INVALID_VAULT -> "The selected folder is not a valid Vault."
-    RepositoryError.STORAGE_UNAVAILABLE -> "Private application storage is unavailable."
-    RepositoryError.INDEX_UNAVAILABLE -> "The local gallery index is unavailable."
-    RepositoryError.INVALID_REQUEST -> "The Vault request was invalid."
-    RepositoryError.OPERATION_FAILED -> "The gallery operation failed."
 }

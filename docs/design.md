@@ -202,7 +202,10 @@ Japanese; all other system locales use English. Users can override this with
 System, Japanese, or English in Appearance settings. The selection is
 persisted in private app data and never changes Vault contents. Presentation
 strings live with the shared Compose gallery, viewer, and settings screens;
-keep both locales' string sets in sync. Rust parser/index contracts and
+messages shown by the Android and desktop integrations, such as error
+notifications, system dialogs, and video player errors, live in shared platform
+strings that follow the same language selection. Keep both locales' string sets
+in sync. Rust parser/index contracts and
 stored user-provided note/category labels are not translated.
 
 Phase 4 delivered a privately sideloaded APK; this does not imply

@@ -2,6 +2,7 @@
 
 package com.hanaretamae.kaede.desktop
 
+import com.hanaretamae.kaede.ui.gallery.LocalGalleryPlatformStrings
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -95,6 +96,7 @@ internal fun DesktopMediaContent(
         }
         return
     }
+    val platformStrings = LocalGalleryPlatformStrings.current
     val videoPanel = remember { AtomicReference<MpvVideoPanel?>() }
     var activeVideoPanel by remember { mutableStateOf<MpvVideoPanel?>(null) }
     DisposableEffect(videoPanel, mediaState.media.id) {
@@ -107,7 +109,7 @@ internal fun DesktopMediaContent(
         Column(modifier = Modifier.fillMaxSize()) {
             SwingPanel(
                 factory = {
-                    MpvVideoPanel().also {
+                    MpvVideoPanel(platformStrings).also {
                         videoPanel.set(it)
                         activeVideoPanel = it
                     }
@@ -257,7 +259,7 @@ internal fun DesktopMediaContent(
                             withContext(Dispatchers.IO) {
                                 when (val result = repository.mediaLocation(mediaId)) {
                                     is RepositoryResult.Failure ->
-                                        DesktopImageState(error = errorText(result.error))
+                                        DesktopImageState(error = platformStrings.repositoryError(result.error))
                                     is RepositoryResult.Success -> {
                                         val bitmap = decodeDesktopViewerImage(
                                             result.value,
@@ -266,7 +268,7 @@ internal fun DesktopMediaContent(
                                         DesktopImageState(
                                             bitmap = bitmap,
                                             error = if (bitmap == null) {
-                                                "Image unavailable."
+                                                platformStrings.imageUnavailable
                                             } else {
                                                 null
                                             },
@@ -498,6 +500,7 @@ internal fun DesktopGalleryThumbnail(
     isVideo: Boolean,
     isVisible: Boolean,
 ) {
+    val platformStrings = LocalGalleryPlatformStrings.current
     val thumbnailState = remember(repository, mediaId, isVideo) {
         mutableStateOf(
             DesktopImageState(bitmap = DesktopImageMemoryCache.get(mediaId, DESKTOP_GALLERY_THUMBNAIL_SIZE)),
@@ -534,7 +537,7 @@ internal fun DesktopGalleryThumbnail(
                 DesktopImageState(
                     bitmap = bitmap,
                     error = if (bitmap == null && isVideo) {
-                        "Video thumbnail unavailable."
+                        platformStrings.videoThumbnailUnavailable
                     } else {
                         null
                     },

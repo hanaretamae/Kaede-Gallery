@@ -1,5 +1,6 @@
 package com.hanaretamae.kaede.desktop
 
+import com.hanaretamae.kaede.ui.gallery.GalleryPlatformStrings
 import com.sun.jna.Callback
 import com.sun.jna.Library
 import com.sun.jna.Native
@@ -186,7 +187,7 @@ internal object LinuxPortalDirectoryPicker {
                         timeoutMillis = DBUS_CALL_TIMEOUT_MILLIS,
                     )
                 } catch (_: IOException) {
-                    throw PortalSelectionException("The system folder picker did not complete.")
+                    throw PortalSelectionException(PortalFailure.INCOMPLETE)
                 }
             } finally {
                 glib.g_variant_unref(parameters)
@@ -195,7 +196,7 @@ internal object LinuxPortalDirectoryPicker {
                 try {
                     readRequestHandle(glib, reply)
                 } catch (_: IOException) {
-                    throw PortalSelectionException("The system folder picker did not complete.")
+                    throw PortalSelectionException(PortalFailure.INCOMPLETE)
                 }
             } finally {
                 glib.g_variant_unref(reply)
@@ -204,7 +205,7 @@ internal object LinuxPortalDirectoryPicker {
             val response = awaitResponse(glib, context, pendingResponses, requestHandle)
                 ?: run {
                     closeRequest(gio, glib, sessionConnection, requestHandle)
-                    throw PortalSelectionException("The system folder picker did not respond.")
+                    throw PortalSelectionException(PortalFailure.NO_RESPONSE)
                 }
             return when (response.responseCode) {
                 PORTAL_RESPONSE_SUCCESS -> response.selectedUri?.let { uri ->
@@ -213,9 +214,9 @@ internal object LinuxPortalDirectoryPicker {
                         PortalSelection.OPEN_FILE -> resolvePortalRegularFile(uri)
                         PortalSelection.SAVE_FILE -> resolvePortalSaveFile(uri)
                     }
-                } ?: throw PortalSelectionException("The selected file or folder is unavailable.")
+                } ?: throw PortalSelectionException(PortalFailure.ITEM_UNAVAILABLE)
                 PORTAL_RESPONSE_CANCELLED -> null
-                else -> throw PortalSelectionException("The system folder picker failed.")
+                else -> throw PortalSelectionException(PortalFailure.FAILED)
             }
         } finally {
             if (subscription != 0 && connection != null) {
@@ -324,7 +325,7 @@ internal object LinuxPortalDirectoryPicker {
                 Thread.sleep(RESPONSE_POLL_INTERVAL_MILLIS)
             } catch (_: InterruptedException) {
                 Thread.currentThread().interrupt()
-                throw PortalSelectionException("The system folder picker was interrupted.")
+                throw PortalSelectionException(PortalFailure.INTERRUPTED)
             }
         }
         return null
@@ -425,7 +426,25 @@ private enum class PortalSelection {
     SAVE_FILE,
 }
 
-internal class PortalSelectionException(message: String) : IOException(message)
+/** Why the desktop portal picker did not return a selection; shown to the user. */
+internal enum class PortalFailure {
+    INCOMPLETE,
+    NO_RESPONSE,
+    ITEM_UNAVAILABLE,
+    FAILED,
+    INTERRUPTED,
+    ;
+
+    fun message(strings: GalleryPlatformStrings): String = when (this) {
+        INCOMPLETE -> strings.folderPickerIncomplete
+        NO_RESPONSE -> strings.folderPickerNoResponse
+        ITEM_UNAVAILABLE -> strings.pickedItemUnavailable
+        FAILED -> strings.folderPickerFailed
+        INTERRUPTED -> strings.folderPickerInterrupted
+    }
+}
+
+internal class PortalSelectionException(val failure: PortalFailure) : IOException(failure.name)
 
 internal fun shouldUseSwingFallback(failure: IOException): Boolean =
     failure !is PortalSelectionException

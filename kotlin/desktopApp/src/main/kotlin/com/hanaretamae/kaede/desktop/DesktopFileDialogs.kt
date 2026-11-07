@@ -5,6 +5,7 @@ package com.hanaretamae.kaede.desktop
 
 
 
+import com.hanaretamae.kaede.ui.gallery.GalleryPlatformStrings
 import java.awt.EventQueue
 import java.awt.FileDialog
 import java.io.IOException
@@ -16,30 +17,29 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicReference
 
-internal suspend fun chooseVaultDirectory(): String? {
+internal suspend fun chooseVaultDirectory(strings: GalleryPlatformStrings): String? {
     if (isLinuxDesktop()) {
         try {
             return withContext(Dispatchers.IO) {
-                LinuxPortalDirectoryPicker.chooseDirectory("Select an existing Vault")
+                LinuxPortalDirectoryPicker.chooseDirectory(strings.selectVault)
             }?.toString()
         } catch (failure: IOException) {
             if (!shouldUseSwingFallback(failure)) throw failure
-            val reason = failure.message ?: "System folder picker failed."
-            return chooseVaultDirectoryWithSwing("$reason Select an existing Vault")
+            return chooseVaultDirectoryWithSwing("${strings.folderPickerFailed} ${strings.selectVault}")
         }
     }
     if (isWindowsDesktop()) {
         try {
-            return withContext(Dispatchers.IO) { chooseWindowsDirectory("Select an existing Vault") }
+            return withContext(Dispatchers.IO) { chooseWindowsDirectory(strings.selectVault) }
         } catch (_: IOException) {
-            return chooseVaultDirectoryWithSwing()
+            return chooseVaultDirectoryWithSwing(strings.selectVault)
         }
     }
-    return chooseVaultDirectoryWithSwing()
+    return chooseVaultDirectoryWithSwing(strings.selectVault)
 }
 
 internal suspend fun chooseVaultDirectoryWithSwing(
-    dialogTitle: String = "Select an existing Vault",
+    dialogTitle: String,
 ): String? = withContext(Dispatchers.IO) {
     runOnAwtEventThread {
         val chooser = JFileChooser(FileSystemView.getFileSystemView().homeDirectory).apply {
@@ -62,12 +62,12 @@ internal fun <T> runOnAwtEventThread(action: () -> T): T {
     return requireNotNull(result.get()).getOrThrow()
 }
 
-internal suspend fun showVaultDirectoryPickerError() {
+internal suspend fun showVaultDirectoryPickerError(strings: GalleryPlatformStrings) {
     withContext(Dispatchers.IO) {
         runOnAwtEventThread {
             JOptionPane.showMessageDialog(
                 null,
-                "The folder picker could not be opened.",
+                strings.folderPickerNotOpened,
                 "Kaede Gallery",
                 JOptionPane.ERROR_MESSAGE,
             )
@@ -75,20 +75,27 @@ internal suspend fun showVaultDirectoryPickerError() {
     }
 }
 
-internal suspend fun importSettingsFile(onImported: (String) -> Unit) {
+internal suspend fun importSettingsFile(
+    strings: GalleryPlatformStrings,
+    onImported: (String) -> Unit,
+) {
     try {
         val selected = chooseSettingsPath(save = false) ?: return
         onImported(withContext(Dispatchers.IO) { DesktopSettingsTransfer.read(selected) })
     } catch (_: IOException) {
-        showSettingsTransferError()
+        showSettingsTransferError(strings)
     } catch (_: SecurityException) {
-        showSettingsTransferError()
+        showSettingsTransferError(strings)
     } catch (_: IllegalArgumentException) {
-        showSettingsTransferError()
+        showSettingsTransferError(strings)
     }
 }
 
-internal suspend fun exportSettingsFile(content: String, vaultPath: String?) {
+internal suspend fun exportSettingsFile(
+    strings: GalleryPlatformStrings,
+    content: String,
+    vaultPath: String?,
+) {
     try {
         val selected = chooseSettingsPath(
             save = true,
@@ -100,11 +107,11 @@ internal suspend fun exportSettingsFile(content: String, vaultPath: String?) {
             DesktopSettingsTransfer.write(selected, content, vault)
         }
     } catch (_: IOException) {
-        showSettingsTransferError()
+        showSettingsTransferError(strings)
     } catch (_: SecurityException) {
-        showSettingsTransferError()
+        showSettingsTransferError(strings)
     } catch (_: IllegalArgumentException) {
-        showSettingsTransferError()
+        showSettingsTransferError(strings)
     }
 }
 
@@ -138,10 +145,10 @@ internal suspend fun chooseSettingsPath(save: Boolean, fileName: String? = null)
     return Path.of(selectedDirectory, selectedFile)
 }
 
-internal fun showSettingsTransferError() {
+internal fun showSettingsTransferError(strings: GalleryPlatformStrings) {
     JOptionPane.showMessageDialog(
         null,
-        "The settings file could not be read or written. Vault files are never changed.",
+        strings.settingsFileTransferFailed,
         "Kaede Gallery",
         JOptionPane.ERROR_MESSAGE,
     )
