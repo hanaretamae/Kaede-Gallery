@@ -117,6 +117,11 @@ tools/update-gradle-dependencies.sh
 tools/update-gradle-dependencies.sh --prune
 ```
 
+Dependabot (`.github/dependabot.yml`) opens grouped update pull requests for
+Cargo and Gradle weekly and for GitHub Actions monthly. Review them as
+dependency changes. Dependabot does not update `kotlin/deps.json` or the Rust
+license report, so update them on the pull request branch before merging.
+
 ## Release documentation
 
 Keep evergreen documentation version-neutral. Do not claim unverified

@@ -113,6 +113,11 @@ tools/update-gradle-dependencies.sh
 tools/update-gradle-dependencies.sh --prune
 ```
 
+Dependabot（`.github/dependabot.yml`）は、Cargo と Gradle は毎週、GitHub Actions は
+毎月、グループ化した更新のプルリクエストを作成します。依存関係の変更としてレビューします。
+Dependabot は `kotlin/deps.json` と Rust のライセンスレポートを更新しないため、
+マージ前にプルリクエストのブランチで更新します。
+
 ## リリース文書
 
 恒常的なドキュメントは version-neutral に保ちます。未確認の挙動・テスト・

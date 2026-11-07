@@ -2,11 +2,16 @@ name: Kotlin Windows desktop
 
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   windows:
@@ -58,8 +63,11 @@ jobs:
           $bundle = 'kotlin/desktopApp/build/compose/binaries/main/app/desktopApp'
           ./tools/prepare-windows-distribution.ps1 -Bundle $bundle
           ./tools/prepare-windows-media.ps1 -Bundle $bundle -Arch '${{ matrix.arch }}'
+      # CI only verifies the build; download artifacts only from manual runs.
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: kaede-gallery-kotlin-windows-${{ matrix.arch }}
           path: kotlin/desktopApp/build/compose/binaries/main/app/desktopApp
           if-no-files-found: error
+          retention-days: 3

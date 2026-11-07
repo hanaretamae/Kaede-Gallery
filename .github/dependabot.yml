@@ -1,0 +1,30 @@
+# Dependabot version updates. Pull requests only propose updates; review them
+# as dependency changes (see CONTRIBUTING.md). Gradle updates also need
+# kotlin/deps.json regenerated with tools/update-gradle-dependencies.sh.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      rust:
+        patterns: ["*"]
+
+  - package-ecosystem: gradle
+    directory: /kotlin
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      gradle:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
