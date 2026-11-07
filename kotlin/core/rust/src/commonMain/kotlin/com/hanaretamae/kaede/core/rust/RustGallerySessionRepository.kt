@@ -212,18 +212,6 @@ private fun ScanReport.toModel(): GalleryScanSummary? {
     return GalleryScanSummary(indexed, warningCount)
 }
 
-private fun GalleryException.toRepositoryError(): RepositoryError = when (this) {
-    is GalleryException.VaultUnavailable -> RepositoryError.VAULT_UNAVAILABLE
-    is GalleryException.InvalidVault -> RepositoryError.INVALID_VAULT
-    is GalleryException.StorageUnavailable -> RepositoryError.STORAGE_UNAVAILABLE
-    is GalleryException.IndexUnavailable -> RepositoryError.INDEX_UNAVAILABLE
-    is GalleryException.InvalidRequest -> RepositoryError.INVALID_REQUEST
-    is GalleryException.OperationFailed -> RepositoryError.OPERATION_FAILED
-}
-
-private fun ULong.toLongOrNull(): Long? =
-    if (this <= Long.MAX_VALUE.toULong()) toLong() else null
-
 private const val MAX_SAF_BATCH_NOTES = 128
 private const val MAX_SAF_BATCH_BYTES = 16 * 1024 * 1024
 private const val MAX_SAF_NOTE_BYTES = 2 * 1024 * 1024

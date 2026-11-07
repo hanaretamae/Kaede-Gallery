@@ -192,22 +192,6 @@ class GalleryViewerScreenTest {
                 "https://x.com/fictional_author/status/123",
             ),
         )
-        assertEquals(true, galleryViewerShowsAuthorAboveMedia(GalleryNoteStructureSettings()))
-        assertEquals(
-            false,
-            galleryViewerShowsAuthorAboveMedia(
-                GalleryNoteStructureSettings(
-                    blockOrder = listOf(
-                        GalleryNoteBlock.MEDIA,
-                        GalleryNoteBlock.AUTHOR,
-                        GalleryNoteBlock.POST_TEXT,
-                        GalleryNoteBlock.POST_TEXT_END,
-                        GalleryNoteBlock.RELATED,
-                        GalleryNoteBlock.MEMO,
-                    ),
-                ),
-            ),
-        )
     }
 
     @Test

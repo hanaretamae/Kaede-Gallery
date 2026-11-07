@@ -500,6 +500,7 @@ class GalleryStateHolderTest {
         assertEquals(2, repository.queries.size)
         assertFalse(holder.state.value.rescanning)
         assertEquals(null, holder.state.value.rescanError)
+        assertEquals(1L, holder.state.value.indexRevision)
     }
 
     @Test
@@ -519,6 +520,32 @@ class GalleryStateHolderTest {
         assertEquals(1, repository.queries.size)
         assertFalse(holder.state.value.rescanning)
         assertEquals(RepositoryError.INDEX_UNAVAILABLE, holder.state.value.rescanError)
+        assertEquals(0L, holder.state.value.indexRevision)
+    }
+
+    @Test
+    fun indexChangedOutsideTheGalleryReloadsEntriesAndInvalidatesTileKeys() = runTest {
+        var title = "Before"
+        val repository = FakeGalleryRepository {
+            RepositoryResult.Success(
+                GalleryPage(listOf(note(1).copy(title = title)), totalCount = 1, offset = it.offset),
+            )
+        }
+        val holder = testGalleryStateHolder(repository)
+        holder.start()
+        advanceUntilIdle()
+        val before = holder.state.value.entries.single()
+
+        // A rebuilt index may reuse the same ID for different content.
+        title = "After"
+        holder.indexChanged()
+        advanceUntilIdle()
+
+        val after = holder.state.value.entries.single()
+        assertEquals("After", (after as NoteSummary).title)
+        assertEquals(2, repository.queries.size)
+        assertEquals(1L, holder.state.value.indexRevision)
+        assertTrue(before.stableKey(0) != after.stableKey(holder.state.value.indexRevision))
     }
 
     @Test

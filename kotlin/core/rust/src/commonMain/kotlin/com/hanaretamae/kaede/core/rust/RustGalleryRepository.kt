@@ -247,18 +247,6 @@ private fun DetailLine.toModel() = ModelGalleryDetailLine(
     linkedNoteId = linkedNoteId?.let(::ModelNoteId),
 )
 
-private fun ULong.toLongOrNull(): Long? =
-    if (this <= Long.MAX_VALUE.toULong()) toLong() else null
-
-private fun GalleryException.toRepositoryError(): RepositoryError = when (this) {
-    is GalleryException.VaultUnavailable -> RepositoryError.VAULT_UNAVAILABLE
-    is GalleryException.InvalidVault -> RepositoryError.INVALID_VAULT
-    is GalleryException.StorageUnavailable -> RepositoryError.STORAGE_UNAVAILABLE
-    is GalleryException.IndexUnavailable -> RepositoryError.INDEX_UNAVAILABLE
-    is GalleryException.InvalidRequest -> RepositoryError.INVALID_REQUEST
-    is GalleryException.OperationFailed -> RepositoryError.OPERATION_FAILED
-}
-
 private const val MAX_SAF_NOTE_BYTES = 2 * 1024 * 1024
 private const val MAX_THUMBNAIL_SIZE = 1_024
 private const val MAX_THUMBNAIL_BYTES = 4 * 1024 * 1024

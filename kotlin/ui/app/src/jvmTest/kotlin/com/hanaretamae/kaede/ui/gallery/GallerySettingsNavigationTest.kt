@@ -3,6 +3,8 @@ package com.hanaretamae.kaede.ui.gallery
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -62,12 +64,17 @@ class GallerySettingsNavigationTest {
                     }, scope)
                 }
                 KaedeGalleryTheme(AppearanceSettings()) {
-                    GallerySettingsScreen(holder, onClose = {}, strings = EnglishGallerySettingsStrings)
+                    GallerySettingsScreen(
+                        holder,
+                        onClose = {},
+                        strings = EnglishGallerySettingsStrings,
+                        modifier = Modifier.width(SinglePaneWidth),
+                    )
                 }
             }
         }
         compose.waitUntil(5_000) {
-            compose.onAllNodesWithText(EnglishGallerySettingsStrings.theme)
+            compose.onAllNodesWithText(EnglishGallerySettingsStrings.general)
                 .fetchSemanticsNodes().isNotEmpty()
         }
         val strings = EnglishGallerySettingsStrings
@@ -102,6 +109,7 @@ class GallerySettingsNavigationTest {
                 GallerySettingsScreen(
                     holder,
                     onClose = { closed = true },
+                    modifier = Modifier.width(SinglePaneWidth),
                     strings = EnglishGallerySettingsStrings,
                     openExampleOnStart = true,
                     exampleOnly = true,
@@ -128,12 +136,13 @@ class GallerySettingsNavigationTest {
                     holder,
                     onClose = {},
                     loadOnEnter = true,
+                    modifier = Modifier.width(SinglePaneWidth),
                     disposeStateHolderOnExit = false,
                 )
             }
         }
         compose.waitUntil(5_000) {
-            compose.onAllNodesWithText(EnglishGallerySettingsStrings.theme)
+            compose.onAllNodesWithText(EnglishGallerySettingsStrings.general)
                 .fetchSemanticsNodes().isNotEmpty()
         }
     }
@@ -142,6 +151,9 @@ class GallerySettingsNavigationTest {
         initialSettings: GallerySettings = GallerySettings(),
         onBackHandlerChanged: (((() -> Unit)?) -> Unit)? = null,
         onSaved: (GallerySettings) -> Unit = {},
+        width: androidx.compose.ui.unit.Dp = SinglePaneWidth,
+        vaultName: String? = null,
+        onRescan: (suspend () -> RepositoryResult<*>)? = null,
     ) {
         compose.setContent {
             val scope = rememberCoroutineScope()
@@ -157,24 +169,28 @@ class GallerySettingsNavigationTest {
             KaedeGalleryTheme(AppearanceSettings()) {
                 GallerySettingsScreen(
                     holder, onClose = {},
+                    modifier = Modifier.width(width),
                     onImportSettings = {},
                     onExportSettings = {},
                     onBackHandlerChanged = onBackHandlerChanged,
+                    vaultName = vaultName,
+                    onRescan = onRescan,
                 )
             }
         }
         val strings = EnglishGallerySettingsStrings
         compose.waitUntil(5_000) {
-            compose.onAllNodesWithText(strings.theme).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithText(strings.general).fetchSemanticsNodes().isNotEmpty()
         }
     }
 
     @Test
-    fun homeShowsAppearanceAndAboutDataHelpPagesHaveVisibleContent() {
+    fun homeOpensAppearanceAboutDataHelpPagesWithVisibleContent() {
         showSettings()
         val strings = EnglishGallerySettingsStrings
-        compose.onNodeWithText(strings.theme).assertIsDisplayed()
+        compose.onNodeWithText(strings.theme).assertDoesNotExist()
         listOf(
+            strings.appearance to strings.theme,
             strings.about to "Kaede Gallery",
             strings.importExportReset to strings.reset,
             strings.helpAndUse to strings.relatedNotes,
@@ -203,7 +219,7 @@ class GallerySettingsNavigationTest {
             }
             compose.onNodeWithContentDescription(strings.close).performClick()
         }
-        compose.onNodeWithText(strings.theme).assertIsDisplayed()
+        compose.onNodeWithText(strings.general).assertIsDisplayed()
     }
 
     @Test
@@ -216,7 +232,7 @@ class GallerySettingsNavigationTest {
             .performScrollTo().performClick()
         compose.onNodeWithText("Kaede Gallery").assertIsDisplayed()
         compose.runOnIdle { assertNotNull(backHandler).invoke() }
-        compose.onNodeWithText(strings.theme).assertIsDisplayed()
+        compose.onNodeWithText(strings.general).assertIsDisplayed()
         compose.runOnIdle { assertNull(backHandler) }
 
         compose.onNode(hasText(strings.about) and hasClickAction())
@@ -228,6 +244,69 @@ class GallerySettingsNavigationTest {
         compose.onNodeWithText(appLicense).assertIsDisplayed()
         compose.runOnIdle { assertNotNull(backHandler).invoke() }
         compose.onNodeWithText(appLicense).assertIsDisplayed()
+        // The license list returns to About, its parent page, rather than to the home page.
+        compose.runOnIdle { assertNotNull(backHandler).invoke() }
+        compose.onNodeWithText("Kaede Gallery").assertIsDisplayed()
+
+        // Gallery list is a subpage of Appearance.
+        compose.runOnIdle { assertNotNull(backHandler).invoke() }
+        compose.onNode(hasText(strings.appearance) and hasClickAction()).performClick()
+        compose.onNode(hasText(strings.listDisplay) and hasClickAction())
+            .performScrollTo().performClick()
+        compose.onNodeWithText(strings.pageSize).assertIsDisplayed()
+        compose.runOnIdle { assertNotNull(backHandler).invoke() }
+        compose.onNodeWithText(strings.theme).assertIsDisplayed()
+    }
+
+    @Test
+    fun vaultPageShowsSelectedVaultAndRescan() {
+        var rescans = 0
+        showSettings(
+            vaultName = "Fictional Vault",
+            onRescan = {
+                rescans++
+                RepositoryResult.Success(Unit)
+            },
+        )
+        val strings = EnglishGallerySettingsStrings
+        compose.onNodeWithText(strings.selectedVault).assertDoesNotExist()
+        // The home row for the Vault page does not repeat the Vault name.
+        compose.onNodeWithText("Fictional Vault").assertDoesNotExist()
+        compose.onNode(hasText(strings.vault) and hasClickAction()).performClick()
+        compose.onNodeWithText(strings.selectedVault).assertIsDisplayed()
+        compose.onNodeWithText("Fictional Vault").assertIsDisplayed()
+        compose.onNodeWithContentDescription(strings.rescan).performClick()
+        compose.waitUntil(5_000) { rescans == 1 }
+    }
+
+    @Test
+    fun expandedWidthShowsSettingsListBesideTheSelectedPage() {
+        var backHandler: (() -> Unit)? = null
+        showSettings(width = 1_200.dp, onBackHandlerChanged = { backHandler = it })
+        val strings = EnglishGallerySettingsStrings
+        val listPane = compose.onNodeWithTag("SettingsListPane").fetchSemanticsNode().boundsInRoot
+        val detailPane = compose.onNodeWithTag("SettingsDetailPane").fetchSemanticsNode().boundsInRoot
+        assertTrue(listPane.right <= detailPane.left)
+        // The first page is shown beside the list instead of an empty detail pane.
+        compose.onNodeWithText(strings.theme).assertIsDisplayed()
+        assertTrue(
+            compose.onNodeWithText(strings.theme).fetchSemanticsNode().boundsInRoot.left >=
+                detailPane.left,
+        )
+        compose.runOnIdle { assertNull(backHandler) }
+
+        compose.onNode(hasText(strings.about) and hasClickAction()).performClick()
+        compose.onNodeWithText("Kaede Gallery").assertIsDisplayed()
+        compose.onNodeWithText(strings.theme).assertDoesNotExist()
+        // The home list stays visible, so back from a top-level page leaves settings.
+        compose.runOnIdle { assertNull(backHandler) }
+
+        compose.onNode(hasText(strings.openSourceLicenses) and hasClickAction())
+            .performScrollTo().performClick()
+        compose.onNodeWithText(strings.licenseAppEntry).assertIsDisplayed()
+        compose.runOnIdle { assertNotNull(backHandler).invoke() }
+        compose.onNodeWithText("Kaede Gallery").assertIsDisplayed()
+        compose.runOnIdle { assertNull(backHandler) }
     }
 
     @Test
@@ -247,14 +326,18 @@ class GallerySettingsNavigationTest {
                 GallerySettingsScreen(
                     holder,
                     onClose = {},
+                    modifier = Modifier.width(SinglePaneWidth),
                     backGestureProgress = progressState.value,
                 )
             }
         }
         compose.waitUntil(5_000) {
-            compose.onAllNodesWithText(EnglishGallerySettingsStrings.theme)
+            compose.onAllNodesWithText(EnglishGallerySettingsStrings.general)
                 .fetchSemanticsNodes().isNotEmpty()
         }
+        // Back previews the subpage; the home page leaves back to the enclosing screen.
+        compose.onNode(hasText(EnglishGallerySettingsStrings.appearance) and hasClickAction())
+            .performClick()
         val initialLeft = compose.onNodeWithText(EnglishGallerySettingsStrings.theme)
             .fetchSemanticsNode().boundsInRoot.left
         compose.runOnIdle { progressState.value = 0.5f }
@@ -266,7 +349,7 @@ class GallerySettingsNavigationTest {
     @Test
     fun noteBlockHeadingAliasesEditAndPersistAsListItems() {
         var savedSettings: GallerySettings? = null
-        showSettings { savedSettings = it }
+        showSettings(onSaved = { savedSettings = it })
         val strings = EnglishGallerySettingsStrings
         compose.onNode(hasText(strings.noteStructure) and hasClickAction())
             .performScrollTo().performClick()
@@ -357,6 +440,7 @@ class GallerySettingsNavigationTest {
     fun listDisplayPageDoesNotOfferUnavailableMediaIconToggle() {
         showSettings()
         val strings = EnglishGallerySettingsStrings
+        compose.onNode(hasText(strings.appearance) and hasClickAction()).performClick()
         compose.onNode(hasText(strings.listDisplay) and hasClickAction())
             .performScrollTo().performClick()
 
@@ -519,3 +603,6 @@ class GallerySettingsNavigationTest {
         compose.onNodeWithText(strings.close).performClick()
     }
 }
+
+/** Narrower than [SettingsTwoPaneMinWidth], so settings use the single-pane layout. */
+private val SinglePaneWidth = 480.dp

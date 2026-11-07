@@ -52,12 +52,3 @@ class RustVaultSelectionRepository : VaultSelectionRepository {
         }
     }
 }
-
-private fun GalleryException.toRepositoryError(): RepositoryError = when (this) {
-    is GalleryException.VaultUnavailable -> RepositoryError.VAULT_UNAVAILABLE
-    is GalleryException.InvalidVault -> RepositoryError.INVALID_VAULT
-    is GalleryException.StorageUnavailable -> RepositoryError.STORAGE_UNAVAILABLE
-    is GalleryException.IndexUnavailable -> RepositoryError.INDEX_UNAVAILABLE
-    is GalleryException.InvalidRequest -> RepositoryError.INVALID_REQUEST
-    is GalleryException.OperationFailed -> RepositoryError.OPERATION_FAILED
-}

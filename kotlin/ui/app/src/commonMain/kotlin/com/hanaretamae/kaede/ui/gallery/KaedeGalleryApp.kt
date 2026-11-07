@@ -25,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -32,7 +33,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import com.hanaretamae.kaede.core.model.GalleryEntry
 import com.hanaretamae.kaede.core.model.GalleryQuery
 import com.hanaretamae.kaede.core.model.MediaId
@@ -52,7 +52,6 @@ import com.hanaretamae.kaede.core.settings.SettingsRepository
 import com.hanaretamae.kaede.core.settings.SettingsStateHolder
 import com.hanaretamae.kaede.core.settings.resolve
 import com.hanaretamae.kaede.core.settings.ThemePreference
-import kotlin.math.abs
 import kotlinx.coroutines.launch
 
 private sealed interface GalleryDestination {
@@ -113,6 +112,9 @@ fun KaedeGalleryApp(
     var viewerBackHandler by remember { mutableStateOf<(() -> Unit)?>(null) }
     var settingsBackHandler by remember { mutableStateOf<(() -> Unit)?>(null) }
     var latestScanWarningCount by remember(repository) { mutableStateOf(scanWarningCount) }
+    // Counts index rebuilds made outside the gallery screen (Settings rescan, tag-settings
+    // changes) so the gallery reloads instead of keeping entries from the previous index.
+    var externalIndexChanges by remember(repository) { mutableLongStateOf(0L) }
     LaunchedEffect(repository, scanWarningCount) {
         latestScanWarningCount = scanWarningCount
     }
@@ -211,6 +213,7 @@ fun KaedeGalleryApp(
             when (val result = apply(currentSettings)) {
                 is RepositoryResult.Success<*> -> {
                     appliedRustTagSettings = currentRustTagSettings
+                    externalIndexChanges++
                 }
                 is RepositoryResult.Failure -> activeSettingsStateHolder.reportError(result.error)
             }
@@ -267,6 +270,23 @@ fun KaedeGalleryApp(
             DisposableEffect(galleryStateHolder) {
                 onDispose(galleryStateHolder::dispose)
             }
+            // A newly created holder already loads the current index when it starts.
+            val appliedIndexChanges = remember(galleryStateHolder) {
+                mutableLongStateOf(externalIndexChanges)
+            }
+            LaunchedEffect(galleryStateHolder, externalIndexChanges) {
+                if (appliedIndexChanges.longValue != externalIndexChanges) {
+                    appliedIndexChanges.longValue = externalIndexChanges
+                    galleryStateHolder.indexChanged()
+                }
+            }
+            val settingsRescan: (suspend () -> RepositoryResult<*>)? = rescanWithSummary?.let { rescan ->
+                suspend {
+                    rescan().also { result ->
+                        if (result is RepositoryResult.Success<*>) externalIndexChanges++
+                    }
+                }
+            }
             val galleryGridState = rememberLazyGridState()
             val motionScheme = remember { MotionScheme.expressive() }
             val destination = when {
@@ -274,15 +294,20 @@ fun KaedeGalleryApp(
                 selectedEntries.isNotEmpty() -> GalleryDestination.Viewer(selectedEntries.toList())
                 else -> GalleryDestination.Gallery
             }
-            val rootBackGestureProgress =
-                if (showSettings && settingsBackHandler != null) 0f else backGestureProgress
+            // Preview leaving the current destination only when back actually leaves it; a
+            // settings subpage or the fullscreen viewer consumes back internally instead.
+            val backHandledInside = if (showSettings) {
+                settingsBackHandler != null
+            } else {
+                selectedEntries.isNotEmpty() && viewerBackHandler != null
+            }
+            val rootBackGestureProgress by rememberPredictiveBackProgress(
+                if (backHandledInside) 0f else backGestureProgress,
+            )
             AnimatedContent(
                 targetState = destination,
-                modifier = Modifier.fillMaxSize().graphicsLayer {
-                    val progress = rootBackGestureProgress.coerceIn(-1f, 1f)
-                    translationX = size.width * progress
-                    alpha = 1f - abs(progress) * 0.08f
-                },
+                modifier = Modifier.fillMaxSize()
+                    .predictiveBackTransform { rootBackGestureProgress },
                 transitionSpec = {
                     val target = targetState
                     val initial = initialState
@@ -341,7 +366,7 @@ fun KaedeGalleryApp(
                         loadLicenseText = loadLicenseText,
                         onImportSettings = onImportSettings,
                         onExportSettings = onExportSettings,
-                        onRescan = rescanWithSummary,
+                        onRescan = settingsRescan,
                         onChangeVault = onChangeVault,
                         onForgetVault = onForgetVault,
                         vaultName = vaultName,

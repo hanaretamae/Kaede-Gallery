@@ -32,6 +32,11 @@ data class GalleryUiState(
     val categoriesError: RepositoryError? = null,
     val rescanning: Boolean = false,
     val rescanError: RepositoryError? = null,
+    /**
+     * Increments whenever the index was rebuilt. Entry IDs are only stable within one revision
+     * (a rebuilt index may reuse an ID for different media), so per-entry UI state is keyed by it.
+     */
+    val indexRevision: Long = 0,
 ) {
     val canLoadMore: Boolean
         get() = totalCount?.let { pageOffset + entries.size.toLong() < it } == true
@@ -113,6 +118,17 @@ class GalleryStateHolder(
         requestPage(reset = true)
     }
 
+    /**
+     * Reloads the gallery after the index was rebuilt, including by a rescan or tag-settings
+     * change started from Settings, and invalidates per-entry UI state.
+     */
+    fun indexChanged() {
+        mutableState.value = mutableState.value.copy(
+            indexRevision = mutableState.value.indexRevision + 1,
+        )
+        refresh()
+    }
+
     fun rescan(operation: suspend () -> RepositoryResult<*>) {
         if (mutableState.value.rescanning) return
         rescanJob?.cancel()
@@ -127,7 +143,7 @@ class GalleryStateHolder(
                         mutableState.value = mutableState.value.copy(rescanError = result.error)
                     is RepositoryResult.Success<*> -> {
                         mutableState.value = mutableState.value.copy(rescanError = null)
-                        refresh()
+                        indexChanged()
                     }
                 }
             } finally {
