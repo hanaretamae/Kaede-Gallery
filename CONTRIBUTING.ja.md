@@ -103,6 +103,16 @@ Rust の依存を変更した場合は、実行時依存のライセンスレポ
 python3 tools/update-rust-license-notices.py
 ```
 
+Gradle の依存を変更した場合は、`nix develop` 内で Nix の Gradle lockfile
+`kotlin/deps.json` を更新します。既定のモードは x86_64 desktop build が解決する依存を追加します。
+`--prune` は x86_64 desktop build と AArch64 cross build から再生成し、
+それらが解決しなくなった version を削除します。
+
+```sh
+tools/update-gradle-dependencies.sh
+tools/update-gradle-dependencies.sh --prune
+```
+
 ## リリース文書
 
 恒常的なドキュメントは version-neutral に保ちます。未確認の挙動・テスト・

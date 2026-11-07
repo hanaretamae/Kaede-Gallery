@@ -107,6 +107,16 @@ runtime dependency license report:
 python3 tools/update-rust-license-notices.py
 ```
 
+When Gradle dependencies change, update the Nix Gradle lockfile
+`kotlin/deps.json` from `nix develop`. The default mode adds what the x86_64
+desktop build resolves; `--prune` regenerates it from the x86_64 desktop and
+AArch64 cross builds and drops versions they no longer resolve:
+
+```sh
+tools/update-gradle-dependencies.sh
+tools/update-gradle-dependencies.sh --prune
+```
+
 ## Release documentation
 
 Keep evergreen documentation version-neutral. Do not claim unverified
