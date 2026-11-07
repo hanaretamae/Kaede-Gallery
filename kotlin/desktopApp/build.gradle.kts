@@ -62,15 +62,19 @@ compose.desktop {
 
 tasks.configureEach {
     if (name == "createDistributable") {
+        // Resolve project state at configuration time; the configuration cache forbids
+        // using `project` while the task runs.
+        val appLibDirectory = layout.buildDirectory.dir("compose/binaries/main/app/desktopApp/lib/app")
+        val iconSourceFiles = files(
+            project(":ui:app").fileTree("src/commonMain/kotlin") { include("**/*.kt") },
+            fileTree("src/main/kotlin") { include("**/*.kt") },
+        )
         doLast {
             if (!System.getProperty("os.name").startsWith("Linux", ignoreCase = true)) {
                 return@doLast
             }
 
-            val appLibDir = project.layout.buildDirectory
-                .dir("compose/binaries/main/app/desktopApp/lib/app")
-                .get()
-                .asFile
+            val appLibDir = appLibDirectory.get().asFile
             val extendedJar = appLibDir.listFiles().orEmpty().singleOrNull {
                 it.isFile &&
                     it.name.startsWith("material-icons-extended-desktop-") &&
@@ -102,14 +106,7 @@ tasks.configureEach {
             val iconReference = Regex(
                 """Icons\.(AutoMirrored\.)?(Filled|Outlined|Rounded|Sharp|TwoTone)\.([A-Za-z0-9_]+)""",
             )
-            val iconSources = project(":ui:app")
-                .fileTree("src/commonMain/kotlin")
-                .matching { include("**/*.kt") }
-                .files +
-                project.fileTree("src/main/kotlin")
-                    .matching { include("**/*.kt") }
-                    .files
-            iconSources.forEach { source ->
+            iconSourceFiles.files.forEach { source ->
                 val sourceText = source.readText(Charsets.UTF_8)
                 iconReference.findAll(sourceText).forEach { match ->
                     addIcon(
