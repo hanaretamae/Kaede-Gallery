@@ -20,6 +20,32 @@ cargo {
     ndkVersion = "28.2.13676358"
 }
 
+// When the active Rust toolchain lacks an Android target, the uniffi plugin retries through
+// `rustup target add` and fails with an unrelated StackOverflowError. Check the target first.
+val androidRustTargets = mapOf(
+    "Aarch64Android" to "aarch64-linux-android",
+    "X64Android" to "x86_64-linux-android",
+    "Armv7Android" to "armv7-linux-androideabi",
+    "X86Android" to "i686-linux-android",
+)
+tasks.matching { it.name.startsWith("cargoBuild") && it.name.contains("Android") }.configureEach {
+    val variant = name.removePrefix("cargoBuild")
+    val target = androidRustTargets.entries.firstOrNull { variant.startsWith(it.key) }?.value
+        ?: return@configureEach
+    doFirst {
+        val rustc = System.getenv("RUSTC") ?: "rustc"
+        val process = ProcessBuilder(rustc, "--print", "sysroot").start()
+        val sysroot = process.inputStream.bufferedReader().readText().trim()
+        if (process.waitFor() != 0 || !File(sysroot, "lib/rustlib/$target/lib").isDirectory) {
+            throw GradleException(
+                "Rust target $target is not available to $rustc. Android builds use the " +
+                    "Rustup toolchain with the Android targets; run " +
+                    "`source tools/android-rust-env.sh` inside nix develop first.",
+            )
+        }
+    }
+}
+
 kotlin {
     android {
         namespace = "com.hanaretamae.kaede.core.rust"

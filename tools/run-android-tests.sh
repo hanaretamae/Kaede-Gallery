@@ -21,30 +21,8 @@ adb=$ANDROID_HOME/platform-tools/adb
 [[ -x $adb ]] || fail "adb was not found"
 
 # Android Rust targets are built with Rustup, as in tools/release.sh.
-rust_toolchain=1.98.1
-rustup run "$rust_toolchain" rustc --version >/dev/null 2>&1 ||
-  fail "Rustup toolchain $rust_toolchain is not installed"
-for target in aarch64-linux-android x86_64-linux-android; do
-  rustup target list --installed --toolchain "$rust_toolchain" | grep -Fxq "$target" ||
-    fail "Rust target $target is missing; run: rustup target add $target --toolchain $rust_toolchain"
-done
-export RUSTUP_TOOLCHAIN=$rust_toolchain
-RUSTC=$(rustup which rustc --toolchain "$rust_toolchain")
-RUSTDOC=$(rustup which rustdoc --toolchain "$rust_toolchain")
-export RUSTC RUSTDOC
-rust_bin=$(dirname "$RUSTC")
-export PATH="$rust_bin:$PATH"
-ndk_bin="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
-[[ -x $ndk_bin/aarch64-linux-android23-clang && -x $ndk_bin/x86_64-linux-android23-clang ]] ||
-  fail "Android NDK compiler was not found"
-for triple in aarch64 x86_64; do
-  upper=${triple^^}
-  export "CC_${triple}_linux_android=$ndk_bin/${triple}-linux-android23-clang"
-  export "CXX_${triple}_linux_android=$ndk_bin/${triple}-linux-android23-clang++"
-  export "AR_${triple}_linux_android=$ndk_bin/llvm-ar"
-  export "RANLIB_${triple}_linux_android=$ndk_bin/llvm-ranlib"
-  export "CARGO_TARGET_${upper}_LINUX_ANDROID_LINKER=$ndk_bin/${triple}-linux-android23-clang"
-done
+# shellcheck source=tools/android-rust-env.sh
+source "$repo_root/tools/android-rust-env.sh" || fail "the Android Rust environment could not be configured"
 
 # The AVD lives outside the repository and is wiped on every boot.
 avd_name=kaede-api36

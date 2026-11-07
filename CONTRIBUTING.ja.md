@@ -62,8 +62,17 @@ cargo deny check advisories bans licenses sources
 ./gradlew :desktopApp:createDistributable
 ```
 
-Android debug APK は Android Rust targets のインストールと NDK cross-compiler
-の設定後に `:androidApp:assembleDebug` でビルドできます。
+Android debug APK は Nix の Rust toolchain ではなく、Rustup toolchain と
+その Android targets でビルドします。Rustup 1.98.1 に `aarch64-linux-android` と
+`x86_64-linux-android` をインストールした後、`nix develop` 内で shell を設定し、
+`kotlin/` でビルドします。
+
+```sh
+source tools/android-rust-env.sh
+(cd kotlin && ./gradlew :androidApp:assembleDebug)
+```
+
+この環境がない場合、Android の Cargo task は不足している Rust target を示すエラーで停止します。
 platform ごとの設定とリリース手順は[リリースガイド](docs/releasing.ja.md)を参照してください。
 debug build は production 署名済みの release ではありません。
 
