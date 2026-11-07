@@ -3,7 +3,21 @@
 Release notes are drafted from implementation changes and verified results, then reviewed by the release owner.
 See [CHANGELOG.ja.md](CHANGELOG.ja.md) for the Japanese changelog and earlier release history.
 
-## [2.3.3] - Draft
+## [2.4.0] - Draft
+
+### Changed
+
+- Show the destination behind the current screen during Android predictive back gestures, with a Material scale-and-shift preview for the viewer, settings, and settings subpages (the whole page including its top bar in a single pane). A committed gesture finishes from the gesture position and a cancelled gesture animates back to rest.
+- Update Gradle, Kotlin, Compose Multiplatform, AndroidX, Media3, and Rust dependencies.
+- Store tag settings under a new private settings key. Settings saved by earlier versions are migrated when they are next saved.
+
+### Fixed
+
+- Reload the gallery and reset per-entry view state after rescanning or changing tag settings from Settings, so entries from the previous index are not shown.
+- Make the desktop distribution build compatible with the Gradle Configuration Cache.
+- Show Android and desktop error notifications, the Vault replacement dialog, folder picker messages, and video player errors in Japanese when the app language is Japanese.
+
+## [2.3.3] - 2026-10-15
 
 ### Changed
 
