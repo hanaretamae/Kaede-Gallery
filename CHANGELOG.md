@@ -3,7 +3,19 @@
 Release notes are drafted from implementation changes and verified results, then reviewed by the release owner.
 See [CHANGELOG.ja.md](CHANGELOG.ja.md) for the Japanese changelog and earlier release history.
 
-## [2.4.0] - Draft
+## [2.4.1] - Draft
+
+### Changed
+
+- Move Paging and list from the Appearance page to the General group on the settings home page.
+- Use Material 3 Expressive predictive back motion: the leaving screen also rounds its corners, the destination behind starts slightly offset under a scrim and settles into place when Back commits, a committed gesture finishes with emphasized easing, and a cancelled gesture springs back.
+
+### Fixed
+
+- Show a loading indicator in place of the gallery reload button while the Vault is rescanned, so a long Android rescan no longer looks like an unresponsive button.
+- Stop the Windows CI workflow from uploading build artifacts for every push, tag, and pull request, which exhausted the GitHub Actions artifact storage and stopped the Windows build for 2.4.0.
+
+## [2.4.0] - 2026-11-07
 
 ### Changed
 
