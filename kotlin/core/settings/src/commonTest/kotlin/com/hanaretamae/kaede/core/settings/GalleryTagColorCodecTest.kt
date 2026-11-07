@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
 
 class GalleryTagColorCodecTest {
     @Test
-    fun decodesFlutterColorsAndUsesTheMostSpecificPrefix() {
+    fun decodesStoredColorsAndUsesTheMostSpecificPrefix() {
         val rules = GalleryTagColorCodec.decodeRules(
             """{"colors":[{"prefix":"source","color":"#112233"},{"prefix":"source/art","color":"#aabbcc"}]}""",
         )
@@ -19,7 +19,7 @@ class GalleryTagColorCodecTest {
     }
 
     @Test
-    fun updatesColorsWithoutDroppingUnknownFlutterSettings() {
+    fun updatesColorsWithoutDroppingUnknownTagSettings() {
         val tags = """
             {"includedPrefixes":["*"],"hiddenPrefixes":["private"],"colors":[],
             "tagCategories":{"categories":[{"name":"Art","path":"source/art"}]}}

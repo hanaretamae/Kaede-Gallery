@@ -173,17 +173,17 @@ fun KaedeGalleryApp(
             },
         )
     }
-    val tagColorRules = remember(settings?.flutterTagSettingsJson) {
+    val tagColorRules = remember(settings?.tagSettingsJson) {
         try {
-            GalleryTagColorCodec.decodeRules(settings?.flutterTagSettingsJson)
+            GalleryTagColorCodec.decodeRules(settings?.tagSettingsJson)
         } catch (_: IllegalArgumentException) {
             emptyList()
         }
     }
-    val noteStructure = remember(settings?.flutterTagSettingsJson, settings?.galleryTagPrefixes) {
+    val noteStructure = remember(settings?.tagSettingsJson, settings?.galleryTagPrefixes) {
         val prefixes = settings?.galleryTagPrefixes ?: GalleryNoteStructureSettings().galleryTagPrefixes
         try {
-            GalleryNoteStructureCodec.decodeSettings(settings?.flutterTagSettingsJson, prefixes)
+            GalleryNoteStructureCodec.decodeSettings(settings?.tagSettingsJson, prefixes)
         } catch (_: IllegalArgumentException) {
             GalleryNoteStructureSettings(galleryTagPrefixes = prefixes)
         }
@@ -193,7 +193,7 @@ fun KaedeGalleryApp(
     }
     LaunchedEffect(
         settings?.galleryTagPrefixes,
-        settings?.flutterTagSettingsJson,
+        settings?.tagSettingsJson,
         settingsState.saving,
         settingsState.hasUnsavedChanges,
         settingsState.error,
@@ -204,7 +204,7 @@ fun KaedeGalleryApp(
             return@LaunchedEffect
         }
         val currentRustTagSettings =
-            currentSettings.galleryTagPrefixes.toList() to currentSettings.flutterTagSettingsJson
+            currentSettings.galleryTagPrefixes.toList() to currentSettings.tagSettingsJson
         val applied = appliedRustTagSettings
         if (applied == null) {
             appliedRustTagSettings = currentRustTagSettings

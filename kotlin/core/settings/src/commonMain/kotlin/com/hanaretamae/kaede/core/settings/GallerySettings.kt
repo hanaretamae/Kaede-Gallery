@@ -48,7 +48,7 @@ data class GallerySettings(
     val showLoadedRange: Boolean = true,
     val showTilePosition: Boolean = false,
     val showCounts: Boolean = true,
-    val flutterTagSettingsJson: String? = null,
+    val tagSettingsJson: String? = null,
     val savedSearches: List<SavedGallerySearch> = emptyList(),
 ) {
     init {
@@ -69,10 +69,10 @@ data class GallerySettings(
             "hiddenTagPrefixes are invalid"
         }
         require(
-            flutterTagSettingsJson == null ||
-                flutterTagSettingsJson.encodeToByteArray().size <=
+            tagSettingsJson == null ||
+                tagSettingsJson.encodeToByteArray().size <=
                 SettingsTransferCodec.MAX_BYTES - 1024,
-        ) { "flutterTagSettingsJson exceeds its size limit" }
+        ) { "tagSettingsJson exceeds its size limit" }
         require(SavedGallerySearchCodec.isValid(savedSearches)) {
             "savedSearches are invalid"
         }

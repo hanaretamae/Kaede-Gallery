@@ -356,14 +356,14 @@ private fun DesktopApplication(
         val galleryTagSettingsFile = Path.of(privateData, "gallery-tag-settings.json")
         if (
             gallerySettings.galleryTagPrefixes != GalleryTagPrefixesCodec.DEFAULT_PREFIXES ||
-            gallerySettings.flutterTagSettingsJson != null ||
+            gallerySettings.tagSettingsJson != null ||
             Files.exists(galleryTagSettingsFile, LinkOption.NOFOLLOW_LINKS)
         ) {
             when (
                 val written = persistRustTagSettings(
                     Path.of(privateData),
                     gallerySettings.galleryTagPrefixes,
-                    gallerySettings.flutterTagSettingsJson,
+                    gallerySettings.tagSettingsJson,
                 )
             ) {
                 is RepositoryResult.Failure -> {
@@ -640,7 +640,7 @@ private fun DesktopApplication(
                     val written = persistRustTagSettings(
                         Path.of(privateData),
                         settings.galleryTagPrefixes,
-                        settings.flutterTagSettingsJson,
+                        settings.tagSettingsJson,
                     )
                 ) {
                     is RepositoryResult.Failure -> written
@@ -723,7 +723,7 @@ private fun privateDataDirectory(): Path {
 private suspend fun persistRustTagSettings(
     privateDataDirectory: Path,
     prefixes: List<String>,
-    flutterTagSettingsJson: String?,
+    tagSettingsJson: String?,
 ): RepositoryResult<Unit> = withContext(Dispatchers.IO) {
     var temporary: Path? = null
     try {
@@ -752,7 +752,7 @@ private suspend fun persistRustTagSettings(
             return@withContext RepositoryResult.Failure(RepositoryError.STORAGE_UNAVAILABLE)
         }
         val content = try {
-            GalleryTagCategoryCodec.encodeRustSettings(prefixes, flutterTagSettingsJson)
+            GalleryTagCategoryCodec.encodeRustSettings(prefixes, tagSettingsJson)
                 .toByteArray(Charsets.UTF_8)
         } catch (_: IllegalArgumentException) {
             return@withContext RepositoryResult.Failure(RepositoryError.INVALID_REQUEST)

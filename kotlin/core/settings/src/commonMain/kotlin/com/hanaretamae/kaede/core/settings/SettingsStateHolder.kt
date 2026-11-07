@@ -156,8 +156,8 @@ class SettingsStateHolder(
                 ?: return@withLock RepositoryResult.Failure(RepositoryError.OPERATION_FAILED)
             val updated = try {
                 current.copy(
-                    flutterTagSettingsJson = GalleryTagColorCodec.update(
-                        current.flutterTagSettingsJson,
+                    tagSettingsJson = GalleryTagColorCodec.update(
+                        current.tagSettingsJson,
                         rules,
                     ),
                 )
@@ -181,8 +181,8 @@ class SettingsStateHolder(
                 ?: return@withLock RepositoryResult.Failure(RepositoryError.OPERATION_FAILED)
             val updated = try {
                 current.copy(
-                    flutterTagSettingsJson = GalleryTagCategoryCodec.update(
-                        current.flutterTagSettingsJson,
+                    tagSettingsJson = GalleryTagCategoryCodec.update(
+                        current.tagSettingsJson,
                         categorySettings,
                     ),
                 )
@@ -207,8 +207,8 @@ class SettingsStateHolder(
             }
             val updated = try {
                 current.copy(
-                    flutterTagSettingsJson = GalleryNoteStructureCodec.update(
-                        current.flutterTagSettingsJson,
+                    tagSettingsJson = GalleryNoteStructureCodec.update(
+                        current.tagSettingsJson,
                         settings,
                     ),
                 )
@@ -263,7 +263,7 @@ class SettingsStateHolder(
             val tagSettingsJson = try {
                 GalleryTagCategoryCodec.update(
                     GalleryTagColorCodec.update(
-                        current.flutterTagSettingsJson,
+                        current.tagSettingsJson,
                         GalleryTagColorCodec.DEFAULT_RULES,
                     ),
                     GalleryTagCategoryCodec.decodeSettings(
@@ -280,7 +280,7 @@ class SettingsStateHolder(
                     galleryTagPrefixes = defaultSettings.galleryTagPrefixes,
                     includedTagPrefixes = defaultSettings.includedTagPrefixes,
                     hiddenTagPrefixes = defaultSettings.hiddenTagPrefixes,
-                    flutterTagSettingsJson = tagSettingsJson,
+                    tagSettingsJson = tagSettingsJson,
                 ),
             )
         }

@@ -7,7 +7,7 @@ import kotlin.test.assertTrue
 
 class GalleryTagCategoryCodecTest {
     @Test
-    fun decodesFlutterCategoryRulesAndLocalizedDefaults() {
+    fun decodesStoredCategoryRulesAndLocalizedDefaults() {
         val tags = """
             {"tagCategories":{"categories":[
               {"name":"Art","path":"source/art"},

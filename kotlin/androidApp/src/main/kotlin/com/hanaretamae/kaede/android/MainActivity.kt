@@ -425,7 +425,7 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
         val galleryTagSettingsFile = File(privateDataDirectory, "gallery-tag-settings.json")
         if (
             gallerySettings.galleryTagPrefixes != GalleryTagPrefixesCodec.DEFAULT_PREFIXES ||
-            gallerySettings.flutterTagSettingsJson != null ||
+            gallerySettings.tagSettingsJson != null ||
             galleryTagSettingsFile.exists()
         ) {
             when (
@@ -433,7 +433,7 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
                     context,
                     privateDataDirectory,
                     gallerySettings.galleryTagPrefixes,
-                    gallerySettings.flutterTagSettingsJson,
+                    gallerySettings.tagSettingsJson,
                 )
             ) {
                 is RepositoryResult.Failure -> {
@@ -826,7 +826,7 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
                         context,
                         privateDataDirectory,
                         settings.galleryTagPrefixes,
-                        settings.flutterTagSettingsJson,
+                        settings.tagSettingsJson,
                     )
                 ) {
                     is RepositoryResult.Failure -> written
@@ -933,7 +933,7 @@ private suspend fun persistRustTagSettings(
     context: Context,
     privateDataDirectory: String,
     prefixes: List<String>,
-    flutterTagSettingsJson: String?,
+    tagSettingsJson: String?,
 ): RepositoryResult<Unit> = withContext(Dispatchers.IO) {
     var temporary: File? = null
     try {
@@ -961,7 +961,7 @@ private suspend fun persistRustTagSettings(
             return@withContext RepositoryResult.Failure(RepositoryError.STORAGE_UNAVAILABLE)
         }
         val content = try {
-            GalleryTagCategoryCodec.encodeRustSettings(prefixes, flutterTagSettingsJson)
+            GalleryTagCategoryCodec.encodeRustSettings(prefixes, tagSettingsJson)
                 .toByteArray(Charsets.UTF_8)
         } catch (_: IllegalArgumentException) {
             return@withContext RepositoryResult.Failure(RepositoryError.INVALID_REQUEST)

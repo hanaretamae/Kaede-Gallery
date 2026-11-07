@@ -17,7 +17,7 @@ import kotlinx.coroutines.test.runTest
 
 class Phase13FixtureParityTest {
     @Test
-    fun scansReadOnlyDummyVaultAndMatchesFlutterNoteDetailsContract() = runTest {
+    fun scansReadOnlyDummyVaultAndMatchesNoteDetailsContract() = runTest {
         val fixture = findDummyVault()
         assertTrue(Files.isRegularFile(fixture.resolve("broken-note.md")))
         assertTrue(Files.isRegularFile(fixture.resolve("note-000000.md")))

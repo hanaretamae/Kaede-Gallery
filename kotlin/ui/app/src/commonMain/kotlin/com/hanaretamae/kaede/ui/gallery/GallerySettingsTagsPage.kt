@@ -186,15 +186,15 @@ internal fun ColumnScope.TagSettingsPage(
     }
     SettingsPanel(strings.tagColors) {
     val (currentTagColorRules, storedTagColorRulesValid) =
-        remember(settings.flutterTagSettingsJson) {
+        remember(settings.tagSettingsJson) {
             try {
-                GalleryTagColorCodec.decodeRules(settings.flutterTagSettingsJson)
+                GalleryTagColorCodec.decodeRules(settings.tagSettingsJson)
                     .let { it to true }
             } catch (_: IllegalArgumentException) {
                 emptyList<GalleryTagColorRule>() to false
             }
         }
-    var tagColorRulesDraft by remember(settings.flutterTagSettingsJson) {
+    var tagColorRulesDraft by remember(settings.tagSettingsJson) {
         mutableStateOf(currentTagColorRules)
     }
     var editingTagColor by remember { mutableStateOf<Int?>(null) }
@@ -365,10 +365,10 @@ internal fun ColumnScope.TagSettingsPage(
         settings.appearance.language.resolve(platformSystemLanguagePreference()) ==
             LanguagePreference.JAPANESE
     val (storedCategorySettings, storedCategorySettingsValid) =
-        remember(settings.flutterTagSettingsJson, japaneseDefaults) {
+        remember(settings.tagSettingsJson, japaneseDefaults) {
             try {
                 GalleryTagCategoryCodec.decodeSettings(
-                    settings.flutterTagSettingsJson,
+                    settings.tagSettingsJson,
                     japaneseDefaults,
                 ).let { it to true }
             } catch (_: IllegalArgumentException) {
@@ -376,7 +376,7 @@ internal fun ColumnScope.TagSettingsPage(
             }
         }
     var categoryDraft by remember(
-        settings.flutterTagSettingsJson,
+        settings.tagSettingsJson,
         japaneseDefaults,
     ) {
         mutableStateOf(storedCategorySettings)

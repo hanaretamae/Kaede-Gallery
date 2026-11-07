@@ -20,7 +20,7 @@ object SettingsTransferCodec {
     private val json = Json { prettyPrint = false }
 
     fun encode(settings: GallerySettings): String {
-        val tags = settings.flutterTagSettingsJson?.let { content ->
+        val tags = settings.tagSettingsJson?.let { content ->
             val parsed = try {
                 json.parseToJsonElement(content)
             } catch (_: SerializationException) {
@@ -28,7 +28,7 @@ object SettingsTransferCodec {
             }
             val tagObject = parsed as? JsonObject
                 ?: throw IllegalArgumentException("Stored tag settings are invalid")
-            require(hasFlutterRequiredTagSettings(tagObject)) {
+            require(hasRequiredTagSettings(tagObject)) {
                 "Stored tag settings are invalid"
             }
             GalleryTagColorCodec.decodeRules(content)
@@ -166,7 +166,7 @@ object SettingsTransferCodec {
                 "google_sans_flex" -> FontPreference.GOOGLE_SANS_FLEX
                 else -> return null
             }
-            if (!hasFlutterRequiredTagSettings(tags)) return null
+            if (!hasRequiredTagSettings(tags)) return null
             GalleryTagColorCodec.decodeRules(json.encodeToString(JsonElement.serializer(), tags))
             GalleryTagCategoryCodec.decodeSettings(
                 json.encodeToString(JsonElement.serializer(), tags),
@@ -254,7 +254,7 @@ object SettingsTransferCodec {
                 showLoadedRange = showLoadedRange,
                 showTilePosition = showTilePosition,
                 showCounts = showCounts,
-                flutterTagSettingsJson = json.encodeToString(
+                tagSettingsJson = json.encodeToString(
                     JsonElement.serializer(),
                     JsonObject(tags),
                 ),
@@ -267,7 +267,7 @@ object SettingsTransferCodec {
         }
     }
 
-    private fun hasFlutterRequiredTagSettings(tags: JsonObject): Boolean {
+    private fun hasRequiredTagSettings(tags: JsonObject): Boolean {
         val included = tags["includedPrefixes"] as? JsonArray ?: return false
         val hidden = tags["hiddenPrefixes"] as? JsonArray ?: return false
         val colors = tags["colors"] as? JsonArray ?: return false

@@ -41,7 +41,7 @@ class GalleryNoteStructureCodecTest {
         assertFalse(decoded.postTextIncludeQuote)
         assertEquals(
             listOf("author", "media", "postText", "postTextEnd", "related", "memo"),
-            decoded.blockOrder.map { it.toFlutterNameForTest() },
+            decoded.blockOrder.map { it.toStorageNameForTest() },
         )
         assertTrue(
             updated.contains(
@@ -110,7 +110,7 @@ class GalleryNoteStructureCodecTest {
         )
     }
 
-    private fun GalleryNoteBlock.toFlutterNameForTest(): String = when (this) {
+    private fun GalleryNoteBlock.toStorageNameForTest(): String = when (this) {
         GalleryNoteBlock.AUTHOR -> "author"
         GalleryNoteBlock.MEDIA -> "media"
         GalleryNoteBlock.POST_TEXT -> "postText"

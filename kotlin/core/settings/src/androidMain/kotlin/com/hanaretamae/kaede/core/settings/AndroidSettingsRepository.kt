@@ -65,10 +65,12 @@ class AndroidSettingsRepository(context: Context) : SettingsRepository {
                 ),
             )?.let(GalleryTagDisplayPrefixesCodec::decodeStorage)
                 ?: return@withContext RepositoryResult.Failure(RepositoryError.OPERATION_FAILED)
-            val flutterTagSettingsJson = preferences.getString(KEY_FLUTTER_TAG_SETTINGS, null)
+            // Settings saved before 2.4.0 use the legacy key; saving rewrites the new one.
+            val tagSettingsJson = preferences.getString(KEY_TAG_SETTINGS, null)
+                ?: preferences.getString(KEY_LEGACY_TAG_SETTINGS, null)
             if (
-                flutterTagSettingsJson != null &&
-                flutterTagSettingsJson.encodeToByteArray().size >
+                tagSettingsJson != null &&
+                tagSettingsJson.encodeToByteArray().size >
                 SettingsTransferCodec.MAX_BYTES - 1024
             ) {
                 return@withContext RepositoryResult.Failure(RepositoryError.OPERATION_FAILED)
@@ -103,7 +105,7 @@ class AndroidSettingsRepository(context: Context) : SettingsRepository {
                     showLoadedRange = preferences.getBoolean(KEY_SHOW_RANGE, true),
                     showTilePosition = preferences.getBoolean(KEY_TILE_POSITION, false),
                     showCounts = preferences.getBoolean(KEY_SHOW_COUNTS, true),
-                    flutterTagSettingsJson = flutterTagSettingsJson,
+                    tagSettingsJson = tagSettingsJson,
                     savedSearches = savedSearches,
                 ),
             )
@@ -148,11 +150,12 @@ class AndroidSettingsRepository(context: Context) : SettingsRepository {
                         SavedGallerySearchCodec.encodeStorage(settings.savedSearches),
                     )
                     .also {
-                        val tagSettings = settings.flutterTagSettingsJson
+                        val tagSettings = settings.tagSettingsJson
+                        it.remove(KEY_LEGACY_TAG_SETTINGS)
                         if (tagSettings == null) {
-                            it.remove(KEY_FLUTTER_TAG_SETTINGS)
+                            it.remove(KEY_TAG_SETTINGS)
                         } else {
-                            it.putString(KEY_FLUTTER_TAG_SETTINGS, tagSettings)
+                            it.putString(KEY_TAG_SETTINGS, tagSettings)
                         }
                     }
                     .commit()
@@ -182,7 +185,8 @@ class AndroidSettingsRepository(context: Context) : SettingsRepository {
         const val KEY_SHOW_RANGE = "show_loaded_range"
         const val KEY_TILE_POSITION = "show_tile_position"
         const val KEY_SHOW_COUNTS = "show_counts"
-        const val KEY_FLUTTER_TAG_SETTINGS = "flutter_tag_settings_json"
+        const val KEY_TAG_SETTINGS = "tag_settings_json"
+        const val KEY_LEGACY_TAG_SETTINGS = "flutter_tag_settings_json"
         const val KEY_SAVED_SEARCHES = "saved_searches"
     }
 }

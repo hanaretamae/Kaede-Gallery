@@ -22,7 +22,7 @@ enum class GalleryNoteBlock {
     MEMO;
 
     companion object {
-        fun fromFlutterName(value: String): GalleryNoteBlock? = when (value) {
+        fun fromStorageName(value: String): GalleryNoteBlock? = when (value) {
             "author" -> AUTHOR
             "media" -> MEDIA
             "postText" -> POST_TEXT
@@ -211,10 +211,10 @@ object GalleryNoteStructureCodec {
         )
         structure["postTextIncludeQuote"] = JsonPrimitive(settings.postTextIncludeQuote)
         structure["blockOrder"] = JsonArray(
-            settings.blockOrder.map { JsonPrimitive(it.toFlutterName()) },
+            settings.blockOrder.map { JsonPrimitive(it.toStorageName()) },
         )
         structure["hiddenBlocks"] = JsonArray(
-            settings.hiddenBlocks.map { JsonPrimitive(it.toFlutterName()) },
+            settings.hiddenBlocks.map { JsonPrimitive(it.toStorageName()) },
         )
         return json.encodeToString(
             JsonObject.serializer(),
@@ -268,7 +268,7 @@ object GalleryNoteStructureCodec {
         val blocks = array.map { item ->
             val name = (item as? JsonPrimitive)?.takeIf(JsonPrimitive::isString)?.content
                 ?: throw IllegalArgumentException("Stored note block order is invalid")
-            GalleryNoteBlock.fromFlutterName(name)
+            GalleryNoteBlock.fromStorageName(name)
                 ?: throw IllegalArgumentException("Stored note block order is invalid")
         }
         require(blocks.distinct().size == blocks.size) {
@@ -305,7 +305,7 @@ object GalleryNoteStructureCodec {
         val blocks = array.map { item ->
             val name = (item as? JsonPrimitive)?.takeIf(JsonPrimitive::isString)?.content
                 ?: throw IllegalArgumentException("Stored hidden note blocks are invalid")
-            GalleryNoteBlock.fromFlutterName(name)
+            GalleryNoteBlock.fromStorageName(name)
                 ?.takeUnless { it == GalleryNoteBlock.POST_TEXT_END }
                 ?: throw IllegalArgumentException("Stored hidden note blocks are invalid")
         }
@@ -315,7 +315,7 @@ object GalleryNoteStructureCodec {
         return blocks
     }
 
-    private fun GalleryNoteBlock.toFlutterName(): String = when (this) {
+    private fun GalleryNoteBlock.toStorageName(): String = when (this) {
         GalleryNoteBlock.AUTHOR -> "author"
         GalleryNoteBlock.MEDIA -> "media"
         GalleryNoteBlock.POST_TEXT -> "postText"

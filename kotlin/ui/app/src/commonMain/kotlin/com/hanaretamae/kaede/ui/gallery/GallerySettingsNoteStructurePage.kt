@@ -74,10 +74,10 @@ internal fun ColumnScope.NoteStructurePage(
     onReset: () -> Unit,
 ) {
     val (storedNoteStructure, storedNoteStructureValid) =
-        remember(settings.flutterTagSettingsJson, settings.galleryTagPrefixes) {
+        remember(settings.tagSettingsJson, settings.galleryTagPrefixes) {
             try {
                 GalleryNoteStructureCodec.decodeSettings(
-                    settings.flutterTagSettingsJson,
+                    settings.tagSettingsJson,
                     settings.galleryTagPrefixes,
                 ).let { it to true }
             } catch (_: IllegalArgumentException) {
@@ -88,7 +88,7 @@ internal fun ColumnScope.NoteStructurePage(
             }
         }
     var noteStructureDraft by remember(
-        settings.flutterTagSettingsJson,
+        settings.tagSettingsJson,
         settings.galleryTagPrefixes,
     ) {
         mutableStateOf(storedNoteStructure)

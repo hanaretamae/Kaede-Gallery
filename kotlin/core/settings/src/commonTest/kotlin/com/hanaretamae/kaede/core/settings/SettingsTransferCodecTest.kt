@@ -21,7 +21,7 @@ class SettingsTransferCodecTest {
     }
 
     @Test
-    fun exportsVersionOneFlutterJsonAndRoundTripsKmpSettings() {
+    fun exportsVersionOneJsonAndRoundTripsSettings() {
         val defaultExport = SettingsTransferCodec.encode(GallerySettings())
         assertTrue(defaultExport.contains(""""prefix":"source/art","color":"#4dd0e1""""))
         assertTrue(defaultExport.contains(""""prefix":"source/gender/female","color":"#f59eee""""))
@@ -71,8 +71,8 @@ class SettingsTransferCodecTest {
     }
 
     @Test
-    fun preservesFlutterSettingsThatKmpDoesNotExposeWhenImportingAndExporting() {
-        val flutterJson = """
+    fun preservesUnexposedTagSettingsWhenImportingAndExporting() {
+        val versionOneJson = """
             {
               "version": 1,
               "appearance": {
@@ -102,7 +102,7 @@ class SettingsTransferCodecTest {
             }
         """.trimIndent()
 
-        val imported = assertNotNull(SettingsTransferCodec.decode(flutterJson))
+        val imported = assertNotNull(SettingsTransferCodec.decode(versionOneJson))
         assertEquals(ThemePreference.LIGHT, imported.appearance.theme)
         assertEquals(LanguagePreference.ENGLISH, imported.appearance.language)
         assertEquals(FontPreference.SYSTEM, imported.appearance.font)
@@ -119,7 +119,7 @@ class SettingsTransferCodecTest {
                 categories = listOf(GalleryTagCategoryRule("Art", "source/art")),
             ),
             GalleryTagCategoryCodec.decodeSettings(
-                imported.flutterTagSettingsJson,
+                imported.tagSettingsJson,
                 japaneseDefaults = false,
             ),
         )
@@ -191,7 +191,7 @@ class SettingsTransferCodecTest {
     }
 
     @Test
-    fun acceptsDuplicateFlutterDisplayPrefixes() {
+    fun acceptsDuplicateDisplayPrefixes() {
         val duplicated = SettingsTransferCodec.encode(GallerySettings())
             .replace("\"includedPrefixes\":[\"*\"]", "\"includedPrefixes\":[\"*\",\"*\"]")
 
@@ -215,14 +215,14 @@ class SettingsTransferCodecTest {
             hiddenTagPrefixes = List(GalleryTagPrefixesCodec.MAX_PREFIXES) {
                 repeatedPrefix
             },
-            flutterTagSettingsJson = advancedSettings,
+            tagSettingsJson = advancedSettings,
         )
 
         assertFailsWith<IllegalArgumentException> {
             SettingsTransferCodec.encode(settings)
         }
         assertFailsWith<IllegalArgumentException> {
-            SettingsTransferCodec.encode(GallerySettings(flutterTagSettingsJson = "{"))
+            SettingsTransferCodec.encode(GallerySettings(tagSettingsJson = "{"))
         }
     }
 
@@ -250,7 +250,7 @@ class SettingsTransferCodecTest {
             GallerySettings(galleryTagPrefixes = emptyList()),
             SettingsTransferCodec.decode(
                 SettingsTransferCodec.encode(GallerySettings(galleryTagPrefixes = emptyList())),
-            )?.copy(flutterTagSettingsJson = null),
+            )?.copy(tagSettingsJson = null),
         )
     }
 }

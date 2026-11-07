@@ -145,15 +145,17 @@ class DesktopSettingsRepository(
                 ) ?: return@withContext RepositoryResult.Failure(
                     RepositoryError.OPERATION_FAILED,
                 )
-                val flutterTagSettingsJson = properties.getProperty(KEY_FLUTTER_TAG_SETTINGS)
-                    ?.takeIf {
-                        it.encodeToByteArray().size <= SettingsTransferCodec.MAX_BYTES - 1024
-                    }
-                    ?: properties.getProperty(KEY_FLUTTER_TAG_SETTINGS)?.let {
+                // Settings saved before 2.4.0 use the legacy key; saving rewrites the new one.
+                val tagSettingsJson = (
+                    properties.getProperty(KEY_TAG_SETTINGS)
+                        ?: properties.getProperty(KEY_LEGACY_TAG_SETTINGS)
+                    )?.also {
+                    if (it.encodeToByteArray().size > SettingsTransferCodec.MAX_BYTES - 1024) {
                         return@withContext RepositoryResult.Failure(
                             RepositoryError.OPERATION_FAILED,
                         )
                     }
+                }
                 val galleryTagPrefixes = properties.getProperty(
                     KEY_GALLERY_TAG_PREFIXES,
                     GalleryTagPrefixesCodec.encodeStorage(defaults.galleryTagPrefixes),
@@ -207,7 +209,7 @@ class DesktopSettingsRepository(
                         showLoadedRange = showRange,
                         showTilePosition = showTilePosition,
                         showCounts = showCounts,
-                        flutterTagSettingsJson = flutterTagSettingsJson,
+                        tagSettingsJson = tagSettingsJson,
                         savedSearches = savedSearches,
                     ),
                 )
@@ -276,8 +278,8 @@ class DesktopSettingsRepository(
                                 KEY_SAVED_SEARCHES,
                                 SavedGallerySearchCodec.encodeStorage(settings.savedSearches),
                             )
-                            settings.flutterTagSettingsJson?.let {
-                                setProperty(KEY_FLUTTER_TAG_SETTINGS, it)
+                            settings.tagSettingsJson?.let {
+                                setProperty(KEY_TAG_SETTINGS, it)
                             }
                         }
                         createPrivateFile(temporary)
@@ -351,7 +353,8 @@ class DesktopSettingsRepository(
         const val KEY_SHOW_RANGE = "show_loaded_range"
         const val KEY_TILE_POSITION = "show_tile_position"
         const val KEY_SHOW_COUNTS = "show_counts"
-        const val KEY_FLUTTER_TAG_SETTINGS = "flutter_tag_settings_json"
+        const val KEY_TAG_SETTINGS = "tag_settings_json"
+        const val KEY_LEGACY_TAG_SETTINGS = "flutter_tag_settings_json"
         const val KEY_SAVED_SEARCHES = "saved_searches"
     }
 }

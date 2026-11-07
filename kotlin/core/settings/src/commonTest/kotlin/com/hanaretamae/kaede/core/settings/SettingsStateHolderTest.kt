@@ -158,9 +158,9 @@ class SettingsStateHolderTest {
     }
 
     @Test
-    fun savesTagColorsWhileRetainingOtherFlutterTagSettings() = runTest {
+    fun savesTagColorsWhileRetainingOtherTagSettings() = runTest {
         val original = GallerySettings(
-            flutterTagSettingsJson = """
+            tagSettingsJson = """
                 {"includedPrefixes":["*"],"hiddenPrefixes":["private"],"colors":[],
                 "tagCategories":{"categories":[{"name":"Art","path":"source/art"}]}}
             """.trimIndent(),
@@ -177,18 +177,18 @@ class SettingsStateHolderTest {
         assertTrue(result is RepositoryResult.Success)
         assertEquals(
             listOf(GalleryTagColorRule("source/art", 0xff123456.toInt())),
-            GalleryTagColorCodec.decodeRules(repository.saved.single().flutterTagSettingsJson),
+            GalleryTagColorCodec.decodeRules(repository.saved.single().tagSettingsJson),
         )
         assertTrue(
-            repository.saved.single().flutterTagSettingsJson.orEmpty()
+            repository.saved.single().tagSettingsJson.orEmpty()
                 .contains(""""tagCategories":{"categories":[{"name":"Art","path":"source/art"}]}"""),
         )
     }
 
     @Test
-    fun savesTagCategoriesAndPreservesOtherFlutterSettings() = runTest {
+    fun savesTagCategoriesAndPreservesOtherTagSettings() = runTest {
         val original = GallerySettings(
-            flutterTagSettingsJson = """
+            tagSettingsJson = """
                 {"includedPrefixes":["*"],"hiddenPrefixes":[],"colors":[],
                 "noteStructure":{"memoHeadings":["Notes"]},"custom":"kept"}
             """.trimIndent(),
@@ -205,7 +205,7 @@ class SettingsStateHolderTest {
         val result = holder.saveTagCategorySettings(categories)
 
         assertTrue(result is RepositoryResult.Success)
-        val savedJson = repository.saved.single().flutterTagSettingsJson
+        val savedJson = repository.saved.single().tagSettingsJson
         assertEquals(
             categories,
             GalleryTagCategoryCodec.decodeSettings(savedJson, japaneseDefaults = false),
@@ -218,7 +218,7 @@ class SettingsStateHolderTest {
     fun savesNoteStructureWithoutChangingGalleryEligibilityOrOtherTagSettings() = runTest {
         val original = GallerySettings(
             galleryTagPrefixes = listOf("portfolio"),
-            flutterTagSettingsJson = """
+            tagSettingsJson = """
                 {"includedPrefixes":["*"],"hiddenPrefixes":[],"colors":[],
                 "tagCategories":{"categories":[{"name":"Portfolio","path":"portfolio/*"}]},
                 "noteStructure":{"galleryTagPrefixes":["portfolio"],"unknown":"preserved"}}
@@ -240,13 +240,13 @@ class SettingsStateHolderTest {
         val saved = repository.saved.single()
         assertEquals(listOf("portfolio"), saved.galleryTagPrefixes)
         val decoded = GalleryNoteStructureCodec.decodeSettings(
-            saved.flutterTagSettingsJson,
+            saved.tagSettingsJson,
             saved.galleryTagPrefixes,
         )
         assertEquals(listOf("Journal"), decoded.memoHeadings)
         assertEquals(GalleryLinkResolution.ABSOLUTE_PATH, decoded.linkResolution)
-        assertTrue(saved.flutterTagSettingsJson.orEmpty().contains(""""unknown":"preserved""""))
-        assertTrue(saved.flutterTagSettingsJson.orEmpty().contains(""""tagCategories""""))
+        assertTrue(saved.tagSettingsJson.orEmpty().contains(""""unknown":"preserved""""))
+        assertTrue(saved.tagSettingsJson.orEmpty().contains(""""tagCategories""""))
     }
 
     @Test
@@ -257,7 +257,7 @@ class SettingsStateHolderTest {
             galleryTagPrefixes = listOf("portfolio"),
             includedTagPrefixes = listOf("portfolio"),
             hiddenTagPrefixes = listOf("private"),
-            flutterTagSettingsJson = """
+            tagSettingsJson = """
                 {"includedPrefixes":["portfolio"],"hiddenPrefixes":["private"],
                 "colors":[{"prefix":"custom","color":"#123456"}],
                 "tagCategories":{"categories":[{"name":"Work","path":"work/*"}]},
@@ -281,24 +281,24 @@ class SettingsStateHolderTest {
         assertEquals(
             GalleryNoteStructureSettings(galleryTagPrefixes = original.galleryTagPrefixes),
             GalleryNoteStructureCodec.decodeSettings(
-                saved.flutterTagSettingsJson,
+                saved.tagSettingsJson,
                 saved.galleryTagPrefixes,
             ),
         )
         assertEquals(
             listOf(GalleryTagColorRule("custom", 0xff123456.toInt())),
-            GalleryTagColorCodec.decodeRules(saved.flutterTagSettingsJson),
+            GalleryTagColorCodec.decodeRules(saved.tagSettingsJson),
         )
         assertEquals(
             GalleryTagCategorySettings(
                 categories = listOf(GalleryTagCategoryRule("Work", "work/*")),
             ),
             GalleryTagCategoryCodec.decodeSettings(
-                saved.flutterTagSettingsJson,
+                saved.tagSettingsJson,
                 japaneseDefaults = false,
             ),
         )
-        assertTrue(saved.flutterTagSettingsJson.orEmpty().contains(""""custom":"kept""""))
+        assertTrue(saved.tagSettingsJson.orEmpty().contains(""""custom":"kept""""))
     }
 
     @Test
@@ -309,7 +309,7 @@ class SettingsStateHolderTest {
             galleryTagPrefixes = listOf("portfolio"),
             includedTagPrefixes = listOf("portfolio"),
             hiddenTagPrefixes = listOf("private"),
-            flutterTagSettingsJson = """
+            tagSettingsJson = """
                 {"includedPrefixes":["portfolio"],"hiddenPrefixes":["private"],
                 "colors":[{"prefix":"custom","color":"#123456"}],
                 "tagCategories":{"categories":[{"name":"Work","path":"work/*"}]},
@@ -332,23 +332,23 @@ class SettingsStateHolderTest {
         assertEquals(GallerySettings().hiddenTagPrefixes, saved.hiddenTagPrefixes)
         assertEquals(
             GalleryTagColorCodec.DEFAULT_RULES,
-            GalleryTagColorCodec.decodeRules(saved.flutterTagSettingsJson),
+            GalleryTagColorCodec.decodeRules(saved.tagSettingsJson),
         )
         assertEquals(
             GalleryTagCategoryCodec.decodeSettings(null, japaneseDefaults = true),
             GalleryTagCategoryCodec.decodeSettings(
-                saved.flutterTagSettingsJson,
+                saved.tagSettingsJson,
                 japaneseDefaults = true,
             ),
         )
         assertEquals(
             listOf("Journal"),
             GalleryNoteStructureCodec.decodeSettings(
-                saved.flutterTagSettingsJson,
+                saved.tagSettingsJson,
                 saved.galleryTagPrefixes,
             ).memoHeadings,
         )
-        assertTrue(saved.flutterTagSettingsJson.orEmpty().contains(""""custom":"kept""""))
+        assertTrue(saved.tagSettingsJson.orEmpty().contains(""""custom":"kept""""))
     }
 
     @Test
@@ -365,7 +365,7 @@ class SettingsStateHolderTest {
                 hiddenTagPrefixes = List(GalleryTagPrefixesCodec.MAX_PREFIXES) {
                     repeatedPrefix
                 },
-                flutterTagSettingsJson = advancedSettings,
+                tagSettingsJson = advancedSettings,
             ),
         )
         val holder = SettingsStateHolder(repository, this)
@@ -441,17 +441,17 @@ class SettingsStateHolderTest {
         holder.importSerialized(SettingsTransferCodec.encode(imported))
         advanceUntilIdle()
 
-        assertEquals(imported, holder.state.value.settings?.copy(flutterTagSettingsJson = null))
+        assertEquals(imported, holder.state.value.settings?.copy(tagSettingsJson = null))
         assertEquals(
             imported,
-            repository.saved.single().copy(flutterTagSettingsJson = null),
+            repository.saved.single().copy(tagSettingsJson = null),
         )
         assertEquals(SettingsTransferCodec.encode(imported), holder.exportSerialized())
 
         holder.importSerialized("not a settings file")
         advanceUntilIdle()
         assertEquals(RepositoryError.INVALID_REQUEST, holder.state.value.error)
-        assertEquals(imported, holder.state.value.settings?.copy(flutterTagSettingsJson = null))
+        assertEquals(imported, holder.state.value.settings?.copy(tagSettingsJson = null))
         assertEquals(1, repository.saved.size)
     }
 }

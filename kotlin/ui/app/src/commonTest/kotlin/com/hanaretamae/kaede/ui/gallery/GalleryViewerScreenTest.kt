@@ -79,7 +79,7 @@ class GalleryViewerScreenTest {
     }
 
     @Test
-    fun viewerHidesConfiguredTagPrefixesLikeFlutterDetails() {
+    fun viewerHidesConfiguredTagPrefixesInDetails() {
         assertEquals(
             listOf("copyright/pin", "source/service/example"),
             galleryViewerVisibleTags(

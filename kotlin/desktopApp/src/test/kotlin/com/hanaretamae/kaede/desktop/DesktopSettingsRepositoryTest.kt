@@ -76,7 +76,7 @@ class DesktopSettingsRepositoryTest {
                 showLoadedRange = false,
                 showTilePosition = true,
                 showCounts = false,
-                flutterTagSettingsJson =
+                tagSettingsJson =
                     """{"includedPrefixes":["source"],"hiddenPrefixes":["private"],"colors":[]}""",
                 savedSearches = listOf(
                     SavedGallerySearch.fromQuery(
@@ -96,6 +96,42 @@ class DesktopSettingsRepositoryTest {
             assertEquals(listOf("settings.properties"), Files.list(directory).use { paths ->
                 paths.map { it.fileName.toString() }.sorted().toList()
             })
+        } finally {
+            Files.deleteIfExists(settingsFile)
+            Files.deleteIfExists(directory)
+        }
+    }
+
+    @Test
+    fun readsLegacyTagSettingsKeyAndRewritesItUnderTheCurrentKey() = runTest {
+        val directory = Files.createTempDirectory("kaede-settings-legacy-key-test")
+        val settingsFile = directory.resolve("settings.properties")
+        val tagSettings = """{"includedPrefixes":["source"],"hiddenPrefixes":[],"colors":[]}"""
+        try {
+            Files.writeString(
+                settingsFile,
+                java.util.Properties().apply {
+                    setProperty("flutter_tag_settings_json", tagSettings)
+                }.let { properties ->
+                    java.io.StringWriter().also { properties.store(it, null) }.toString()
+                },
+            )
+            val repository = DesktopSettingsRepository(settingsFile)
+
+            val loaded = assertIs<RepositoryResult.Success<GallerySettings>>(repository.load()).value
+            assertEquals(tagSettings, loaded.tagSettingsJson)
+
+            assertIs<RepositoryResult.Success<Unit>>(repository.save(loaded))
+            val stored = java.util.Properties().apply {
+                Files.newInputStream(settingsFile).use(::load)
+            }
+            assertEquals(tagSettings, stored.getProperty("tag_settings_json"))
+            assertFalse(stored.containsKey("flutter_tag_settings_json"))
+            assertEquals(
+                tagSettings,
+                assertIs<RepositoryResult.Success<GallerySettings>>(repository.load())
+                    .value.tagSettingsJson,
+            )
         } finally {
             Files.deleteIfExists(settingsFile)
             Files.deleteIfExists(directory)

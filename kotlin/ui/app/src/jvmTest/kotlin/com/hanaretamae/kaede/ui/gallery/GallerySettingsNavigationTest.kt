@@ -417,7 +417,7 @@ class GallerySettingsNavigationTest {
         compose.waitUntil(5_000) {
             val settings = savedSettings ?: return@waitUntil false
             com.hanaretamae.kaede.core.settings.GalleryNoteStructureCodec.decodeSettings(
-                settings.flutterTagSettingsJson,
+                settings.tagSettingsJson,
                 settings.galleryTagPrefixes,
             ).memoHeadings.contains("Fictional annotations")
         }
@@ -506,7 +506,7 @@ class GallerySettingsNavigationTest {
             galleryTagPrefixes = listOf("portfolio"),
             includedTagPrefixes = listOf("portfolio"),
             hiddenTagPrefixes = listOf("private"),
-            flutterTagSettingsJson = """
+            tagSettingsJson = """
                 {"includedPrefixes":["portfolio"],"hiddenPrefixes":["private"],
                 "colors":[{"prefix":"custom","color":"#123456"}],
                 "tagCategories":{"categories":[{"name":"Work","path":"work/*"}]},
@@ -525,7 +525,7 @@ class GallerySettingsNavigationTest {
         compose.waitUntil(5_000) {
             savedSettings?.let {
                 GalleryNoteStructureCodec.decodeSettings(
-                    it.flutterTagSettingsJson,
+                    it.tagSettingsJson,
                     it.galleryTagPrefixes,
                 ) == GalleryNoteStructureSettings(
                     galleryTagPrefixes = initialSettings.galleryTagPrefixes,
@@ -539,7 +539,7 @@ class GallerySettingsNavigationTest {
             assertEquals(initialSettings.hiddenTagPrefixes, saved.hiddenTagPrefixes)
             assertEquals(
                 listOf("custom"),
-                GalleryTagColorCodec.decodeRules(saved.flutterTagSettingsJson)
+                GalleryTagColorCodec.decodeRules(saved.tagSettingsJson)
                     .map { it.prefix },
             )
         }
@@ -553,10 +553,10 @@ class GallerySettingsNavigationTest {
         compose.waitUntil(5_000) {
             savedSettings?.let {
                 it.galleryTagPrefixes == GallerySettings().galleryTagPrefixes &&
-                    GalleryTagColorCodec.decodeRules(it.flutterTagSettingsJson) ==
+                    GalleryTagColorCodec.decodeRules(it.tagSettingsJson) ==
                     GalleryTagColorCodec.DEFAULT_RULES &&
                     GalleryTagCategoryCodec.decodeSettings(
-                        it.flutterTagSettingsJson,
+                        it.tagSettingsJson,
                         japaneseDefaults = false,
                     ) == GalleryTagCategoryCodec.decodeSettings(
                         null,
@@ -570,7 +570,7 @@ class GallerySettingsNavigationTest {
             assertEquals(
                 GalleryNoteStructureSettings().memoHeadings,
                 GalleryNoteStructureCodec.decodeSettings(
-                    saved.flutterTagSettingsJson,
+                    saved.tagSettingsJson,
                     saved.galleryTagPrefixes,
                 ).memoHeadings,
             )

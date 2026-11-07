@@ -604,12 +604,12 @@ private fun GallerySettingsContent(
 
                 state.settings?.takeIf { page == GallerySettingsPage.NOTE_EXAMPLE }?.let { settings ->
                     val exampleStructure = remember(
-                        settings.flutterTagSettingsJson,
+                        settings.tagSettingsJson,
                         settings.galleryTagPrefixes,
                     ) {
                         try {
                             GalleryNoteStructureCodec.decodeSettings(
-                                settings.flutterTagSettingsJson,
+                                settings.tagSettingsJson,
                                 settings.galleryTagPrefixes,
                             )
                         } catch (_: IllegalArgumentException) {
