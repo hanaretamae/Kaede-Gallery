@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.unit.dp
@@ -26,6 +27,7 @@ import com.hanaretamae.kaede.core.settings.GalleryNoteStructureSettings
 import com.hanaretamae.kaede.core.settings.GalleryNoteBlock
 import com.hanaretamae.kaede.core.settings.LanguagePreference
 import com.hanaretamae.kaede.core.settings.platformSystemLanguagePreference
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun GalleryExampleNotePage(
@@ -34,7 +36,8 @@ internal fun GalleryExampleNotePage(
         platformSystemLanguagePreference() == LanguagePreference.JAPANESE
     ) JapaneseGallerySettingsStrings else EnglishGallerySettingsStrings,
 ) {
-    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    val clipboard = androidx.compose.ui.platform.LocalClipboard.current
+    val coroutineScope = rememberCoroutineScope()
     val markdown = remember(structure, strings.exampleLanguage) {
         galleryExampleMarkdown(structure, strings.exampleLanguage)
     }
@@ -64,7 +67,7 @@ internal fun GalleryExampleNotePage(
         ) {
             FilledTonalButton(
                 shapes = ButtonDefaults.shapes(),
-                onClick = { clipboard.setText(androidx.compose.ui.text.AnnotatedString(markdown)) },
+                onClick = { coroutineScope.launch { clipboard.setClipEntry(plainTextClipEntry(markdown)) } },
             ) { Text(strings.copyExample) }
         }
     }

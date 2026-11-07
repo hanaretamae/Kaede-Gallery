@@ -36,8 +36,8 @@ import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.filled.VolumeOff
-import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -446,9 +446,9 @@ internal fun DesktopVideoControls(
                 ) {
                     Icon(
                         imageVector = if (state.muted) {
-                            Icons.Filled.VolumeOff
+                            Icons.AutoMirrored.Filled.VolumeOff
                         } else {
-                            Icons.Filled.VolumeUp
+                            Icons.AutoMirrored.Filled.VolumeUp
                         },
                         contentDescription = if (state.muted) {
                             playbackStrings.unmuteVideo

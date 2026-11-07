@@ -43,18 +43,20 @@ class GallerySettingsNavigationTest {
     @get:Rule
     val compose = createComposeRule()
 
+    @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
     @Test
     fun exampleOpensOnItsOwnPageAndCanBeCopiedWithoutAVault() {
-        var copied: androidx.compose.ui.text.AnnotatedString? = null
-        val clipboard = object : androidx.compose.ui.platform.ClipboardManager {
-            override fun getText() = copied
-            override fun setText(annotatedString: androidx.compose.ui.text.AnnotatedString) {
-                copied = annotatedString
+        var copied: String? = null
+        val clipboard = object : androidx.compose.ui.platform.Clipboard {
+            override suspend fun getClipEntry(): androidx.compose.ui.platform.ClipEntry? = null
+            override suspend fun setClipEntry(clipEntry: androidx.compose.ui.platform.ClipEntry?) {
+                copied = (clipEntry?.nativeClipEntry as? java.awt.datatransfer.Transferable)
+                    ?.getTransferData(java.awt.datatransfer.DataFlavor.stringFlavor) as? String
             }
         }
         compose.setContent {
             androidx.compose.runtime.CompositionLocalProvider(
-                androidx.compose.ui.platform.LocalClipboardManager provides clipboard,
+                androidx.compose.ui.platform.LocalClipboard provides clipboard,
             ) {
                 val scope = rememberCoroutineScope()
                 val holder = remember {
@@ -89,7 +91,7 @@ class GallerySettingsNavigationTest {
                     com.hanaretamae.kaede.core.settings.GalleryNoteStructureSettings(),
                     strings.exampleLanguage,
                 ),
-                copied?.text,
+                copied,
             )
         }
     }

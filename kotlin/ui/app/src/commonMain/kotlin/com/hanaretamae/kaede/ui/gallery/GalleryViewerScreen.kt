@@ -98,13 +98,12 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.isShiftPressed
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -152,7 +151,7 @@ fun GalleryViewerScreen(
     onDetailsVisibleChanged: ((Boolean) -> Unit)? = null,
 ) {
     val state by stateHolder.state.collectAsState()
-    val clipboardManager = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
     val detailsScrollState = rememberScrollState()
@@ -611,8 +610,8 @@ fun GalleryViewerScreen(
                                             onExternalLink,
                                             onOpenNote,
                                             onCopyPageUrl = { url ->
-                                                clipboardManager.setText(AnnotatedString(url))
                                                 coroutineScope.launch {
+                                                    clipboard.setClipEntry(plainTextClipEntry(url))
                                                     snackbarHostState.showSnackbar(strings.copiedPageUrl)
                                                 }
                                             },
@@ -1047,8 +1046,8 @@ fun GalleryViewerScreen(
                                             onExternalLink,
                                             onOpenNote,
                                             onCopyPageUrl = { url ->
-                                                clipboardManager.setText(AnnotatedString(url))
                                                 coroutineScope.launch {
+                                                    clipboard.setClipEntry(plainTextClipEntry(url))
                                                     snackbarHostState.showSnackbar(strings.copiedPageUrl)
                                                 }
                                             },
