@@ -463,15 +463,18 @@ the first displayed frame. Viewer controls and the details panel use the same ex
 motion scheme, including animated layout expansion so the media viewport does
 not jump when the toolbar appears. Android predictive-back gestures use
 `PredictiveBackHandler` to track left- and right-edge gesture progress. While the
-gesture is in progress, the surface that Back will leave follows Material's
-full-screen predictive-back preview: it scales to 90% and shifts away from the
-swipe edge by at most `width / 20 - 8dp`. Settings subpages preview only the
-page content (the detail pane in two panes); leaving settings or a viewer note
-previews the whole route. When Back is consumed inside the current route, such
-as exiting viewer fullscreen, the route does not move. A cancelled gesture
-animates back to rest. This is a custom route transition, not a Material 3
-component-provided predictive-back transition; the destination behind the
-current route is not drawn during the gesture.
+gesture is in progress, the destination Back returns to is drawn behind, and
+the surface that Back will leave follows Material's full-screen predictive-back
+preview: it scales to 90% and shifts away from the swipe edge by at most
+`width / 20 - 8dp`. Navigation uses a seekable transition, so a committed
+gesture continues from the gesture position and fades the surface out, while a
+cancelled gesture animates back to rest. Leaving settings or a viewer note
+previews the whole route over the gallery or the previous note. A single-pane
+settings subpage previews the whole page, including its top app bar, over its
+parent page; in two panes only the detail pane moves, over the parent detail
+page. When Back is consumed inside the current route, such as exiting viewer
+fullscreen, nothing moves. This is a custom route transition, not a Material 3
+component-provided predictive-back transition.
 The viewer starts with media only and mobile Android hides the system bars
 until details are shown,
 shows tags as a wrapping row of chips, and groups dates, post text, memos, and

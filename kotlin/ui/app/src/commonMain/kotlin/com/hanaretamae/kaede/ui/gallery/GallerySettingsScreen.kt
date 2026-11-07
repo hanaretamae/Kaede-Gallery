@@ -13,6 +13,7 @@ import androidx.compose.animation.ContentTransform
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.Description
@@ -142,6 +143,33 @@ private val GallerySettingsPage.topLevel: GallerySettingsPage
             page = parent
         }
     }
+
+/** A settings destination: a page and, on the licenses page, the open license document. */
+private data class SettingsRoute(
+    val page: GallerySettingsPage,
+    val license: GalleryLicenseDocument? = null,
+) {
+    fun title(strings: GallerySettingsStrings): String = license?.title ?: page.displayName(strings)
+}
+
+@Composable
+private fun SettingsTopBar(
+    title: String,
+    scrolled: Boolean,
+    scrollBehavior: TopAppBarScrollBehavior,
+    navigationIcon: @Composable () -> Unit,
+) {
+    val color = if (scrolled) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent
+    TopAppBar(
+        scrollBehavior = scrollBehavior,
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = color,
+            scrolledContainerColor = color,
+        ),
+        title = { Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1) },
+        navigationIcon = navigationIcon,
+    )
+}
 
 /** Window widths at or above this use a list-detail settings layout (Material expanded width). */
 internal val SettingsTwoPaneMinWidth = 840.dp
@@ -274,14 +302,22 @@ private fun GallerySettingsContent(
     }
 
     var pageCanScrollBackward by remember { mutableStateOf(false) }
-    val settingsTopBarColor = if (pageCanScrollBackward) {
-        MaterialTheme.colorScheme.surfaceContainerHigh
-    } else {
-        Color.Transparent
-    }
     val settingsScrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-    val pageBackProgress by rememberPredictiveBackProgress(
-        if (canHandleSettingsBack) backGestureProgress else 0f,
+    val route = SettingsRoute(
+        detailPage,
+        selectedLicense?.takeIf { detailPage == GallerySettingsPage.LICENSES },
+    )
+    val latestRoute = rememberUpdatedState(route)
+    val backRoute = when {
+        route.license != null -> SettingsRoute(GallerySettingsPage.LICENSES)
+        canHandleSettingsBack -> detailParent?.let(::SettingsRoute)
+        else -> null
+    }
+    val pages = rememberPredictiveBackTransition(
+        current = route,
+        backTarget = backRoute,
+        progress = backGestureProgress,
+        label = "settings-page",
     )
     val navigateTo: (GallerySettingsPage) -> Unit = { page ->
         if (page == GallerySettingsPage.LICENSES) selectedLicense = null
@@ -289,7 +325,8 @@ private fun GallerySettingsContent(
     }
     // Only the home list marks a selected row, and only while both panes are visible.
     val selectedHomeEntry = if (twoPane) detailPage.topLevel else null
-    val pageBody: @Composable ColumnScope.(GallerySettingsPage) -> Unit = { page ->
+    val pageBody: @Composable ColumnScope.(GallerySettingsPage, GalleryLicenseDocument?) -> Unit =
+        { page, openLicense ->
             if (state.loading && state.settings == null) {
                 LoadingIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
                 Text(strings.loading, modifier = Modifier.align(Alignment.CenterHorizontally))
@@ -703,7 +740,7 @@ private fun GallerySettingsContent(
                 }
 
                 if (page == GallerySettingsPage.LICENSES) {
-                    selectedLicense?.let { license ->
+                    openLicense?.let { license ->
                         val licenseText = remember(license.assetPath, loadLicenseText) {
                             loadLicenseText(license.assetPath)
                         }
@@ -775,102 +812,101 @@ private fun GallerySettingsContent(
             }
     }
 
-    Scaffold(
-        modifier = Modifier.fillMaxSize()
-            .nestedScroll(settingsScrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                scrollBehavior = settingsScrollBehavior,
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = settingsTopBarColor,
-                    scrolledContainerColor = settingsTopBarColor,
-                ),
-                title = {
-                    Text(
-                        if (twoPane) {
-                            strings.title
-                        } else {
-                            selectedLicense?.title ?: activePage.displayName(strings)
-                        },
-                        style = MaterialTheme.typography.titleLarge,
-                        maxLines = 1,
-                    )
-                },
-                navigationIcon = {
-                    KaedeIconButton(
-                        label = strings.close,
-                        onClick = {
-                            when {
-                                selectedLicense != null -> selectedLicense = null
-                                exampleOnly -> onClose()
-                                canHandleSettingsBack -> settingsBackHandler()
-                                else -> onClose()
-                            }
-                        },
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, strings.close)
-                    }
-                },
-            )
-        },
-    ) { insets ->
-        val pageTransition: AnimatedContentTransitionScope<GallerySettingsPage>.() -> ContentTransform = {
+    val navigationIcon: @Composable () -> Unit = {
+        KaedeIconButton(
+            label = strings.close,
+            onClick = {
+                when {
+                    selectedLicense != null -> selectedLicense = null
+                    exampleOnly -> onClose()
+                    canHandleSettingsBack -> settingsBackHandler()
+                    else -> onClose()
+                }
+            },
+        ) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, strings.close)
+        }
+    }
+    val pageTransition: AnimatedContentTransitionScope<SettingsRoute>.() -> ContentTransform = {
+        if (pages.preview.active) {
+            predictiveBackContentTransform()
+        } else {
             (fadeIn(tween(180)) + slideInHorizontally(tween(180)) { it / 12 }) togetherWith
                 (fadeOut(tween(120)) + slideOutHorizontally(tween(120)) { -it / 12 })
         }
-        if (twoPane) {
+    }
+    if (twoPane) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize()
+                .nestedScroll(settingsScrollBehavior.nestedScrollConnection),
+            containerColor = MaterialTheme.colorScheme.background,
+            topBar = {
+                SettingsTopBar(
+                    title = strings.title,
+                    scrolled = pageCanScrollBackward,
+                    scrollBehavior = settingsScrollBehavior,
+                    navigationIcon = navigationIcon,
+                )
+            },
+        ) { insets ->
             Row(Modifier.fillMaxSize().padding(insets)) {
                 SettingsPageColumn(
                     scrollState = rememberScrollState(),
                     modifier = Modifier.width(SettingsListPaneWidth).fillMaxHeight()
                         .testTag("SettingsListPane"),
-                ) { pageBody(GallerySettingsPage.HOME) }
-                AnimatedContent(
-                    targetState = detailPage,
-                    modifier = Modifier.weight(1f).fillMaxHeight()
-                        .predictiveBackTransform { pageBackProgress },
+                ) { pageBody(GallerySettingsPage.HOME, null) }
+                pages.transition.AnimatedContent(
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                     transitionSpec = pageTransition,
-                    label = "settings-detail-page",
-                ) { destination ->
+                ) { route ->
                     val pageScrollState = rememberScrollState()
-                    LaunchedEffect(destination, pageScrollState) {
+                    LaunchedEffect(route, pageScrollState) {
                         snapshotFlow {
-                            destination == latestDetailPage.value && pageScrollState.canScrollBackward
+                            route == latestRoute.value && pageScrollState.canScrollBackward
                         }.collect { pageCanScrollBackward = it }
                     }
                     SettingsPageColumn(
                         scrollState = pageScrollState,
-                        modifier = Modifier.fillMaxSize().testTag("SettingsDetailPane"),
+                        modifier = Modifier.fillMaxSize().then(predictiveBackExit(pages.preview))
+                            .testTag("SettingsDetailPane"),
                     ) {
                         Text(
-                            selectedLicense?.title?.takeIf { destination == GallerySettingsPage.LICENSES }
-                                ?: destination.displayName(strings),
+                            route.title(strings),
                             style = MaterialTheme.typography.headlineSmall,
                             modifier = Modifier.semantics { heading() }
                                 .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp),
                         )
-                        pageBody(destination)
+                        pageBody(route.page, route.license)
                     }
                 }
             }
-        } else {
-            AnimatedContent(
-                targetState = activePage,
-                modifier = Modifier.fillMaxSize().padding(insets)
-                    .predictiveBackTransform { pageBackProgress },
-                transitionSpec = pageTransition,
-                label = "settings-page",
-            ) { destination ->
-                val pageScrollState = rememberScrollState()
-                LaunchedEffect(destination, pageScrollState) {
-                    snapshotFlow { destination == latestDetailPage.value && pageScrollState.canScrollBackward }
-                        .collect { pageCanScrollBackward = it }
-                }
+        }
+    } else {
+        // Each page carries its own top bar so a predictive back gesture previews the whole
+        // screen with the previous page behind it.
+        pages.transition.AnimatedContent(
+            modifier = Modifier.fillMaxSize(),
+            transitionSpec = pageTransition,
+        ) { route ->
+            val pageScrollState = rememberScrollState()
+            val pageScrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+            Scaffold(
+                modifier = Modifier.fillMaxSize().then(predictiveBackExit(pages.preview))
+                    .nestedScroll(pageScrollBehavior.nestedScrollConnection),
+                containerColor = MaterialTheme.colorScheme.background,
+                topBar = {
+                    SettingsTopBar(
+                        title = route.title(strings),
+                        scrolled = pageScrollState.canScrollBackward,
+                        scrollBehavior = pageScrollBehavior,
+                        navigationIcon = navigationIcon,
+                    )
+                },
+            ) { insets ->
                 SettingsPageColumn(
                     scrollState = pageScrollState,
-                    modifier = Modifier.fillMaxSize(),
-                ) { pageBody(destination) }
+                    modifier = Modifier.fillMaxSize().padding(insets),
+                ) { pageBody(route.page, route.license) }
             }
         }
     }

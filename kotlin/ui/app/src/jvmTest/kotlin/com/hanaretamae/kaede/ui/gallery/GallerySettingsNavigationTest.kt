@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.SemanticsMatcher
@@ -312,8 +313,9 @@ class GallerySettingsNavigationTest {
     }
 
     @Test
-    fun predictiveBackProgressMovesTheCurrentSettingsPageWithTheGesture() {
+    fun predictiveBackPreviewsTheParentPageBehindTheWholeSinglePaneSubpage() {
         lateinit var progressState: androidx.compose.runtime.MutableState<Float>
+        var backHandler: (() -> Unit)? = null
         compose.setContent {
             val scope = rememberCoroutineScope()
             val holder = remember {
@@ -330,22 +332,56 @@ class GallerySettingsNavigationTest {
                     onClose = {},
                     modifier = Modifier.width(SinglePaneWidth),
                     backGestureProgress = progressState.value,
+                    onBackHandlerChanged = { backHandler = it },
                 )
             }
         }
+        val strings = EnglishGallerySettingsStrings
         compose.waitUntil(5_000) {
-            compose.onAllNodesWithText(EnglishGallerySettingsStrings.general)
-                .fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithText(strings.general).fetchSemanticsNodes().isNotEmpty()
         }
-        // Back previews the subpage; the home page leaves back to the enclosing screen.
-        compose.onNode(hasText(EnglishGallerySettingsStrings.appearance) and hasClickAction())
-            .performClick()
-        val initialLeft = compose.onNodeWithText(EnglishGallerySettingsStrings.theme)
+        compose.onNode(hasText(strings.appearance) and hasClickAction()).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(strings.general).assertDoesNotExist()
+        val backButton = hasContentDescription(strings.close) and hasClickAction()
+        val initialPageLeft = compose.onNodeWithText(strings.theme)
             .fetchSemanticsNode().boundsInRoot.left
+        val initialBackLeft = compose.onNode(backButton).fetchSemanticsNode().boundsInRoot.left
+
+        // The home page is drawn behind while the whole subpage, top bar included, follows the
+        // gesture.
         compose.runOnIdle { progressState.value = 0.5f }
-        val draggedLeft = compose.onNodeWithText(EnglishGallerySettingsStrings.theme)
-            .fetchSemanticsNode().boundsInRoot.left
-        assertTrue(draggedLeft > initialLeft)
+        compose.waitForIdle()
+        compose.onNodeWithText(strings.general).assertExists()
+        assertTrue(
+            compose.onNodeWithText(strings.theme).fetchSemanticsNode().boundsInRoot.left >
+                initialPageLeft,
+        )
+        assertTrue(
+            compose.onAllNodes(backButton).fetchSemanticsNodes().any {
+                it.boundsInRoot.left > initialBackLeft
+            },
+        )
+
+        // A cancelled gesture returns to the subpage.
+        compose.runOnIdle { progressState.value = 0f }
+        compose.waitForIdle()
+        compose.onNodeWithText(strings.general).assertDoesNotExist()
+        assertEquals(
+            initialPageLeft,
+            compose.onNodeWithText(strings.theme).fetchSemanticsNode().boundsInRoot.left,
+        )
+
+        // A committed gesture finishes on the home page.
+        compose.runOnIdle { progressState.value = 0.5f }
+        compose.waitForIdle()
+        compose.runOnIdle {
+            assertNotNull(backHandler).invoke()
+            progressState.value = 0f
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText(strings.theme).assertDoesNotExist()
+        compose.onNodeWithText(strings.general).assertIsDisplayed()
     }
 
     @Test

@@ -301,14 +301,29 @@ fun KaedeGalleryApp(
             } else {
                 selectedEntries.isNotEmpty() && viewerBackHandler != null
             }
-            val rootBackGestureProgress by rememberPredictiveBackProgress(
-                if (backHandledInside) 0f else backGestureProgress,
+            val backDestination = when {
+                backHandledInside -> null
+                showSettings || selectedEntries.size > 1 -> {
+                    val remaining = if (showSettings) selectedEntries else selectedEntries.dropLast(1)
+                    if (remaining.isEmpty()) {
+                        GalleryDestination.Gallery
+                    } else {
+                        GalleryDestination.Viewer(remaining.toList())
+                    }
+                }
+                selectedEntries.isNotEmpty() -> GalleryDestination.Gallery
+                else -> null
+            }
+            val navigation = rememberPredictiveBackTransition(
+                current = destination,
+                backTarget = backDestination,
+                progress = backGestureProgress,
+                label = "gallery-navigation",
             )
-            AnimatedContent(
-                targetState = destination,
-                modifier = Modifier.fillMaxSize()
-                    .predictiveBackTransform { rootBackGestureProgress },
+            navigation.transition.AnimatedContent(
+                modifier = Modifier.fillMaxSize(),
                 transitionSpec = {
+                    if (navigation.preview.active) return@AnimatedContent predictiveBackContentTransform()
                     val target = targetState
                     val initial = initialState
                     val forward = when {
@@ -353,8 +368,8 @@ fun KaedeGalleryApp(
                             )
                     }
                 },
-                label = "gallery-navigation",
             ) { currentDestination ->
+                Box(Modifier.fillMaxSize().then(predictiveBackExit(navigation.preview))) {
                 when (currentDestination) {
                     GalleryDestination.Settings -> GallerySettingsScreen(
                         stateHolder = activeSettingsStateHolder,
@@ -457,6 +472,7 @@ fun KaedeGalleryApp(
                         onSaveSearch = activeSettingsStateHolder::saveSavedSearch,
                         onDeleteSavedSearch = activeSettingsStateHolder::deleteSavedSearch,
                     )
+                }
                 }
             }
         }
