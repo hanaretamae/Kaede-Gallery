@@ -67,6 +67,21 @@ Android debug APK は Android Rust targets のインストールと NDK cross-co
 platform ごとの設定とリリース手順は[リリースガイド](docs/releasing.ja.md)を参照してください。
 debug build は production 署名済みの release ではありません。
 
+Android instrumented test は使い捨ての API 36 x86_64 エミュレータで実行します。
+KVM へのアクセス（`/dev/kvm`）と Android Rust targets が必要です。
+エミュレータの system image は大きいため、専用の shell を使います。
+
+```sh
+nix develop .#android-test
+tools/run-android-tests.sh
+```
+
+スクリプトはデータ領域を初期化したヘッドレスのエミュレータを起動し、
+`:androidApp:connectedDebugAndroidTest` を実行してからエミュレータを終了します。
+エミュレータのウィンドウを表示するには `KAEDE_ANDROID_EMULATOR_WINDOW=1` を設定します。
+テストは架空の `testdata/dummy-vault` フィクスチャだけを使います。
+Storage Access Framework のフォルダー選択は対象外です。
+
 チェック後に `git diff --check` を実行してください。
 
 ## 依存関係とライセンス

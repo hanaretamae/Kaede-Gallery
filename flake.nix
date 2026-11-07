@@ -510,8 +510,18 @@
               "x86_64"
             ];
           };
-        in
-        {
+          # Emulator runtime for instrumented tests only; Gradle keeps using androidSdk.
+          androidEmulatorSdk = pkgs.androidenv.composeAndroidPackages {
+            platformVersions = [ "36" ];
+            includeEmulator = true;
+            includeSystemImages = true;
+            systemImageTypes = [ "default" ];
+            abiVersions = [ "x86_64" ];
+            includeNDK = false;
+            includeCmake = false;
+            includeSources = false;
+            includeExtras = [ ];
+          };
           default = pkgs.mkShell {
             packages =
               (with pkgs; [
@@ -570,6 +580,15 @@
               }''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
             '';
           };
+        in
+        {
+          inherit default;
+        }
+        // pkgs.lib.optionalAttrs (system == "x86_64-linux") {
+          # Adds the API 36 x86_64 emulator used by tools/run-android-tests.sh.
+          android-test = default.overrideAttrs (_: {
+            KAEDE_ANDROID_EMULATOR_SDK = "${androidEmulatorSdk.androidsdk}/libexec/android-sdk";
+          });
         }
       );
     };

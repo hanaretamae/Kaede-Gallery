@@ -69,6 +69,21 @@ installing the Android Rust targets and configuring the NDK cross-compilers.
 See [the release guide](docs/releasing.md) for platform-specific setup and
 release procedures. A debug build is not a production-signed release.
 
+Android instrumented tests run on a disposable API 36 x86_64 emulator. They
+need KVM access (`/dev/kvm`) and the Android Rust targets. The emulator shell
+is separate because its system image is large:
+
+```sh
+nix develop .#android-test
+tools/run-android-tests.sh
+```
+
+The script boots a headless emulator with a wiped data partition, runs
+`:androidApp:connectedDebugAndroidTest`, and shuts the emulator down. Set
+`KAEDE_ANDROID_EMULATOR_WINDOW=1` to show the emulator window. The tests use
+only the fictional `testdata/dummy-vault` fixture. They do not cover the
+Storage Access Framework folder picker.
+
 After checks, run `git diff --check`.
 
 ## Dependency and license changes

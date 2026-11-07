@@ -61,6 +61,7 @@ android {
         targetSdk = 36
         versionCode = releaseVersionCode
         versionName = releaseVersion
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             abiFilters += listOf("arm64-v8a", "x86_64")
         }
@@ -106,6 +107,11 @@ android {
         rootProject.layout.buildDirectory.dir("generated/distribution-assets").get().asFile.path,
     )
 
+    // Instrumented tests read only the fictional repository fixture.
+    sourceSets.getByName("androidTest").assets.directories.add(
+        rootProject.file("../testdata").path,
+    )
+
     buildFeatures {
         compose = true
     }
@@ -133,4 +139,11 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.ui)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.compose.ui.test.junit4.android) {
+        // Annotation-only; keep the version already resolved for the app.
+        exclude(group = "com.google.errorprone", module = "error_prone_annotations")
+    }
+    debugImplementation(libs.compose.ui.test.manifest)
 }
