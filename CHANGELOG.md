@@ -15,35 +15,35 @@ See [CHANGELOG.ja.md](CHANGELOG.ja.md) for the Japanese changelog and earlier re
 - Include the GSettings schema and dconf backend needed for the Linux accent-color fallback in Nix launchers.
 - Restore visible unselected colors for settings button groups and a contrasting frame around the example note.
 
-## [2.3.2] - Draft
+## [2.3.2] - 2026-10-15
 
 ### Fixed
 
 - Remove the production gallery index and its SQLite sidecars when forgetting a Vault.
 - Fall back to the GNOME system accent setting when the Linux desktop portal does not provide an accent color.
 
-## [2.3.1] - Draft
+## [2.3.1] - 2026-10-15
 
 ### Fixed
 
 - Use the bundled Linux ELF loader for the Java runtime so Linux bundles and AppImages do not depend on a host-specific interpreter path.
 - Fix the Windows desktop packaging workflow failing on Compose Desktop's Gradle Configuration Cache incompatibility.
 
-## [2.3.0] - Draft
+## [2.3.0] - 2026-10-15
 
 ### Changed
 
 - Reduce Linux bundle size with a minimized Java 25 runtime, only the Material Icons used by the desktop app, regular mpv, and headless FFmpeg.
 - Stop bundling Noto Sans CJK with AppImages; Japanese and other CJK glyph availability depends on host-installed fonts.
 
-## [2.2.0] - Draft
+## [2.2.0] - 2026-10-15
 
 ### Changed
 
 - Upgrade Desktop runtime and build environments to Java 25 while retaining Java 17-compatible JVM bytecode.
 - Use Temurin 25 for Linux AArch64 runtimes and Windows x64, and Microsoft OpenJDK 25 on Windows ARM64.
 
-## [2.1.3] - Draft
+## [2.1.3] - 2026-10-14
 
 ### Added
 
@@ -59,14 +59,14 @@ See [CHANGELOG.ja.md](CHANGELOG.ja.md) for the Japanese changelog and earlier re
 
 - Correct bundled AppImage font discovery on NixOS.
 
-## [2.1.2] - Draft
+## [2.1.2] - 2026-10-13
 
 ### Fixed
 
 - Preserve touch-scroll momentum when dragging the Desktop gallery.
 - Correct Linux X11 window-size synchronization for rotated, scaled displays.
 
-## [2.1.1] - Draft
+## [2.1.1] - 2026-10-13
 
 ### Added
 
@@ -76,7 +76,7 @@ See [CHANGELOG.ja.md](CHANGELOG.ja.md) for the Japanese changelog and earlier re
 
 - Reduce the default Desktop window size and adapt gallery columns to the available width and display density.
 
-## [2.1.0] - Draft
+## [2.1.0] - 2026-10-13
 
 ### Added
 
@@ -97,14 +97,14 @@ See [CHANGELOG.ja.md](CHANGELOG.ja.md) for the Japanese changelog and earlier re
 
 - Bundle Noto Sans CJK with AppImage packages so Japanese text can render when no matching host font is installed.
 
-## [2.0.2] - Draft
+## [2.0.2] - 2026-10-12
 
 ### Fixed
 
 - Make AppImages use the host's Fontconfig configuration by default, so
   installed system fonts, including Japanese fonts, can be found.
 
-## [2.0.1] - Draft
+## [2.0.1] - 2026-10-12
 
 ### Fixed
 
@@ -115,7 +115,7 @@ See [CHANGELOG.ja.md](CHANGELOG.ja.md) for the Japanese changelog and earlier re
 
 - Bundle pinned mpv and FFmpeg with Linux release executables and AppImages, including their runtime closure and license materials.
 
-## [2.0.0rc2] - Draft
+## [2.0.0rc2] - 2026-10-12 (Release candidate)
 
 ### Fixed
 
@@ -128,7 +128,7 @@ See [CHANGELOG.ja.md](CHANGELOG.ja.md) for the Japanese changelog and earlier re
 
 - Windows distributions place the Japanese license reference and English/Japanese README and third-party notices beside `Kaede-Gallery.exe`.
 
-## [2.0.0rc1] - Draft
+## [2.0.0rc1] - 2026-10-12 (Release candidate)
 
 ### Fixed
 

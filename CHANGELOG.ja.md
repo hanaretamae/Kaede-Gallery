@@ -17,35 +17,35 @@ English release notes: [CHANGELOG.md](CHANGELOG.md).
 - Linux ランチャーに、アクセント色のフォールバックに必要な GSettings schema と dconf backend を含めます。
 - 設定のボタングループで非選択色を表示し、ノート例にコントラストのある枠を付けます。
 
-## [2.3.2] - 草案
+## [2.3.2] - 2026-10-15
 
 ### 修正
 
 - Vault を忘れる操作で、実際に使用するギャラリー索引と SQLite 補助ファイルも削除します。
 - Linux のデスクトップポータルからアクセント色を取得できない場合、GNOME のシステムアクセント設定を使用します。
 
-## [2.3.1] - 草案
+## [2.3.1] - 2026-10-15
 
 ### 修正
 
 - Linux配布物のJavaランタイムがホスト固有のELFローダーに依存しないよう、同梱ローダーを使用します。
 - Compose Desktopの配布タスクがGradle Configuration Cacheに対応していないため、Windows配布workflowで失敗する問題を修正します。
 
-## [2.3.0] - 草案
+## [2.3.0] - 2026-10-15
 
 ### 変更
 
 - Linux配布物のJava 25ランタイムを縮小し、デスクトップで使用するMaterial Iconsのみを同梱します。また、通常のmpvとffmpeg-headlessを使用します。
 - AppImageへの Noto Sans CJK の同梱を終了し、日本語などCJK文字の表示はホストにインストールされたフォントに依存します。
 
-## [2.2.0] - 草案
+## [2.2.0] - 2026-10-15
 
 ### 変更
 
 - デスクトップ実行環境とビルド環境をJava 25へ更新し、JVMバイトコードはJava 17互換を維持します。
 - Linux AArch64とWindows x64にはTemurin 25を使用し、Windows ARM64にはMicrosoft OpenJDK 25を使用します。
 
-## [2.1.3] - 草案
+## [2.1.3] - 2026-10-14
 
 ### 追加
 
@@ -61,14 +61,14 @@ English release notes: [CHANGELOG.md](CHANGELOG.md).
 
 - NixOSでAppImageを起動したとき、同梱フォントを読み込めない問題を修正しました。
 
-## [2.1.2] - 草案
+## [2.1.2] - 2026-10-13
 
 ### 修正
 
 - Desktopギャラリーをドラッグした後も、スクロールの慣性が続くよう修正しました。
 - 回転・拡大縮小されたディスプレイで、Linuxのウィンドウサイズ同期を修正しました。
 
-## [2.1.1] - 草案
+## [2.1.1] - 2026-10-13
 
 ### 追加
 
@@ -78,7 +78,7 @@ English release notes: [CHANGELOG.md](CHANGELOG.md).
 
 - Desktopの初期ウィンドウサイズを見直し、表示幅と密度に応じてギャラリー列数を調整します。
 
-## [2.1.0] - 草案
+## [2.1.0] - 2026-10-13
 
 ### 追加
 
@@ -99,14 +99,14 @@ English release notes: [CHANGELOG.md](CHANGELOG.md).
 
 - AppImage に Noto Sans CJK を同梱し、ホストに対応フォントがない場合も日本語を表示できるようにしました。
 
-## [2.0.2] - 草案
+## [2.0.2] - 2026-10-12
 
 ### 修正
 
 - AppImage でシステムの Fontconfig 設定を既定で使い、
   日本語などインストール済みフォントを参照できるようにしました。
 
-## [2.0.1] - 草案
+## [2.0.1] - 2026-10-12
 
 ### 修正
 
@@ -117,7 +117,7 @@ English release notes: [CHANGELOG.md](CHANGELOG.md).
 
 - Linux のリリース実行ファイルと AppImage に、固定した mpv／FFmpeg と実行時依存、ライセンス資料を同梱します。
 
-## [2.0.0rc2] - 草案
+## [2.0.0rc2] - 2026-10-12 (Release candidate)
 
 ### 修正
 
@@ -130,7 +130,7 @@ English release notes: [CHANGELOG.md](CHANGELOG.md).
 
 - Windows 配布物では日本語ライセンス参考訳と、英語・日本語の README およびサードパーティ通知を `Kaede-Gallery.exe` と同じ階層に配置します。
 
-## [2.0.0rc1] - 草案
+## [2.0.0rc1] - 2026-10-12 (Release candidate)
 
 ### 修正
 

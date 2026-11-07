@@ -26,7 +26,8 @@ beta (`bN`) または release candidate (`rcN`) suffix がある tag は prerele
 `VERSION` の変更、tag 作成、artifact の公開にはリリース担当者の承認が必要です。
 tag を作成する前に次を確認してください。
 
-- 実装差分と実際に確認した結果に基づき、`CHANGELOG.md` を更新・レビューする。
+- 実装差分と実際に確認した結果に基づき、`CHANGELOG.md` と `CHANGELOG.ja.md` を更新・レビューする。
+  公開するまで、見出しは `## [VERSION] - Draft`（日本語版は `## [VERSION] - 草案`）とする。
 - 変更に必要な Rust / Kotlin check を実行する。リリーススクリプトも必要な test suite と安全性確認を実行する。
 - レビュー済み変更を `main` に commit・push し、作業ツリーが clean であることを確認する。
   スクリプトは commit が `origin/main` と一致することを要求する。
@@ -129,6 +130,12 @@ gh release download "$release_tag" \
 
 ダウンロードしたファイル名と内容を release note・対象 platform と照合してください。
 確認後、一時ディレクトリを削除します。
+
+公開を確認した後、両方の changelog の見出しにある草案の表記を、日本時間の公開日
+`## [VERSION] - YYYY-MM-DD` に置き換えます。beta release には `(Beta)`、
+release candidate には `(Release candidate)` を付けます。この変更は文書の変更として
+commit します。リリーススクリプトは `CHANGELOG.md` が tag と一致することを要求するため、
+その後に同じ tag でスクリプトを再実行しないでください。
 
 ## 署名の境界
 

@@ -26,8 +26,9 @@ in `CHANGELOG.md`.
 Only the release owner should authorize a release, update `VERSION`, create
 tags, or publish artifacts. Before tagging:
 
-- Review and update `CHANGELOG.md` from the actual implementation and verified
-  results.
+- Review and update `CHANGELOG.md` and `CHANGELOG.ja.md` from the actual
+  implementation and verified results. Until the release is published, its
+  heading is `## [VERSION] - Draft` (`## [VERSION] - 草案` in Japanese).
 - Run the Rust and Kotlin checks required by the changes. The release script
   also runs its required test suites and safety checks.
 - Commit the reviewed changes to `main`, push them, and confirm the worktree is
@@ -137,6 +138,13 @@ gh release download "$release_tag" \
 
 Review the downloaded asset names and contents against the release notes and
 intended targets. Remove the temporary verification directory afterward.
+
+After publication is verified, replace the draft marker in both changelog
+headings with the publication date in Japan time, `## [VERSION] - YYYY-MM-DD`.
+Append `(Beta)` to beta releases and `(Release candidate)` to release
+candidates. Commit this as a documentation change; do not re-run the release
+script for that tag afterward, because it requires `CHANGELOG.md` to match the
+tag.
 
 ## Signing boundary
 
