@@ -117,13 +117,13 @@
           cargoVendor = pkgs.rustPlatform.fetchCargoVendor {
             src = self;
             cargoLock.lockFile = ./Cargo.lock;
-            hash = "sha256-DWOl56PyBaCo9CtGuEy3GrSCy3O8IRVHpZHHeQkB7Sc=";
+            hash = "sha256-By3FQ18WhncNaXhPwZp8wU1pnANOeT8tJOJKo96+ULM=";
           };
           bindgenSource = pkgs.fetchFromGitHub {
             owner = "UbiqueInnovation";
             repo = "uniffi-kotlin-multiplatform-bindings";
-            rev = "v1.3.0";
-            hash = "sha256-TB5DpME69P5LwC17uz51M/mrTvmtOZ17U5TJyN3pBBo=";
+            rev = "v1.3.4";
+            hash = "sha256-az3Mpp7wxN6uYBZCWe7QOqagwrVNoBgkC18IsD52S9w=";
           };
           bindgenVendor = pkgs.rustPlatform.fetchCargoVendor {
             src = bindgenSource;
