@@ -112,9 +112,10 @@ cargo run --release -p gallery-cli -- scan /tmp/kaede-gallery-demo
 
 ## プロジェクト情報
 
-- [設計と実装の基準](docs/design.md)
-- [文書一覧](docs/README.md)
-- [AI エージェント向け指示](AGENTS.md)
-- [開発環境とチェック](CONTRIBUTING.ja.md)
-- [サードパーティ通知](THIRD_PARTY_NOTICES.ja.md)
-- [MIT License](LICENSE)
+- [設計と実装の基準](docs/design.md): 要求、仕様、アーキテクチャ、プライバシー、セキュリティ、フェーズ境界。
+- [文書一覧](docs/README.md): 各文書の役割と所在。
+- [開発環境とチェック](CONTRIBUTING.ja.md): 開発環境、ビルド、テスト、Lint のコマンド。
+- [AI エージェント向け指示](AGENTS.md): このリポジトリで AI コーディングエージェントが常に従う共通規則。
+- [AI 開発方針](docs/AI_DEVELOPMENT.md): エージェントが該当する作業でだけ読む詳細方針。
+- [サードパーティ通知](THIRD_PARTY_NOTICES.ja.md): サードパーティのライブラリとメディアツールのライセンス。
+- [MIT License](LICENSE): このプロジェクトのライセンス。

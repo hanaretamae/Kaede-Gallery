@@ -117,9 +117,15 @@ Do not use a personal Vault as test data.
 
 ## Project information
 
-- [Design and implementation contract](docs/design.md)
-- [Documentation map](docs/README.md)
-- [AI agent instructions](AGENTS.md)
-- [Developer setup and checks](CONTRIBUTING.md)
-- [Third-party notices](THIRD_PARTY_NOTICES.md)
-- [MIT License](LICENSE)
+- [Design and implementation contract](docs/design.md): requirements,
+  specification, architecture, privacy, security, and phase boundaries.
+- [Documentation map](docs/README.md): the role and location of each document.
+- [Developer setup and checks](CONTRIBUTING.md): development environment,
+  build, test, and lint commands.
+- [AI agent instructions](AGENTS.md): common rules that AI coding agents always
+  follow in this repository.
+- [AI development policy](docs/AI_DEVELOPMENT.md): detailed policy that agents
+  read only for the relevant task.
+- [Third-party notices](THIRD_PARTY_NOTICES.md): licenses of third-party
+  libraries and media tools.
+- [MIT License](LICENSE): the license of this project.
