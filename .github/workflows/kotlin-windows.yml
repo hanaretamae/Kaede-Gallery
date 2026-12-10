@@ -58,6 +58,8 @@ jobs:
           find . -name "*.dll" | head
       - name: Prepare Windows distribution
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           $bundle = 'kotlin/desktopApp/build/compose/binaries/main/app/desktopApp'
           ./tools/prepare-windows-distribution.ps1 -Bundle $bundle

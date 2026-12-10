@@ -11,15 +11,15 @@ $media = switch ($Arch) {
   'x64' {
     @{
       Name = 'x86_64'
-      Mpv = '769a9bb120b35aad20c25ae502c44ed8f59b4e607fcbc7f6cdde61f98dceabaf'
-      Ffmpeg = '417681c7e000d2fb3d25d3403bd02d542a34fdb0d35a708f22b98750668b94c5'
+      Mpv = '91cfd823e7e73afeeb9e6720890b1e86c83c48007accdbd911d478d67bcb8b99'
+      Ffmpeg = 'b3c1336e06206d8e91ea243f122dd7cecbd3130c2773255e201d5a39aed93b39'
     }
   }
   'arm64' {
     @{
       Name = 'aarch64'
-      Mpv = 'b40be5bfc5ac5ac2f7086f1a1c3ec26e9fccebb1f6f20c3be6c9a56de7e33826'
-      Ffmpeg = 'fd3e75c5775443dcc6a296757a0ba26557ad3b62e63d280e84f3a47a2d97b11b'
+      Mpv = '406571ba5fae7fd48459466d6e7887afe6b831febd86be8e70f77124f7384103'
+      Ffmpeg = '47b1fb7a46e8c6a05f512114665c10a39d4c25800a5e8087af27550bbccbc483'
     }
   }
 }
@@ -32,14 +32,21 @@ $bundlePath = (Resolve-Path -LiteralPath $Bundle).Path
 $tools = Join-Path $bundlePath 'tools'
 $licenses = Join-Path $bundlePath 'licenses'
 New-Item -ItemType Directory -Force -Path $tools, $licenses | Out-Null
-$base = 'https://github.com/zhongfly/mpv-winbuild/releases/download/2026-10-11-88eb9f2e73'
+# Unmodified copies of the zhongfly/mpv-winbuild 2026-12-10-afd386480c archives. Upstream
+# deletes old releases, so the build reads them from a release in this repository.
+# The repository is private, so the assets are fetched through the API with a token.
+if (-not $env:GH_TOKEN) { throw 'GH_TOKEN is required to download mpv and FFmpeg.' }
+$headers = @{ Authorization = "Bearer $env:GH_TOKEN"; 'X-GitHub-Api-Version' = '2022-11-28' }
+$release = Invoke-RestMethod -Headers $headers -Uri 'https://api.github.com/repos/hanaretamae/Kaede-Gallery/releases/tags/windows-media-2026-12-10'
 $downloads = @(
-  @{ Name = "mpv-$($media.Name)-20261011-git-88eb9f2e73.7z"; Sha = $media.Mpv; Exe = 'mpv.exe' },
-  @{ Name = "ffmpeg-$($media.Name)-git-b5902e69c.7z"; Sha = $media.Ffmpeg; Exe = 'ffmpeg.exe' }
+  @{ Name = "mpv-$($media.Name)-20261210-git-afd386480c.7z"; Sha = $media.Mpv; Exe = 'mpv.exe' },
+  @{ Name = "ffmpeg-$($media.Name)-git-3166f4523.7z"; Sha = $media.Ffmpeg; Exe = 'ffmpeg.exe' }
 )
 foreach ($item in $downloads) {
   $archive = Join-Path $env:RUNNER_TEMP $item.Name
-  Invoke-WebRequest -Uri "$base/$($item.Name)" -OutFile $archive
+  $asset = @($release.assets | Where-Object { $_.name -eq $item.Name })
+  if ($asset.Count -ne 1) { throw "Release asset $($item.Name) is missing." }
+  Invoke-WebRequest -Headers ($headers + @{ Accept = 'application/octet-stream' }) -Uri $asset[0].url -OutFile $archive
   $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash.ToLowerInvariant()
   if ($actual -ne $item.Sha) { throw "Checksum mismatch for $($item.Name)" }
   & $sevenZip x -y "-o$tools" $archive $item.Exe | Out-Null

@@ -104,6 +104,13 @@ The Windows workflow requires the release to exist first. It verifies that
 the tag matches `VERSION`, packages `Kaede-Gallery.exe` with the project and
 third-party notices, and updates the release checksums.
 
+The bundled `mpv.exe` and `ffmpeg.exe` come from unmodified mpv-winbuild
+archives mirrored in a `windows-media-*` prerelease of this repository,
+because upstream deletes old releases. `tools/prepare-windows-media.ps1`
+downloads them with the workflow token and checks each pinned SHA-256 digest.
+To update them, attach the new upstream archives to a new `windows-media-*`
+prerelease and update the tag, file names, and digests in that script.
+
 ## Optional artifact builds
 
 The optional Android/Linux workflow is manually dispatched; it does not run
