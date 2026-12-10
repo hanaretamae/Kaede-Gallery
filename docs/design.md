@@ -324,7 +324,9 @@ popup above embedded video. Controls wrap at narrow widths. Maximized
 video controls initially appear, then animate out after inactivity during playback.
 The controls' space opens and closes with the motion scheme's spatial spring and
 effects specs, so the video resizes smoothly. On Android and Linux, no buttons
-remain over hidden controls; one tap or click on the video reveals them. Windows
+remain over hidden controls; one tap or click on the video reveals them, and a
+tap or click while they show switches between note details and the media-only
+view. Windows
 keeps explicit reveal-controls and restore-window buttons because the native mpv
 window receives clicks on the video. Seeking keeps a
 stable slider state and preview while dragging, including forward and backward

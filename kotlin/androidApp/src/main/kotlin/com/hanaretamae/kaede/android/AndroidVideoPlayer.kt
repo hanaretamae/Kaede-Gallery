@@ -52,6 +52,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -79,6 +80,7 @@ internal fun AndroidVideoPlayer(
     onPlaybackOverlayVisibilityChanged: ((Boolean) -> Unit)?,
 ) {
     val context = LocalContext.current
+    val currentOnToggleFullscreen by rememberUpdatedState(onToggleFullscreen)
     var looping by remember(uri) { mutableStateOf(false) }
     var muted by remember { mutableStateOf(false) }
     var speed by remember { mutableFloatStateOf(1f) }
@@ -172,9 +174,15 @@ internal fun AndroidVideoPlayer(
     val sliderState = androidx.compose.material3.rememberSliderState(value = 0f)
     if (scrubFraction == null) sliderState.value = sliderValue
     Box(
+        // The first tap reveals hidden controls; a tap while they show switches between the note
+        // details and the media-only view.
         modifier = Modifier.fillMaxSize().pointerInput(player) {
             detectTapGestures {
-                controlsVisible = !controlsVisible
+                if (controlsVisible) {
+                    currentOnToggleFullscreen?.invoke()
+                } else {
+                    controlsVisible = true
+                }
                 lastInteractionAtMs = SystemClock.elapsedRealtime()
             }
         },
