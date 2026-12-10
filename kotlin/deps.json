@@ -625,14 +625,14 @@
   }
  },
  "https://repo.maven.apache.org/maven2": {
-  "com/github/ajalt/colormath#colormath-jvm/3.7.0": {
-   "jar": "sha256-4V8E8KttoMv6QzJtEvxeWdFZIA4o1y/b8qcrRyJ3kX0=",
-   "module": "sha256-K4twPl9j1U7OTa9FAkywLzPxdnJPmgKbOR0U6epvf6s=",
-   "pom": "sha256-KluWizWcM4/VdESkag6itW784droRFhsbn91WHrp6Es="
+  "com/github/ajalt/colormath#colormath-jvm/3.7.1": {
+   "jar": "sha256-6TZ0d28idGjAxplVcxhsoPNvWpDeuKMu967rD6C90XI=",
+   "module": "sha256-rM+sHog2mQBPnr7gXnUG4A2ddBLrdXPSOzV2AqqXmsc=",
+   "pom": "sha256-BGD7mOHRIObLNikajgoER01xrJ5wQj/Ne5iN13w8t4E="
   },
-  "com/github/ajalt/colormath#colormath/3.7.0": {
-   "module": "sha256-CSo9wxuSRYaASHHCgRE48MSAyjoch0z0okKwZ//bJ9c=",
-   "pom": "sha256-EmzbZ7MLBwT/ykf8sJ2efpojmthR9W2flbDhjJ+Fc5k="
+  "com/github/ajalt/colormath#colormath/3.7.1": {
+   "module": "sha256-UiRMm0rFNaDP+p6MPyi5t5F/1s8cQ/IQeI2PQmyXdI8=",
+   "pom": "sha256-ZsTuSLLc5IAVPlja5g/gG4u/GAZvyqALOUOL+D1hSy4="
   },
   "com/github/skydoves#colorpicker-compose-android/1.3.0": {
    "module": "sha256-LhbGChezmb8R4k71egcQgEv3ITKfRxiNPRuGCQLL2q8=",
@@ -763,44 +763,44 @@
    "jar": "sha256-dXv+kGGTuLZR553CbNZ9a1XQdwos37A4FZFQT3edSnY=",
    "pom": "sha256-eEY5mzXHzWQqmzoADD4tYtBOs3pFR7aTPMixi8wvCGs="
   },
-  "com/materialkolor#material-color-utilities-android/6.0.0": {
-   "module": "sha256-6xAbUgveViiblwuCCHem5Dmkz2C3Xnb9YNcgBVo/Dvw=",
-   "pom": "sha256-P3YXLytW3dIPGjlOKmDoN9j7eBWUvUwPZlNWhmyQHlE="
+  "com/materialkolor#material-color-utilities-android/6.1.0": {
+   "module": "sha256-jsR86RqM5+BL2mHSOn99wSARQsiUrvXrEBt6tPpssm0=",
+   "pom": "sha256-ucGTUGkC0vx0iB2dq0Wavng8S04G7ml3+MC04f/+dUY="
   },
-  "com/materialkolor#material-color-utilities-jvm/6.0.0": {
-   "jar": "sha256-JgtUd1kJtqMpFTRL6rlWeB1NGw+Jr0+3yg9g511lB4c=",
-   "module": "sha256-Xrt+el//Nf16NSfMFL1XDdDlnSOhzrlPOEGXnCsLnSY=",
-   "pom": "sha256-3VPdYVheZFl7UYbtdXEI5Enkqd+61zDyo6jhHXbYFsw="
+  "com/materialkolor#material-color-utilities-jvm/6.1.0": {
+   "jar": "sha256-U6evpNYi79FUbq4KShTpsN2h9zdWylJlTvv8n0pMMq0=",
+   "module": "sha256-U+J0T7iVlTlvyRfyzssC09UdbrlB47NAlHJAjEbb8Zs=",
+   "pom": "sha256-o3RnyrtM7HHfUFaB1EsUgfiZkOkd+ARADNQxdISE4gM="
   },
-  "com/materialkolor#material-color-utilities/6.0.0": {
-   "module": "sha256-SwBjNiMtaeqYEkieIikmclCEKy/+u38JgL+HPfclnmU=",
-   "pom": "sha256-2VKEr3tH5SrZ3kZGmlMtal79OFvvXXognSvweKg/GJM="
+  "com/materialkolor#material-color-utilities/6.1.0": {
+   "module": "sha256-it9yAqT8PJMB0Qry0CW+fZ0jSZrsWuQPc3dh7om3QuI=",
+   "pom": "sha256-+dEKvubVJ6t91RaRuaEdJL+rxRptbJ0yW4fdZXkk1aQ="
   },
-  "com/materialkolor#material-kolor-core-android/6.0.0": {
-   "module": "sha256-PWViQ6tj+CmyBdzNV83NRsYLVzZWQp7SOFaZWp48W7s=",
-   "pom": "sha256-G6PXZpuY3PcvDOP1TQHlvnGhYLuBtK8byE0eJn3kikU="
+  "com/materialkolor#material-kolor-core-android/6.1.0": {
+   "module": "sha256-W3XqDhq4oo7aKQDX/EHSrCR5ZOXBSBa8a2ychH+94j0=",
+   "pom": "sha256-/THwxawyT6KN0LnqFugkeCSMgMg1hjVr/G0IhY8AKmc="
   },
-  "com/materialkolor#material-kolor-core-jvm/6.0.0": {
+  "com/materialkolor#material-kolor-core-jvm/6.1.0": {
    "jar": "sha256-lcccsgkYa0kXX1lIUFr0pAAwRKJNfvzRuJn8qzZe1Bo=",
-   "module": "sha256-Owiq9/P/buxUAO6cZ/qjU0sntLjFIC6JRX/WpTYlyd4=",
-   "pom": "sha256-bIQNsB6dEiwjDgnGd6NcelynDX6Y3VXKGFTTKfK4Qkc="
+   "module": "sha256-rlQTWVyyf2tmTAUsAYepZWyrbyYeDuVYU2uUXCGoIjA=",
+   "pom": "sha256-nPL2UeI1Ude+3feqZS+cVWk+xBHarzQjwOUA7iERS8A="
   },
-  "com/materialkolor#material-kolor-core/6.0.0": {
-   "module": "sha256-nRKHVL/RSix3RSqPc8MQwmUUWGUpV4gLYIuCm6NbH+A=",
-   "pom": "sha256-ysRLxOm3UtkuxVsi6t1qt1TqItBGHfB52vF53rJ7mNU="
+  "com/materialkolor#material-kolor-core/6.1.0": {
+   "module": "sha256-9UtK3BP6g4hEI6UmwCiX/O7oernN/skKToWkooYrqVI=",
+   "pom": "sha256-NokT2i2hLaHOQCut1JDPqEtOCHal237v6kMlEUwUcDE="
   },
-  "com/materialkolor#material-kolor-material3-android/6.0.0": {
-   "module": "sha256-XalupPCnbyis4MbC6/T6r+vyD2FQqzENC9GJcDy2wgQ=",
-   "pom": "sha256-5U4fmR/2OtzxoY8vh7p47vdKA3V6Gmjxq79IoFxPxiA="
+  "com/materialkolor#material-kolor-material3-android/6.1.0": {
+   "module": "sha256-QWf+j2UarTvUNGJmvKKV13mDqPW7rinYYdvBtRR3C8c=",
+   "pom": "sha256-k5r4rwgck2QH61ZIJo/cI6JxYlh8qiqtXXADQFCY7pA="
   },
-  "com/materialkolor#material-kolor-material3-jvm/6.0.0": {
+  "com/materialkolor#material-kolor-material3-jvm/6.1.0": {
    "jar": "sha256-pN+lFAdJcpfGFuGwKtgMsv8XLqXYlfJl9atsX4ke4Oo=",
-   "module": "sha256-b/IBxrjea0q1q7E6gjJ8KVftmnXS3ZGZa04RLeHQ6QI=",
-   "pom": "sha256-eFC29Ib7J2HaROFqPLMa8LlHDJz73bK//CsBBn4OSeU="
+   "module": "sha256-4xaK/UEkHq+L7MpKS0/fNzC1dzp+WKWPY4rFDrN0VT0=",
+   "pom": "sha256-G9qkQvI4O/T/ybhfpMjKxZ5R7ID+W4DnfJVCZ6T7Frc="
   },
-  "com/materialkolor#material-kolor-material3/6.0.0": {
-   "module": "sha256-DYfh96VciYVSl+2+17Tdf/Y3Vcq2W8EmMxgG5bTXHQY=",
-   "pom": "sha256-VPK9Lq0nXdVO3jGD+RpdkaUPsOLu49VdFVdTFMXgq8c="
+  "com/materialkolor#material-kolor-material3/6.1.0": {
+   "module": "sha256-uhaqGoFciFoav9Hj6LdB633vhe1sZy386+V01E63ZcY=",
+   "pom": "sha256-Z9bH71os7xirtzn84MOoCDjha2JVTUJNOLNxPjwbp8Y="
   },
   "com/squareup#javapoet/1.13.0": {
    "jar": "sha256-THUX6EinGzbQadErs79Gpw/UzaMQXYIrDtLhnAC2kpE=",
@@ -1701,25 +1701,13 @@
    "module": "sha256-+QJWEkHN4gRxfh6u368DBumKuZZ5rLemY6rqgfFaNiA=",
    "pom": "sha256-rYa7iYQNaLA2Wz0hnRACStrUxkZOBBNsakKeG7do/qY="
   },
-  "org/jetbrains/kotlinx#kotlinx-serialization-bom/1.11.0": {
-   "pom": "sha256-O+IhttqG3NpRysbEskBLielasJzI0GoFaJvi7zZzXew="
-  },
   "org/jetbrains/kotlinx#kotlinx-serialization-bom/1.13.0": {
    "pom": "sha256-T45VujEvPqk3I+Izej8sOy0npm5xXSJfoe1VIPLwvtA="
-  },
-  "org/jetbrains/kotlinx#kotlinx-serialization-core-jvm/1.11.0": {
-   "jar": "sha256-9KgBxkfUNRMnzZ4axBE+K+nqN6ZKsKuuJpwlpS4o810=",
-   "module": "sha256-2L7m6KUdfBab1gYKu8ay1Oe8QZomXNcF1HgkuD8b0LY=",
-   "pom": "sha256-gwOThZdv3ElCQfRXJVihNueyERbXJ5sm2vM1R4v6y1c="
   },
   "org/jetbrains/kotlinx#kotlinx-serialization-core-jvm/1.13.0": {
    "jar": "sha256-2y65j1haQIlwznJq+d+6zL3+XfSYzNnbqZGNIIl0MC0=",
    "module": "sha256-JliXa4dAjyHuAXu5n7v69ipp/JSjQPyS3jKr0ICX6HI=",
    "pom": "sha256-IUXtynpQZznkFmIqh+iGSZrH7gKvkTOCloZD5KR74Fk="
-  },
-  "org/jetbrains/kotlinx#kotlinx-serialization-core/1.11.0": {
-   "module": "sha256-TgEUBvLCKFpam6jDtkcawWj26Cr4KxqTtxoHMdJwNk4=",
-   "pom": "sha256-MTN3P7z5gip/Ol6FqxmUHme9KJv1/DGC2dtNHKuG6yI="
   },
   "org/jetbrains/kotlinx#kotlinx-serialization-core/1.13.0": {
    "module": "sha256-JYWSVZbRWWcvp9d7fy3dshhOtoFLoKUJ3qsJCe4FSeo=",
