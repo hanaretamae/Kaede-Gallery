@@ -25,10 +25,11 @@ must not depend on Kotlin, UniFFI, or UI types.
 ## Binding technology and target qualification
 
 The repository pins Rust UniFFI 0.32.0 in `crates/gallery-ffi/Cargo.toml` and
-the third-party Kotlin Multiplatform Gradle plugin at 1.3.4 in
+the third-party OxiKT Kotlin Multiplatform Gradle plugin (`dev.oxikt.gradle.plugin`,
+formerly `ch.ubique.uniffi.plugin`) at 1.5.0 in
 `kotlin/gradle/libs.versions.toml`. The plugin is separate from Mozilla's
-UniFFI project ([plugin overview and target
-matrix](https://ubiqueinnovation.github.io/uniffi-kotlin-multiplatform-bindings/),
+UniFFI project ([plugin documentation and target
+matrix](https://docs.oxikt.dev/),
 [Mozilla UniFFI](https://github.com/mozilla/uniffi-rs)). The shared Rust
 workspace declares a 1.85 minimum; `gallery-ffi` requires Rust 1.91, and
 release builds use Rust 1.98.1. Keep the core minimum unchanged unless an

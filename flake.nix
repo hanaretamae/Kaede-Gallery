@@ -134,14 +134,14 @@
           };
           bindgenSource = pkgs.fetchFromGitHub {
             owner = "UbiqueInnovation";
-            repo = "uniffi-kotlin-multiplatform-bindings";
-            rev = "v1.3.4";
-            hash = "sha256-az3Mpp7wxN6uYBZCWe7QOqagwrVNoBgkC18IsD52S9w=";
+            repo = "oxikt";
+            rev = "v1.5.0";
+            hash = "sha256-AYfpHXK8VQeChOhembFy9uHlzveS0eOoGK5woGKCFG0=";
           };
           bindgenVendor = pkgs.rustPlatform.fetchCargoVendor {
             src = bindgenSource;
             cargoLock.lockFile = "${bindgenSource}/Cargo.lock";
-            hash = "sha256-gUJnb7jCvq5v3m/rKTbG0NNV+51ub7S32vYIftOhips=";
+            hash = "sha256-0ENBbmdXvyvfjWcDd+KSQNUSqeRDYarBzDnyg5+wU/4=";
           };
           rustupShim = pkgs.writeShellScriptBin "rustup" ''
             if [ "$#" -eq 2 ] && [ "$1" = "show" ] && [ "$2" = "active-toolchain" ]; then

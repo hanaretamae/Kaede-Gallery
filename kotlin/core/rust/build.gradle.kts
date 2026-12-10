@@ -1,7 +1,7 @@
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kotlin.multiplatform.library)
-    alias(libs.plugins.uniffi.kotlin.multiplatform)
+    alias(libs.plugins.oxikt)
 }
 
 val nixBindgenSource = providers.gradleProperty("kaede.uniffi.bindgenSource").orNull
@@ -20,7 +20,7 @@ cargo {
     ndkVersion = "28.2.13676358"
 }
 
-// When the active Rust toolchain lacks an Android target, the uniffi plugin retries through
+// When the active Rust toolchain lacks an Android target, the OxiKT plugin retries through
 // `rustup target add` and fails with an unrelated StackOverflowError. Check the target first.
 val androidRustTargets = mapOf(
     "Aarch64Android" to "aarch64-linux-android",
