@@ -1,7 +1,7 @@
 name: Kotlin Windows desktop
 
-# Manual only: Windows runners are billed for this private repository, and
-# running on every push and pull request exhausted the Actions budget.
+# Manual only: each run takes about 20 minutes per architecture, so the
+# Windows build runs when a maintainer dispatches it, not for every push or pull request.
 on:
   workflow_dispatch:
 

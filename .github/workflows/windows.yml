@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Only the selected architectures start a runner, so an unneeded one is not billed.
+        # Only the selected architectures start a runner.
         arch: ${{ fromJSON((inputs.arch || 'both') == 'both' && '["x64", "arm64"]' || format('["{0}"]', inputs.arch)) }}
     timeout-minutes: 60
     steps:

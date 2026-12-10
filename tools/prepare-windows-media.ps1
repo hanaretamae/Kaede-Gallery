@@ -34,7 +34,7 @@ $licenses = Join-Path $bundlePath 'licenses'
 New-Item -ItemType Directory -Force -Path $tools, $licenses | Out-Null
 # Unmodified copies of the zhongfly/mpv-winbuild 2026-12-10-afd386480c archives. Upstream
 # deletes old releases, so the build reads them from a release in this repository.
-# The repository is private, so the assets are fetched through the API with a token.
+# The assets are fetched through the API with the workflow token.
 if (-not $env:GH_TOKEN) { throw 'GH_TOKEN is required to download mpv and FFmpeg.' }
 $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; 'X-GitHub-Api-Version' = '2022-11-28' }
 $release = Invoke-RestMethod -Headers $headers -Uri 'https://api.github.com/repos/hanaretamae/Kaede-Gallery/releases/tags/windows-media-2026-12-10'

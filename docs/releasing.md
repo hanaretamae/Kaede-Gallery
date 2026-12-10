@@ -85,8 +85,7 @@ tools/release.sh "$release_tag"
 
 The script creates the GitHub Release and its Android/Linux assets. After it
 finishes, start the Windows workflow to build both Windows architectures and
-attach their ZIPs. Windows runners are billed for this private repository, so
-the workflow runs only when dispatched; the `arch` input (`both`, `x64`, or
+attach their ZIPs. The workflow runs only when dispatched; the `arch` input (`both`, `x64`, or
 `arm64`) limits the build to the architectures still needed. The workflow
 replaces only the checksum entries for the ZIPs it uploads, so a Windows ZIP
 attached separately keeps its entry in `SHA256SUMS`.
