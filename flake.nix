@@ -247,6 +247,8 @@
               export LD_LIBRARY_PATH="${pkgs.lib.makeLibraryPath [
                     pkgs.fontconfig
                     pkgs.glib.out
+                    # AWT's Desktop API (open media, links, Obsidian notes) needs GTK.
+                    pkgs.gtk3
                     pkgs.libGL
                     pkgs.libx11
                     # Xlib loads libXcursor at runtime to use the desktop cursor theme.
@@ -403,6 +405,7 @@
                     export LD_LIBRARY_PATH="${targetPkgs.lib.makeLibraryPath [
                       targetPkgs.fontconfig
                       targetPkgs.glib.out
+                      targetPkgs.gtk3
                       targetPkgs.libGL
                       targetPkgs.libx11
                       targetPkgs.libxcursor
