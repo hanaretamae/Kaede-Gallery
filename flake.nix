@@ -20,7 +20,7 @@
           version = "1.9.1";
           extraPkgs = p: [
             p.file
-            p.squashfsTools
+            p.squashfs-tools
             p.desktop-file-utils
           ];
           src = pkgs.fetchurl {
@@ -173,11 +173,11 @@
               fontconfig
               glib
               libGL
-              libX11
-              libXext
-              libXi
-              libXrender
-              libXtst
+              libx11
+              libxext
+              libxi
+              libxrender
+              libxtst
               libass
               libjpeg
               libplacebo
@@ -246,11 +246,11 @@
                     pkgs.fontconfig
                     pkgs.glib.out
                     pkgs.libGL
-                    pkgs.libX11
-                    pkgs.libXext
-                    pkgs.libXi
-                    pkgs.libXrender
-                    pkgs.libXtst
+                    pkgs.libx11
+                    pkgs.libxext
+                    pkgs.libxi
+                    pkgs.libxrender
+                    pkgs.libxtst
                     pkgs.libxkbcommon
                     pkgs.stdenv.cc.cc.lib
                 ]}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
@@ -400,11 +400,11 @@
                       targetPkgs.fontconfig
                       targetPkgs.glib.out
                       targetPkgs.libGL
-                      targetPkgs.libX11
-                      targetPkgs.libXext
-                      targetPkgs.libXi
-                      targetPkgs.libXrender
-                      targetPkgs.libXtst
+                      targetPkgs.libx11
+                      targetPkgs.libxext
+                      targetPkgs.libxi
+                      targetPkgs.libxrender
+                      targetPkgs.libxtst
                       targetPkgs.libxkbcommon
                       targetPkgs.stdenv.cc.cc.lib
                     ]}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
