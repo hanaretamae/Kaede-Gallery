@@ -26,6 +26,7 @@ internal fun launchDesktopMedia(location: String?, vaultPath: String?, reveal: B
         path == null -> false
         reveal && isLinuxDesktop() -> showInLinuxFileManager(path)
         reveal && isWindowsDesktop() -> showInWindowsFileManager(path)
+        isLinuxDesktop() -> launchLinuxOpener(path.toUri().toASCIIString())
         else -> Desktop.isDesktopSupported() &&
             try {
                 val desktop = Desktop.getDesktop()
@@ -67,6 +68,7 @@ internal fun launchObsidianNote(notePath: String, vaultPath: String?): Boolean {
     val note = resolveVaultNotePath(notePath, vaultPath)
     val uri = note?.let(::obsidianOpenUri)
     if (uri != null && isWindowsDesktop()) return launchWindowsProtocol(uri)
+    if (uri != null && isLinuxDesktop()) return launchLinuxOpener(uri.toASCIIString())
     return uri != null &&
         Desktop.isDesktopSupported() &&
         Desktop.getDesktop().isSupported(Desktop.Action.BROWSE) &&
@@ -80,6 +82,32 @@ internal fun launchObsidianNote(notePath: String, vaultPath: String?): Boolean {
         } catch (_: UnsupportedOperationException) {
             false
         }
+}
+
+/**
+ * Opens [target] with the Linux desktop's handler through `xdg-open`, discarding its output.
+ * AWT's Desktop launcher lets the opened application inherit this process's standard output,
+ * so the application could print the note or media path into the app's console log.
+ */
+internal fun launchLinuxOpener(target: String): Boolean {
+    val process = try {
+        ProcessBuilder("xdg-open", target)
+            .redirectInput(ProcessBuilder.Redirect.from(Path.of("/dev/null").toFile()))
+            .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+            .redirectError(ProcessBuilder.Redirect.DISCARD)
+            .start()
+    } catch (_: IOException) {
+        return false
+    } catch (_: SecurityException) {
+        return false
+    }
+    return try {
+        // A handler can keep xdg-open running until it exits; treat that as opened.
+        if (process.waitFor(LINUX_OPENER_WAIT_SECONDS, TimeUnit.SECONDS)) process.exitValue() == 0 else true
+    } catch (_: InterruptedException) {
+        Thread.currentThread().interrupt()
+        false
+    }
 }
 
 // Hands the URI straight to the registered protocol handler instead of the browser.
@@ -248,3 +276,4 @@ internal fun resolveVaultNotePath(notePath: String?, vaultPath: String?): Path? 
 }
 
 internal const val FILE_MANAGER_TIMEOUT_SECONDS = 10L
+internal const val LINUX_OPENER_WAIT_SECONDS = 5L

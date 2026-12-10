@@ -619,6 +619,25 @@ private fun DesktopApplication(
                 } catch (_: URISyntaxException) {
                     null
                 }
+                val webUri = uri?.takeIf {
+                    it.scheme?.lowercase(java.util.Locale.ROOT) in setOf("http", "https")
+                }
+                if (webUri != null && isLinuxDesktop()) {
+                    scope.launch {
+                        val launched = withContext(Dispatchers.IO) {
+                            launchLinuxOpener(webUri.toASCIIString())
+                        }
+                        if (!launched) {
+                            JOptionPane.showMessageDialog(
+                                null,
+                                platformStrings.linkNotOpened,
+                                "Kaede Gallery",
+                                JOptionPane.ERROR_MESSAGE,
+                            )
+                        }
+                    }
+                    return@KaedeGalleryApp
+                }
                 val opened = uri != null &&
                     uri.scheme?.lowercase(java.util.Locale.ROOT) in setOf("http", "https") &&
                     Desktop.isDesktopSupported() &&

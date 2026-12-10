@@ -760,6 +760,8 @@ Do not follow symlinks while walking. Canonicalize media paths and reject
 anything outside the canonical Vault root. Reject an index path inside the
 Vault and hard-linked database files. Unix index data is owner-only. Do not
 include note paths, names, contents, tags, or URLs in logs or errors.
+Desktop starts external handlers with their output discarded (on Linux through
+`xdg-open`), so an opened application cannot print a path into the app's log.
 
 Parser limits: note size 2 MiB, frontmatter 256 KiB, 256 tags, and 64 levels of
 YAML nesting. The chosen Serde-compatible YAML parser does not expose an alias
