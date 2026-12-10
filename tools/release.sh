@@ -312,5 +312,12 @@ gh release create "$tag" "$dist_dir"/kaede-gallery-* "$dist_dir/SHA256SUMS" \
   --repo "$repo" \
   "${release_flags[@]}"
 
+# Flake users pin to the newest stable release with github:<owner>/<repo>/latest. The branch
+# only fast-forwards, so it never moves back to an older release.
+if (( ${#release_flags[@]} == 0 )); then
+  git push origin "$tag_commit:refs/heads/latest" ||
+    fail "released $tag, but could not fast-forward the latest branch; run: git push origin $tag_commit:refs/heads/latest"
+fi
+
 printf 'Released %s:\n' "$tag"
 ls -1 -- "$dist_dir"

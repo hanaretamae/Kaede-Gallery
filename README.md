@@ -100,6 +100,18 @@ for published downloads. Build and verification instructions are in
 [CONTRIBUTING.md](CONTRIBUTING.md); release procedures are in
 [the release guide](docs/releasing.md).
 
+With Nix flakes, the `latest` branch always points at the newest stable release,
+so a flake reference ending in `/latest` stays on released versions:
+
+```sh
+nix run github:hanaretamae/Kaede-Gallery/latest
+```
+
+The same reference works as a flake input, for example
+`inputs.kaede-gallery.url = "github:hanaretamae/Kaede-Gallery/latest";`, with
+its `packages`, `nixosModules`, and `homeManagerModules` outputs. Run
+`nix flake update kaede-gallery` to move to a newer release.
+
 To exercise the Rust CLI with fictional data in the pinned development
 environment:
 

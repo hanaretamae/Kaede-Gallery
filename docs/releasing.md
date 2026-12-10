@@ -83,7 +83,11 @@ git push origin main "$release_tag"
 tools/release.sh "$release_tag"
 ```
 
-The script creates the GitHub Release and its Android/Linux assets. After it
+The script creates the GitHub Release and its Android/Linux assets. For a
+stable release it then fast-forwards the `latest` branch to the release commit,
+which flake users reference as `github:hanaretamae/Kaede-Gallery/latest`; the push
+is never forced, so the branch cannot move back to an older release. Prereleases
+leave it unchanged. After it
 finishes, start the Windows workflow to build both Windows architectures and
 attach their ZIPs. The workflow runs only when dispatched; the `arch` input (`both`, `x64`, or
 `arm64`) limits the build to the architectures still needed. The workflow
