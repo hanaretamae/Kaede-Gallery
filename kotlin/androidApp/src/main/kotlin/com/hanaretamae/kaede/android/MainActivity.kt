@@ -659,15 +659,15 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
                     reveal = reveal,
                     wallpaper = wallpaper,
                 )
-                if (wallpaper) {
-                    activity.startActivity(intent)
-                } else {
+                if (reveal) {
+                    // A folder view has no meaningful default app, so always offer the choice.
                     activity.startActivity(
-                        Intent.createChooser(
-                            intent,
-                            if (reveal) platformStrings.showSelectedMedia else platformStrings.openSelectedMedia,
-                        ),
+                        Intent.createChooser(intent, platformStrings.showSelectedMedia),
                     )
+                } else {
+                    // Opening uses the default app when one is set; otherwise the system asks
+                    // and can remember the choice.
+                    activity.startActivity(intent)
                 }
             } catch (_: android.content.ActivityNotFoundException) {
                 Toast.makeText(
