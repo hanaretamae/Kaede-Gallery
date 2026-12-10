@@ -8,10 +8,10 @@ Release history before the English changelog began is in the Git history of `CHA
 ### Changed
 
 - Linux: play video with GStreamer, drawn by the app, instead of an embedded mpv window. Linux packages no longer include mpv, which makes them about 150 MiB smaller. Windows keeps mpv because Windows' built-in media framework cannot play WebM or Matroska.
-- Update Kotlin to 2.5.0, Compose Multiplatform to 1.13.0, the Android Gradle Plugin to 9.5.3, Gradle to 9.9.3, MaterialKolor to 6.1.0, and the Rust dependencies, and move the Kotlin–Rust binding plugin to OxiKT 1.5.0 (formerly uniffi-kotlin-multiplatform).
+- Update Kotlin to 2.5.0, Compose Multiplatform to 1.13.0, the Android Gradle Plugin to 9.5.3, Gradle to 9.9.3, MaterialKolor to 6.1.0, and the Rust dependencies, and move the Kotlin–Rust binding plugin to OxiKT 1.5.0 (formerly uniffi-kotlin-multiplatform). Rustup, CI, and release builds use Rust 1.100.1.
 - The documentation is now in English only.
 - Viewer: the media actions menu opens as a popup from the toolbar, like the other menus. On Windows it still expands below the toolbar while a video is shown, because mpv draws over popups.
-- Android and Linux: hidden video controls leave no buttons over the video; one tap or click reveals them. The controls slide and fade in and out with the Material 3 Expressive motion scheme, and the video resizes smoothly.
+- Android and Linux: hidden video controls leave no buttons over the video; one tap or click reveals them. While they show, another tap or click switches between the note details and the media-only view. The controls slide and fade in and out with the Material 3 Expressive motion scheme, and the video resizes smoothly.
 - Transitions in settings, the viewer, gallery tiles, and the gallery scrollbar follow the Material 3 Expressive motion scheme.
 
 ### Fixed
@@ -21,7 +21,10 @@ Release history before the English changelog began is in the Git history of `CHA
 - Desktop: the gallery follows the same system theme as the other screens when the desktop does not report one.
 - Linux: use the desktop's cursor theme instead of the default X cursor.
 - Linux: Open media, links, and Obsidian notes work again.
-- Linux: applications opened from the app (such as Obsidian) can no longer print note or media paths into the app's console output.
+- Linux: Open in Obsidian works again, and Open media uses the default application instead of asking each time. Applications opened from the app no longer receive its bundled library paths or print note and media paths into its console output.
+- Android: Open media uses the default application when one is set instead of always asking.
+- Linux: videos keep their display aspect ratio, including portrait, rotated, and anamorphic videos, instead of being stretched to 16:9.
+- Linux: the seek bar reaches its end when a short video finishes.
 - Linux: only local video files are passed to GStreamer.
 - Windows: the release build downloads mpv and FFmpeg from a mirror in this repository, because the pinned upstream release was removed.
 
