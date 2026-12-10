@@ -562,6 +562,8 @@ private fun DesktopApplication(
                     WindowPlacement.Floating
                 }
             },
+            // mpv draws video in a native window above Compose popups.
+            inlineVideoMediaActions = !desktopVideoUsesGStreamer(),
             onOpenMedia = { media ->
                 scope.launch {
                     val opened = withContext(Dispatchers.IO) {

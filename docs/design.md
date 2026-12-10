@@ -299,8 +299,10 @@ groups use `SegmentedListItem` rows separated by the segmented gap, and
 single-choice settings (theme, language) and the filter sheet's sort field and
 direction use connected `ToggleButton` groups. Dropdown menus (gallery content
 switch) use the Expressive `DropdownMenuPopup`/`DropdownMenuGroup` with
-segmented item shapes. Viewer media actions expand as an in-layout tonal group
-below the toolbar so platform video surfaces cannot clip the menu. Single-choice
+segmented item shapes. Viewer media actions open the same popup menu from the
+toolbar, except while Windows shows a video: mpv draws in a native window above
+popups, so there they expand as an in-layout tonal group below the toolbar.
+Single-choice
 menus use `SelectableDropdownMenuItem` with a check icon.
 Android and Desktop video controls float directly over/below the video with no
 shared panel background: a seek slider above a row of a filled play/pause

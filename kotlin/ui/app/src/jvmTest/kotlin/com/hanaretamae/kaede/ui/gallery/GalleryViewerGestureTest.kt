@@ -18,6 +18,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performClick
@@ -60,6 +62,8 @@ class GalleryViewerGestureTest {
         onFullscreenChanged: ((Boolean) -> Unit)? = null,
         onWindowFullscreenChanged: ((Boolean) -> Unit)? = null,
         initialWindowFullscreen: Boolean = false,
+        inlineVideoMediaActions: Boolean = false,
+        onOpenMedia: ((GalleryViewerMediaState) -> Unit)? = null,
     ) {
         val media = (1L..2L).map {
             MediaSummary(MediaId(it), NoteId(1), "fictional.md", isVideo, true, 2, 0, 0)
@@ -98,6 +102,8 @@ class GalleryViewerGestureTest {
                         onWindowFullscreenChanged?.invoke(fullscreen)
                     },
                     onMediaOnlyChanged = onMediaOnlyChanged,
+                    onOpenMedia = onOpenMedia,
+                    inlineVideoMediaActions = inlineVideoMediaActions,
                     mediaContent = { mediaState ->
                         onMediaStateChanged(mediaState)
                         mediaState.onPlaybackOverlayVisibilityChanged
@@ -543,5 +549,51 @@ class GalleryViewerGestureTest {
         val originalPoint = (focus.x - before.left) / before.width
         val zoomedPoint = (focus.x - after.left) / after.width
         assertTrue(abs(originalPoint - zoomedPoint) < 0.03f, "$before -> $after at $focus")
+    }
+
+    private fun mediaTopAfterOpeningMediaActions(isVideo: Boolean): Pair<Float, Float> {
+        var opened = 0
+        var mediaState: GalleryViewerMediaState? = null
+        showViewer(
+            isVideo = isVideo,
+            inlineVideoMediaActions = true,
+            onOpenMedia = { opened++ },
+            onMediaStateChanged = { mediaState = it },
+        )
+        if (isVideo) {
+            // Video starts media-only; its fullscreen toggle returns to the details.
+            compose.waitUntil(5_000) { mediaState != null }
+            compose.runOnIdle { requireNotNull(requireNotNull(mediaState).onToggleFullscreen).invoke() }
+            compose.waitUntil(5_000) {
+                compose.onAllNodesWithTag("viewer-details-toolbar").fetchSemanticsNodes().isNotEmpty()
+            }
+        } else {
+            showDetails()
+        }
+        val mediaArea = compose.onNodeWithTag("media-area", useUnmergedTree = true)
+        compose.waitForIdle()
+        val before = mediaArea.fetchSemanticsNode().boundsInRoot.top
+        compose.onNodeWithContentDescription("Open media").performClick()
+        compose.waitUntil(5_000) {
+            compose.onAllNodes(hasText("Open media") and hasClickAction()).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        val after = mediaArea.fetchSemanticsNode().boundsInRoot.top
+        compose.onNode(hasText("Open media") and hasClickAction()).performClick()
+        compose.runOnIdle { assertEquals(1, opened) }
+        return before to after
+    }
+
+    @Test
+    fun imageMediaActionsOpenAsAPopupWithoutMovingTheMedia() {
+        val (before, after) = mediaTopAfterOpeningMediaActions(isVideo = false)
+        assertTrue(abs(after - before) < 1f, "A popup menu must not push the media down.")
+    }
+
+    @Test
+    fun videoMediaActionsExpandInlineWhereVideoSurfacesCoverPopups() {
+        val (before, after) = mediaTopAfterOpeningMediaActions(isVideo = true)
+        assertTrue(after > before + 1f, "The inline menu must open in the layout above the video.")
     }
 }

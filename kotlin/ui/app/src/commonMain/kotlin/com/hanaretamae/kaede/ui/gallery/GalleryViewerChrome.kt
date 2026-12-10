@@ -71,6 +71,10 @@ internal fun GalleryViewerToolbar(
     onToggleWindowFullscreen: (() -> Unit)?,
     onToggleMediaActions: (() -> Unit)?,
     onOpenInObsidian: (() -> Unit)?,
+    popupMediaActions: List<GalleryViewerMediaAction>? = null,
+    mediaActionsExpanded: Boolean = false,
+    onDismissMediaActions: () -> Unit = {},
+    onMediaActionSelected: (GalleryViewerMediaAction) -> Unit = {},
 ) {
     Row(
         modifier = Modifier.fillMaxWidth()
@@ -107,8 +111,27 @@ internal fun GalleryViewerToolbar(
                 }
             }
             if (onToggleMediaActions != null) {
-                KaedeIconButton(label = strings.openMedia, onClick = onToggleMediaActions) {
-                    Icon(Icons.Filled.MoreVert, strings.openMedia)
+                Box {
+                    KaedeIconButton(label = strings.openMedia, onClick = onToggleMediaActions) {
+                        Icon(Icons.Filled.MoreVert, strings.openMedia)
+                    }
+                    if (popupMediaActions != null) {
+                        KaedeMenu(
+                            expanded = mediaActionsExpanded,
+                            onDismissRequest = onDismissMediaActions,
+                        ) {
+                            popupMediaActions.forEachIndexed { index, action ->
+                                val (label, icon) = action
+                                KaedeMenuItem(
+                                    text = label,
+                                    index = index,
+                                    count = popupMediaActions.size,
+                                    leadingIcon = icon,
+                                    onClick = { onMediaActionSelected(action) },
+                                )
+                            }
+                        }
+                    }
                 }
             }
             if (onOpenInObsidian != null) {
@@ -120,7 +143,10 @@ internal fun GalleryViewerToolbar(
     }
 }
 
-/** The media action menu below the viewer top bar. */
+/**
+ * The media action menu expanded in the layout below the viewer top bar, used where a native
+ * video surface would draw over a popup menu.
+ */
 @Composable
 internal fun ColumnScope.GalleryViewerMediaActionsMenu(
     visible: Boolean,
