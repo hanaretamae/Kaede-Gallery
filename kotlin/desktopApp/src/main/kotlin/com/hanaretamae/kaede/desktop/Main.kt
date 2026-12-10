@@ -522,6 +522,8 @@ private fun DesktopApplication(
         }
     } else {
         val selectedVaultPath = requireNotNull(vaultPath)
+        // Must match KaedeGalleryTheme, which falls back to Compose when the host theme is unknown.
+        val composeSystemDarkTheme = isSystemInDarkTheme()
         KaedeGalleryApp(
             repository = activeSession.gallery,
             settingsRepository = settingsRepository,
@@ -531,7 +533,7 @@ private fun DesktopApplication(
             dynamicColorSchemeProvider = { themePreference ->
                 val darkTheme = when (themePreference) {
                     com.hanaretamae.kaede.core.settings.ThemePreference.SYSTEM ->
-                        portalAppearance.darkTheme ?: false
+                        portalAppearance.darkTheme ?: composeSystemDarkTheme
                     com.hanaretamae.kaede.core.settings.ThemePreference.LIGHT -> false
                     com.hanaretamae.kaede.core.settings.ThemePreference.DARK -> true
                 }
@@ -705,13 +707,7 @@ private fun DesktopApplication(
                     }
                 }
             },
-            systemLanguage = if (
-                java.util.Locale.getDefault().language == "ja"
-            ) {
-                LanguagePreference.JAPANESE
-            } else {
-                LanguagePreference.ENGLISH
-            },
+            systemLanguage = platformSystemLanguagePreference(),
         )
     }
 }
