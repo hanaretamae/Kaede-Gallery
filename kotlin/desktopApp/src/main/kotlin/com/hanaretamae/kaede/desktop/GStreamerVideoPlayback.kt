@@ -156,15 +156,20 @@ internal fun desktopVideoPlaybackState(
 ): DesktopVideoPlaybackState = if (failed) {
     current.copy(connected = false, playing = false, errorMessage = unavailableMessage)
 } else {
+    val ended = current.ended && !playing
+    val duration = durationSeconds.takeIf(Float::isFinite)?.coerceAtLeast(0f) ?: 0f
+    val position = positionSeconds.takeIf(Float::isFinite)?.coerceAtLeast(0f) ?: 0f
     current.copy(
         connected = hasMedia,
         playing = playing,
-        ended = current.ended && !playing,
+        ended = ended,
         looping = looping,
         muted = volume <= 0f,
         volume = volume * 100f,
-        positionSeconds = positionSeconds.takeIf(Float::isFinite)?.coerceAtLeast(0f) ?: 0f,
-        durationSeconds = durationSeconds.takeIf(Float::isFinite)?.coerceAtLeast(0f) ?: 0f,
+        // The last position read before the end can fall short of the duration, which left the
+        // seek bar short of its end on brief videos.
+        positionSeconds = if (ended && duration > 0f) duration else position,
+        durationSeconds = duration,
         playbackSpeed = speed,
         errorMessage = null,
     )

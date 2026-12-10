@@ -69,6 +69,21 @@ class GStreamerVideoPlaybackTest {
     }
 
     @Test
+    fun endedPlaybackFillsTheSeekBarEvenIfTheLastPositionWasShort() {
+        val ended = DesktopVideoPlaybackState(connected = true, ended = true)
+        val state = desktopVideoPlaybackState(
+            ended, true, false, false, 1f, 1f, 1.75f, 2f, false, "Video unavailable",
+        )
+        assertEquals(2f, state.positionSeconds)
+
+        val playing = desktopVideoPlaybackState(
+            DesktopVideoPlaybackState(connected = true), true, true, false, 1f, 1f, 1.75f, 2f,
+            false, "Video unavailable",
+        )
+        assertEquals(1.75f, playing.positionSeconds)
+    }
+
+    @Test
     fun errorsUseTheGenericMessageInsteadOfBackendDetails() {
         val state = desktopVideoPlaybackState(
             current = DesktopVideoPlaybackState(connected = true, playing = true),
