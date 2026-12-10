@@ -50,6 +50,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.awt.SwingPanel
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -80,6 +86,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.math.roundToInt
 
 @Composable
 internal fun DesktopMediaContent(
@@ -207,9 +214,22 @@ internal fun DesktopMediaContent(
         )
     }
     val imageState by viewerImage
+    // Size the full image will be shown at; the grid preview is drawn at this size so the
+    // viewer does not jump from the thumbnail's size to the full image's size.
+    var finalImageSize by remember(repository, mediaState.media.id) {
+        mutableStateOf<IntSize?>(null)
+    }
+    var finalImageSizeResolved by remember(repository, mediaState.media.id) {
+        mutableStateOf(false)
+    }
+    LaunchedEffect(repository, mediaState.media.id) {
+        delay(VIEWER_PREVIEW_SIZE_WAIT_MILLIS)
+        finalImageSizeResolved = true
+    }
     LaunchedEffect(repository, mediaState.media.id, mediaState.location) {
         if (mediaState.location == null) {
             viewerImage.value = viewerImage.value.copy(error = mediaState.unavailableLabel)
+            finalImageSizeResolved = true
             return@LaunchedEffect
         }
         val cachedImage = DesktopImageMemoryCache.get(
@@ -218,7 +238,15 @@ internal fun DesktopMediaContent(
         )
         if (cachedImage != null) {
             viewerImage.value = DesktopImageState(bitmap = cachedImage)
+            finalImageSize = IntSize(cachedImage.width, cachedImage.height)
+            finalImageSizeResolved = true
             return@LaunchedEffect
+        }
+        if (viewerImage.value.bitmap != null) {
+            finalImageSize = withContext(Dispatchers.IO) {
+                readDesktopViewerImageSize(mediaState.location, DESKTOP_VIEWER_IMAGE_SIZE)
+            }
+            finalImageSizeResolved = true
         }
         val preview = viewerImage.value.bitmap
         val loaded = DesktopImageMemoryCache.load(
@@ -237,7 +265,10 @@ internal fun DesktopMediaContent(
                 )
             }
         }
-        viewerImage.value = if (loaded.bitmap != null) {
+        val loadedBitmap = loaded.bitmap
+        viewerImage.value = if (loadedBitmap != null) {
+            finalImageSize = IntSize(loadedBitmap.width, loadedBitmap.height)
+            finalImageSizeResolved = true
             loaded
         } else {
             loaded.copy(bitmap = preview)
@@ -284,11 +315,29 @@ internal fun DesktopMediaContent(
         }
     }
 
+    val bitmap = imageState.bitmap
+    val displaySize = finalImageSize
     when {
-        imageState.bitmap != null -> Image(
-            bitmap = requireNotNull(imageState.bitmap),
+        bitmap != null && displaySize != null &&
+            (bitmap.width != displaySize.width || bitmap.height != displaySize.height) -> Image(
+            painter = remember(bitmap, displaySize) { SizedBitmapPainter(bitmap, displaySize) },
             contentDescription = null,
             contentScale = ContentScale.Inside,
+            modifier = Modifier.fillMaxSize(),
+        )
+        bitmap != null && displaySize != null -> Image(
+            bitmap = bitmap,
+            contentDescription = null,
+            contentScale = ContentScale.Inside,
+            modifier = Modifier.fillMaxSize(),
+        )
+        // Hold the preview briefly until the header gives the final size.
+        bitmap != null && !finalImageSizeResolved -> Box(Modifier.fillMaxSize())
+        // The header was unreadable; most viewer images fill the viewport, so fit the preview.
+        bitmap != null -> Image(
+            bitmap = bitmap,
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
             modifier = Modifier.fillMaxSize(),
         )
         imageState.error != null -> Box(
@@ -619,6 +668,24 @@ internal fun DesktopPlaybackPill(
             contentColor = contentColor,
             modifier = semanticsModifier,
             content = content,
+        )
+    }
+}
+
+private const val VIEWER_PREVIEW_SIZE_WAIT_MILLIS = 150L
+
+/** Draws [bitmap] as if it had [displaySize] pixels, so content scaling matches the full image. */
+private class SizedBitmapPainter(
+    private val bitmap: ImageBitmap,
+    displaySize: IntSize,
+) : Painter() {
+    override val intrinsicSize = Size(displaySize.width.toFloat(), displaySize.height.toFloat())
+
+    override fun DrawScope.onDraw() {
+        drawImage(
+            image = bitmap,
+            dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
+            filterQuality = FilterQuality.Low,
         )
     }
 }

@@ -2,11 +2,14 @@ package com.hanaretamae.kaede.desktop
 
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.unit.IntSize
 import com.hanaretamae.kaede.core.model.MediaId
 import com.hanaretamae.kaede.core.rust.SingleFlight
 import com.hanaretamae.kaede.core.rust.ThumbnailLoadPriority
 import com.hanaretamae.kaede.core.rust.ThumbnailLoadScheduler
 import org.jetbrains.skia.Bitmap
+import org.jetbrains.skia.Codec
+import org.jetbrains.skia.Data
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.SamplingMode
 import java.io.IOException
@@ -97,8 +100,55 @@ internal fun decodeDesktopImage(bytes: ByteArray): ImageBitmap? = try {
     null
 }
 
-internal fun decodeDesktopViewerImage(path: String?, maxDimension: Int): ImageBitmap? {
-    if (path.isNullOrBlank() || maxDimension !in 1..MAX_VIEWER_IMAGE_DIMENSION) return null
+/**
+ * Returns the size [decodeDesktopViewerImage] will produce, reading only the image header,
+ * so a preview can be drawn at the final display size before the full image decodes.
+ */
+internal fun readDesktopViewerImageSize(path: String?, maxDimension: Int): IntSize? {
+    if (maxDimension !in 1..MAX_VIEWER_IMAGE_DIMENSION) return null
+    val file = validatedDesktopViewerImageFile(path) ?: return null
+    val header = try {
+        Files.newInputStream(file).use { it.readNBytes(MAX_VIEWER_IMAGE_HEADER_BYTES) }
+    } catch (_: IOException) {
+        return null
+    } catch (_: SecurityException) {
+        return null
+    }
+    val (width, height) = try {
+        Data.makeFromBytes(header).use { data ->
+            Codec.makeFromData(data).use { codec ->
+                if (codec.encodedOrigin.swapsWidthHeight()) {
+                    codec.height to codec.width
+                } else {
+                    codec.width to codec.height
+                }
+            }
+        }
+    } catch (_: IllegalArgumentException) {
+        return null
+    } catch (_: IllegalStateException) {
+        return null
+    }
+    return desktopViewerImageOutputSize(width, height, maxDimension)
+}
+
+internal fun desktopViewerImageOutputSize(width: Int, height: Int, maxDimension: Int): IntSize? {
+    if (
+        width !in 1..MAX_VIEWER_IMAGE_DIMENSION ||
+        height !in 1..MAX_VIEWER_IMAGE_DIMENSION ||
+        width.toLong() * height > MAX_VIEWER_IMAGE_PIXELS
+    ) {
+        return null
+    }
+    val scale = minOf(1f, maxDimension.toFloat() / maxOf(width, height))
+    return IntSize(
+        (width * scale).roundToInt().coerceAtLeast(1),
+        (height * scale).roundToInt().coerceAtLeast(1),
+    )
+}
+
+private fun validatedDesktopViewerImageFile(path: String?): Path? {
+    if (path.isNullOrBlank()) return null
     val file = try {
         desktopPathOf(path).toRealPath()
     } catch (_: IOException) {
@@ -121,6 +171,12 @@ internal fun decodeDesktopViewerImage(path: String?, maxDimension: Int): ImageBi
     if (!attributes.isRegularFile || !readable || attributes.size() !in 1..MAX_VIEWER_IMAGE_BYTES) {
         return null
     }
+    return file
+}
+
+internal fun decodeDesktopViewerImage(path: String?, maxDimension: Int): ImageBitmap? {
+    if (maxDimension !in 1..MAX_VIEWER_IMAGE_DIMENSION) return null
+    val file = validatedDesktopViewerImageFile(path) ?: return null
     val bytes = try {
         Files.newInputStream(file).use { it.readNBytes(MAX_VIEWER_IMAGE_BYTES.toInt() + 1) }
     } catch (_: IOException) {
@@ -137,20 +193,9 @@ internal fun decodeDesktopViewerImage(path: String?, maxDimension: Int): ImageBi
         return null
     }
     image.use {
-        val width = it.width
-        val height = it.height
-        if (
-            width !in 1..MAX_VIEWER_IMAGE_DIMENSION ||
-            height !in 1..MAX_VIEWER_IMAGE_DIMENSION ||
-            width.toLong() * height > MAX_VIEWER_IMAGE_PIXELS
-        ) {
-            return null
-        }
-        val scale = minOf(1f, maxDimension.toFloat() / maxOf(width, height))
-        val outputWidth = (width * scale).roundToInt().coerceAtLeast(1)
-        val outputHeight = (height * scale).roundToInt().coerceAtLeast(1)
+        val output = desktopViewerImageOutputSize(it.width, it.height, maxDimension) ?: return null
         return Bitmap().use { bitmap ->
-            if (!bitmap.allocN32Pixels(outputWidth, outputHeight)) return null
+            if (!bitmap.allocN32Pixels(output.width, output.height)) return null
             val pixels = bitmap.peekPixels() ?: return null
             if (!it.scalePixels(pixels, SamplingMode.LINEAR, false)) return null
             Image.makeFromBitmap(bitmap).toComposeImageBitmap()
@@ -159,5 +204,7 @@ internal fun decodeDesktopViewerImage(path: String?, maxDimension: Int): ImageBi
 }
 
 private const val MAX_VIEWER_IMAGE_BYTES = 64L * 1024 * 1024
+// Covers JPEG EXIF segments, which may precede the frame header and hold up to 64 KiB each.
+private const val MAX_VIEWER_IMAGE_HEADER_BYTES = 512 * 1024
 private const val MAX_VIEWER_IMAGE_DIMENSION = 16_384
 private const val MAX_VIEWER_IMAGE_PIXELS = 32L * 1024 * 1024

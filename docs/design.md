@@ -537,7 +537,9 @@ thumbnail immediately while the full image decodes, and reports a localized
 unavailable state if the source image cannot be loaded. Desktop decodes with
 Skia and keeps a 128 MB in-memory bitmap LRU that is cleared on rescan and
 session close; it immediately reuses the largest cached grid preview while the
-viewer image loads and reports an unavailable state on failure.
+viewer image loads, drawing it at the size the full image will be shown at
+(read from the image header) so the viewer does not change size when the full
+image arrives, and reports an unavailable state on failure.
 Note details become visible without waiting for media-location resolution.
 The FFI session mutex is released after preparing a validated thumbnail request,
 before decoding and writing its private cache. The global decoder lock still

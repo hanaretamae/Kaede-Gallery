@@ -1,6 +1,7 @@
 package com.hanaretamae.kaede.desktop
 
 import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
@@ -30,6 +31,49 @@ class DesktopImageMemoryCacheTest {
 
             assertEquals(320, decoded?.width)
             assertEquals(160, decoded?.height)
+        } finally {
+            Files.deleteIfExists(path)
+        }
+    }
+
+    @Test
+    fun viewerImageSizeMatchesTheDecodedSizeWithoutDecoding() {
+        val path = Files.createTempFile("kaede-fictional-viewer-", ".png")
+        try {
+            val source = BufferedImage(640, 320, BufferedImage.TYPE_INT_ARGB)
+            assertEquals(true, ImageIO.write(source, "png", path.toFile()))
+
+            val size = readDesktopViewerImageSize(path.toString(), 320)
+            val decoded = decodeDesktopViewerImage(path.toString(), 320)
+
+            assertEquals(IntSize(320, 160), size)
+            assertEquals(IntSize(requireNotNull(decoded).width, decoded.height), size)
+        } finally {
+            Files.deleteIfExists(path)
+        }
+    }
+
+    @Test
+    fun viewerImageSizeKeepsSmallImagesAtTheirOwnSize() {
+        val path = Files.createTempFile("kaede-fictional-viewer-", ".png")
+        try {
+            val source = BufferedImage(48, 24, BufferedImage.TYPE_INT_ARGB)
+            assertEquals(true, ImageIO.write(source, "png", path.toFile()))
+
+            assertEquals(IntSize(48, 24), readDesktopViewerImageSize(path.toString(), 4_096))
+        } finally {
+            Files.deleteIfExists(path)
+        }
+    }
+
+    @Test
+    fun viewerImageSizeRejectsUnreadableImages() {
+        val path = Files.createTempFile("kaede-fictional-viewer-", ".png")
+        try {
+            Files.write(path, byteArrayOf(1, 2, 3, 4))
+
+            assertNull(readDesktopViewerImageSize(path.toString(), 320))
+            assertNull(readDesktopViewerImageSize(null, 320))
         } finally {
             Files.deleteIfExists(path)
         }
