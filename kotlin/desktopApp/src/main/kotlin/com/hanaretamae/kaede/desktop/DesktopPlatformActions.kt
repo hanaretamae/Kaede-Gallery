@@ -85,13 +85,17 @@ internal fun launchObsidianNote(notePath: String, vaultPath: String?): Boolean {
 }
 
 /**
- * Opens [target] with the Linux desktop's handler through `xdg-open`, discarding its output.
- * AWT's Desktop launcher lets the opened application inherit this process's standard output,
- * so the application could print the note or media path into the app's console log.
+ * Opens [target] in its default Linux application through GIO (`gio open`), discarding its
+ * output. AWT's Desktop launcher lets the opened application inherit this process's standard
+ * output, so the application could print the note or media path into the app's console log.
+ * `xdg-open` is not used because, with the portal enabled, it asks for an application instead
+ * of using the default one and does not hand custom schemes such as `obsidian:` over reliably.
  */
 internal fun launchLinuxOpener(target: String): Boolean {
+    val gio = linuxExecutable("gio", System.getenv("PATH")) ?: return false
     val process = try {
-        ProcessBuilder("xdg-open", target)
+        ProcessBuilder(gio.toString(), "open", target)
+            .also { restoreLinuxHostEnvironment(it.environment()) }
             .redirectInput(ProcessBuilder.Redirect.from(Path.of("/dev/null").toFile()))
             .redirectOutput(ProcessBuilder.Redirect.DISCARD)
             .redirectError(ProcessBuilder.Redirect.DISCARD)
@@ -102,13 +106,41 @@ internal fun launchLinuxOpener(target: String): Boolean {
         return false
     }
     return try {
-        // A handler can keep xdg-open running until it exits; treat that as opened.
+        // A slow launch can keep gio running; treat that as opened.
         if (process.waitFor(LINUX_OPENER_WAIT_SECONDS, TimeUnit.SECONDS)) process.exitValue() == 0 else true
     } catch (_: InterruptedException) {
         Thread.currentThread().interrupt()
         false
     }
 }
+
+/** Finds an executable named [name] in a `PATH`-style [searchPath]. */
+internal fun linuxExecutable(name: String, searchPath: String?): Path? =
+    searchPath.orEmpty().split(':').asSequence()
+        .filter { it.isNotEmpty() }
+        .mapNotNull { directory ->
+            try {
+                Path.of(directory, name)
+            } catch (_: InvalidPathException) {
+                null
+            }
+        }
+        .firstOrNull { Files.isRegularFile(it) && Files.isExecutable(it) }
+
+/**
+ * Gives a process started for another application the environment the app was launched with.
+ * The packaged launcher prepends its own libraries and GStreamer plugins, which must not leak into
+ * other applications, and records the originals in `KAEDE_HOST_*` variables.
+ */
+internal fun restoreLinuxHostEnvironment(environment: MutableMap<String, String>) {
+    for (name in LINUX_HOST_ENVIRONMENT) {
+        val original = environment.remove("KAEDE_HOST_$name") ?: continue
+        if (original.isEmpty()) environment.remove(name) else environment[name] = original
+    }
+}
+
+private val LINUX_HOST_ENVIRONMENT =
+    listOf("PATH", "LD_LIBRARY_PATH", "GST_PLUGIN_SYSTEM_PATH_1_0")
 
 // Hands the URI straight to the registered protocol handler instead of the browser.
 internal fun launchWindowsProtocol(uri: URI): Boolean = try {

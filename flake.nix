@@ -250,6 +250,9 @@
               cat > "$app_dir/bin/desktopApp" <<'EOF'
               #!${pkgs.bash}/bin/bash
               set -euo pipefail
+              # Applications the app opens get back the environment it was started with.
+              export KAEDE_HOST_PATH="''${PATH-}" KAEDE_HOST_LD_LIBRARY_PATH="''${LD_LIBRARY_PATH-}"
+              export KAEDE_HOST_GST_PLUGIN_SYSTEM_PATH_1_0="''${GST_PLUGIN_SYSTEM_PATH_1_0-}"
               export PATH="${desktopRuntimeBinPath pkgs}''${PATH:+:$PATH}"
               launcher_path="$(readlink -f -- "$0")"
               app_dir="$(cd -- "$(dirname -- "$launcher_path")/../lib/app" && pwd -P)"
@@ -411,6 +414,9 @@
                     cat > "$app_dir/bin/desktopApp" <<'EOF'
                     #!${targetPkgs.bash}/bin/bash
                     set -euo pipefail
+                    # Applications the app opens get back the environment it was started with.
+                    export KAEDE_HOST_PATH="''${PATH-}" KAEDE_HOST_LD_LIBRARY_PATH="''${LD_LIBRARY_PATH-}"
+                    export KAEDE_HOST_GST_PLUGIN_SYSTEM_PATH_1_0="''${GST_PLUGIN_SYSTEM_PATH_1_0-}"
                     export PATH="${desktopRuntimeBinPath targetPkgs}''${PATH:+:$PATH}"
                     launcher_path="$(readlink -f -- "$0")"
                     app_dir="$(cd -- "$(dirname -- "$launcher_path")/../lib/app" && pwd -P)"
