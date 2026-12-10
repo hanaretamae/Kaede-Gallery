@@ -4,7 +4,6 @@
 > This repository is maintained as a distribution project. Public issues and
 > discussions are not used for general support, and pull requests are limited
 > to collaborators. This guide describes the project development workflow.
-> See [the Japanese version](CONTRIBUTING.ja.md).
 
 Read [`AGENTS.md`](AGENTS.md) and [`docs/design.md`](docs/design.md) before
 making changes. [`docs/README.md`](docs/README.md) lists the role of each
@@ -127,6 +126,5 @@ license report, so update them on the pull request branch before merging.
 Keep evergreen documentation version-neutral. Do not claim unverified
 behavior, tests, platform acceptance, or release assets. Release-specific
 information belongs in GitHub Release metadata or versioned release notes.
-Follow the [English](docs/releasing.md) and
-[Japanese](docs/releasing.ja.md) release guides. Do not change `VERSION`, create or move tags, or
+Follow the [release guide](docs/releasing.md). Do not change `VERSION`, create or move tags, or
 publish artifacts without explicit release-owner authorization.

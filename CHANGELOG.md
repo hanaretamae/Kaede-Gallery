@@ -1,7 +1,7 @@
 # Changelog
 
 Release notes are drafted from implementation changes and verified results, then reviewed by the release owner.
-See [CHANGELOG.ja.md](CHANGELOG.ja.md) for the Japanese changelog and earlier release history.
+Release history before the English changelog began is in the Git history of `CHANGELOG.ja.md`.
 
 ## [2.4.1] - Draft
 

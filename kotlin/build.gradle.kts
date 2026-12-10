@@ -50,20 +50,16 @@ subprojects {
 val prepareDistributionNotices = tasks.register("prepareDistributionNotices") {
     val projectLicense = rootProject.file("../LICENSE")
     val thirdPartyNotices = rootProject.file("../THIRD_PARTY_NOTICES.md")
-    val japaneseThirdPartyNotices = rootProject.file("../THIRD_PARTY_NOTICES.ja.md")
     val runtimeLicenses = rootProject.file("shared-assets/licenses")
     val distributionAssets = layout.buildDirectory.dir("generated/distribution-assets")
-    inputs.files(projectLicense, thirdPartyNotices, japaneseThirdPartyNotices, runtimeLicenses)
+    inputs.files(projectLicense, thirdPartyNotices, runtimeLicenses)
     outputs.dir(distributionAssets)
     doLast {
         val licenseDirectory = distributionAssets.get().dir("licenses").asFile
+        licenseDirectory.deleteRecursively()
         licenseDirectory.mkdirs()
         projectLicense.copyTo(licenseDirectory.resolve("Kaede-Gallery-MIT.txt"), overwrite = true)
         thirdPartyNotices.copyTo(licenseDirectory.resolve("THIRD_PARTY_NOTICES.md"), overwrite = true)
-        japaneseThirdPartyNotices.copyTo(
-            licenseDirectory.resolve("THIRD_PARTY_NOTICES.ja.md"),
-            overwrite = true,
-        )
         val runtimeLicenseFiles = runtimeLicenses.listFiles()
             ?.filter { it.isFile && it.name != "RUST-DEPENDENCY-LICENSES.txt" }
             ?.sortedBy { it.name }

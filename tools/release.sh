@@ -266,9 +266,8 @@ for arch in x86_64 aarch64; do
   mkdir -p -- "$appdir/usr/share/doc/kaede-gallery"
   license_dir="$appdir/usr/share/licenses/kaede-gallery"
   mkdir -p -- "$license_dir/licenses"
-  cp -- README.md README.ja.md \
-    "$appdir/usr/share/doc/kaede-gallery/"
-  cp -- THIRD_PARTY_NOTICES.md THIRD_PARTY_NOTICES.ja.md "$license_dir/"
+  cp -- README.md "$appdir/usr/share/doc/kaede-gallery/"
+  cp -- THIRD_PARTY_NOTICES.md "$license_dir/"
   install -m 644 LICENSE "$license_dir/LICENSE"
   cp -a kotlin/shared-assets/licenses/. \
     "$license_dir/licenses/"
@@ -285,7 +284,7 @@ for arch in x86_64 aarch64; do
     "$appdir" "$dist_dir/kaede-gallery-$version-linux-$arch.AppImage" ||
     fail "could not create the Linux $arch AppImage"
   rm -rf -- "$appdir"
-  cp -- LICENSE README.md README.ja.md THIRD_PARTY_NOTICES.md THIRD_PARTY_NOTICES.ja.md "$linux_stage/"
+  cp -- LICENSE README.md THIRD_PARTY_NOTICES.md "$linux_stage/"
   mkdir -p -- "$linux_stage/licenses"
   cp -a kotlin/shared-assets/licenses/. "$linux_stage/licenses/"
   tar -C "$dist_dir" --owner=0 --group=0 --numeric-owner -cf - "$linux_name" |

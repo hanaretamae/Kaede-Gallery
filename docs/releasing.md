@@ -26,9 +26,9 @@ in `CHANGELOG.md`.
 Only the release owner should authorize a release, update `VERSION`, create
 tags, or publish artifacts. Before tagging:
 
-- Review and update `CHANGELOG.md` and `CHANGELOG.ja.md` from the actual
-  implementation and verified results. Until the release is published, its
-  heading is `## [VERSION] - Draft` (`## [VERSION] - 草案` in Japanese).
+- Review and update `CHANGELOG.md` from the actual implementation and verified
+  results. Until the release is published, its heading is
+  `## [VERSION] - Draft`.
 - Run the Rust and Kotlin checks required by the changes. The release script
   also runs its required test suites and safety checks.
 - Commit the reviewed changes to `main`, push them, and confirm the worktree is

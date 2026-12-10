@@ -7,7 +7,7 @@ content elsewhere.
 | --- | --- |
 | [`design.md`](design.md) | Requirements and specification: purpose, scope, architecture, behavior, privacy, security, phase boundaries, and deferred decisions. Authoritative for the project. |
 | [`ffi.md`](ffi.md) | Specification of the Rust–Kotlin FFI contract and its change checks. |
-| [`releasing.md`](releasing.md) / [`releasing.ja.md`](releasing.ja.md) | Build, release, publication-verification, and signing procedures. |
+| [`releasing.md`](releasing.md) | Build, release, publication-verification, and signing procedures. |
 | [`performance-history.md`](performance-history.md) | Archive of dated measurements and acceptance observations. Not a statement of current status. |
 | [`AI_DEVELOPMENT.md`](AI_DEVELOPMENT.md) | Detailed AI-assisted development policy. Read only the sections relevant to a task. |
 
