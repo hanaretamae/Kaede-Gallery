@@ -25,7 +25,7 @@ must not depend on Kotlin, UniFFI, or UI types.
 ## Binding technology and target qualification
 
 The repository pins Rust UniFFI 0.32.0 in `crates/gallery-ffi/Cargo.toml` and
-the third-party Kotlin Multiplatform Gradle plugin at 1.3.0 in
+the third-party Kotlin Multiplatform Gradle plugin at 1.3.4 in
 `kotlin/gradle/libs.versions.toml`. The plugin is separate from Mozilla's
 UniFFI project ([plugin overview and target
 matrix](https://ubiqueinnovation.github.io/uniffi-kotlin-multiplatform-bindings/),
