@@ -3,11 +3,26 @@
 Release notes are drafted from implementation changes and verified results, then reviewed by the release owner.
 Release history before the English changelog began is in the Git history of `CHANGELOG.ja.md`.
 
-## [2.4.1] - Draft
+## [2.5.0] - Draft
 
 ### Changed
 
-- Linux: play video with GStreamer drawn by the app instead of an embedded mpv window; Linux packages no longer include mpv. Windows keeps mpv.
+- Linux: play video with GStreamer, drawn by the app, instead of an embedded mpv window. Linux packages no longer include mpv, which makes them about 150 MiB smaller. Windows keeps mpv because Windows' built-in media framework cannot play WebM or Matroska.
+- Update Kotlin to 2.5.0, Compose Multiplatform to 1.13.0, the Android Gradle Plugin to 9.5.3, Gradle to 9.9.3, MaterialKolor to 6.1.0, and the Rust dependencies, and move the Kotlin–Rust binding plugin to OxiKT 1.5.0 (formerly uniffi-kotlin-multiplatform).
+- The documentation is now in English only.
+
+### Fixed
+
+- Desktop: show the viewer's preview image at the full image's size from the start, instead of drawing it small and then enlarging it.
+- Desktop: open in the saved or system theme without first flashing the light theme.
+- Desktop: the gallery follows the same system theme as the other screens when the desktop does not report one.
+- Linux: use the desktop's cursor theme instead of the default X cursor.
+- Linux: Open media, links, and Obsidian notes work again.
+
+## [2.4.1] - 2026-11-08
+
+### Changed
+
 - Move Paging and list from the Appearance page to the General group on the settings home page.
 - Use Material 3 Expressive predictive back motion: the leaving screen also rounds its corners, the destination behind starts slightly offset under a scrim and settles into place when Back commits, a committed gesture finishes with emphasized easing, and a cancelled gesture springs back.
 

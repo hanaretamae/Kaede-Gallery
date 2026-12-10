@@ -160,7 +160,8 @@ depend on a host ELF interpreter; the build JDK is not in the runtime closure.
 The distribution retains only Material Icons Extended classes referenced by its
 sources. Linux release archives and AppImages are `nix bundle` executables whose
 closure includes the pinned tools and their libraries; the release script checks
-that FFmpeg and the GStreamer plugins are present and mpv is absent and includes the third-party notices and license texts.
+that FFmpeg and the GStreamer plugins are present and mpv is absent, and the
+archives include the third-party notices and license texts.
 AppImages use the host Fontconfig configuration (defaulting to
 `/etc/fonts/fonts.conf`) and preserve explicit `FONTCONFIG_FILE` or
 `FONTCONFIG_PATH`, so CJK glyph availability depends on host fonts. The
