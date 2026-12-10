@@ -59,8 +59,6 @@ data class GalleryPlatformStrings(
     val videoUnavailable: String,
     val embeddedVideoUnsupportedPlatform: String,
     val embeddedVideoUnsupportedWindowSystem: String,
-    val videoControlsNotInitialized: String,
-    val videoControlsUnsupportedFilesystem: String,
     val videoControlsNotConnected: String,
     val videoControlsDisconnected: String,
     val videoPlayerNotStarted: String,
@@ -135,9 +133,6 @@ val EnglishGalleryPlatformStrings = GalleryPlatformStrings(
     embeddedVideoUnsupportedPlatform = "Embedded video playback is unavailable on this platform.",
     embeddedVideoUnsupportedWindowSystem =
         "Embedded video playback is unavailable in this window system.",
-    videoControlsNotInitialized = "In-app video controls could not be initialized.",
-    videoControlsUnsupportedFilesystem =
-        "In-app video controls are unavailable on this filesystem.",
     videoControlsNotConnected = "In-app video controls could not connect to the player.",
     videoControlsDisconnected = "In-app video controls lost their player connection.",
     videoPlayerNotStarted = "The in-app video player could not be started.",
@@ -202,8 +197,6 @@ val JapaneseGalleryPlatformStrings = GalleryPlatformStrings(
     videoUnavailable = "選択した動画を利用できません。",
     embeddedVideoUnsupportedPlatform = "このプラットフォームではアプリ内の動画再生を利用できません。",
     embeddedVideoUnsupportedWindowSystem = "このウィンドウシステムではアプリ内の動画再生を利用できません。",
-    videoControlsNotInitialized = "アプリ内の動画操作を初期化できませんでした。",
-    videoControlsUnsupportedFilesystem = "このファイルシステムではアプリ内の動画操作を利用できません。",
     videoControlsNotConnected = "アプリ内の動画操作をプレイヤーに接続できませんでした。",
     videoControlsDisconnected = "アプリ内の動画操作とプレイヤーの接続が切れました。",
     videoPlayerNotStarted = "アプリ内の動画プレイヤーを起動できませんでした。",
