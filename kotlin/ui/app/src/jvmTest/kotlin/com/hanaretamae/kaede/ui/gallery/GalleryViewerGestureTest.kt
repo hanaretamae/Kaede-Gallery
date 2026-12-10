@@ -551,6 +551,33 @@ class GalleryViewerGestureTest {
         assertTrue(abs(originalPoint - zoomedPoint) < 0.03f, "$before -> $after at $focus")
     }
 
+    @Test
+    fun controlScrollZoomGlidesToItsTargetInsteadOfJumping() {
+        showViewer()
+        val image = compose.onNodeWithTag("image", useUnmergedTree = true)
+        val area = compose.onNodeWithTag("media-area", useUnmergedTree = true)
+        val before = image.fetchSemanticsNode().boundsInRoot.width
+        compose.mainClock.autoAdvance = false
+        compose.onRoot().performKeyInput { keyDown(Key.CtrlLeft) }
+        area.performMouseInput {
+            enter(center)
+            scroll(-3f)
+        }
+        compose.onRoot().performKeyInput { keyUp(Key.CtrlLeft) }
+
+        val widths = (1..60).map {
+            compose.mainClock.advanceTimeBy(16)
+            image.fetchSemanticsNode().boundsInRoot.width
+        }
+        val after = widths.last()
+
+        assertTrue(after > before * 1.3f, "The zoom must reach its target: $before -> $after")
+        assertTrue(
+            widths.any { it > before + 1f && it < after - 1f },
+            "The zoom must pass through intermediate sizes: $before, $widths",
+        )
+    }
+
     private fun mediaTopAfterOpeningMediaActions(isVideo: Boolean): Pair<Float, Float> {
         var opened = 0
         var mediaState: GalleryViewerMediaState? = null

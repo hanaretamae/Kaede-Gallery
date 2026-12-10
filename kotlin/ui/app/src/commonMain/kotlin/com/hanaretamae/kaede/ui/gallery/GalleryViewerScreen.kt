@@ -6,6 +6,8 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -205,21 +207,49 @@ fun GalleryViewerScreen(
     var viewerClosing by remember(stateHolder) { mutableStateOf(false) }
     val mediaScale = remember(stateHolder) { mutableFloatStateOf(1f) }
     val mediaOffset = remember(stateHolder) { mutableStateOf(Offset.Zero) }
+    // mediaScale and mediaOffset are the zoom targets; the media is drawn at values that follow
+    // them with the motion scheme's spatial spring, so wheel steps and resets glide instead of
+    // jumping. Direct gestures and media switches snap so the image stays under the fingers.
+    val displayedScale = remember(stateHolder) { Animatable(1f) }
+    val displayedOffset = remember(stateHolder) { Animatable(Offset.Zero, Offset.VectorConverter) }
+    val snapZoom = remember(stateHolder) { booleanArrayOf(false) }
+    // Pointers pressed on the media; zoom with none pressed comes from a wheel.
+    val pressedMediaPointers = remember(stateHolder) { intArrayOf(0) }
+    val zoomScaleSpec = motionScheme.fastSpatialSpec<Float>()
+    val zoomOffsetSpec = motionScheme.fastSpatialSpec<Offset>()
+    LaunchedEffect(mediaScale.floatValue, mediaOffset.value) {
+        val targetScale = mediaScale.floatValue
+        val targetOffset = mediaOffset.value
+        if (snapZoom[0]) {
+            snapZoom[0] = false
+            displayedScale.snapTo(targetScale)
+            displayedOffset.snapTo(targetOffset)
+        } else {
+            launch { displayedScale.animateTo(targetScale, zoomScaleSpec) }
+            displayedOffset.animateTo(targetOffset, zoomOffsetSpec)
+        }
+    }
     var mediaViewportSize by remember { mutableStateOf(IntSize.Zero) }
     val transformState = rememberTransformableState { centroid, zoom, pan, _ ->
         val oldScale = mediaScale.floatValue
         val newScale = nextImageScale(oldScale, zoom)
         val focus = centroid - Offset(mediaViewportSize.width / 2f, mediaViewportSize.height / 2f)
-        mediaOffset.value = galleryViewerZoomOffset(
-            mediaOffset.value, focus, oldScale, newScale, pan,
-        )
-        mediaScale.floatValue = newScale
+        val newOffset = galleryViewerZoomOffset(mediaOffset.value, focus, oldScale, newScale, pan)
+        // Only a real change restarts the follow effect, so only then may it consume the flag.
+        // Desktop also routes Ctrl+wheel zoom here; that keeps the glide.
+        if (newScale != oldScale || newOffset != mediaOffset.value) {
+            snapZoom[0] = pressedMediaPointers[0] > 0
+            mediaOffset.value = newOffset
+            mediaScale.floatValue = newScale
+        }
     }
     LaunchedEffect(state.selectedMedia?.id) {
         // The menu's form depends on the media type, so a switch closes it.
         showMediaActions = false
         mediaScale.floatValue = 1f
         mediaOffset.value = Offset.Zero
+        displayedScale.snapTo(1f)
+        displayedOffset.snapTo(Offset.Zero)
     }
     LaunchedEffect(stateHolder) {
         stateHolder.start()
@@ -783,6 +813,14 @@ fun GalleryViewerScreen(
                                             )
                                         },
                                     )
+                                    .pointerInput(Unit) {
+                                        awaitPointerEventScope {
+                                            while (true) {
+                                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                                pressedMediaPointers[0] = event.changes.count { it.pressed }
+                                            }
+                                        }
+                                    }
                                     .transformable(state = transformState, enabled = !media.isVideo)
                                     .onSizeChanged { mediaViewportSize = it },
                                 contentAlignment = Alignment.Center,
@@ -790,10 +828,10 @@ fun GalleryViewerScreen(
                                 if (!viewerClosing) {
                                     Box(
                                         Modifier.fillMaxSize().graphicsLayer {
-                                            scaleX = mediaScale.floatValue
-                                            scaleY = mediaScale.floatValue
-                                            translationX = mediaOffset.value.x
-                                            translationY = mediaOffset.value.y
+                                            scaleX = displayedScale.value
+                                            scaleY = displayedScale.value
+                                            translationX = displayedOffset.value.x
+                                            translationY = displayedOffset.value.y
                                         },
                                         contentAlignment = Alignment.Center,
                                     ) {

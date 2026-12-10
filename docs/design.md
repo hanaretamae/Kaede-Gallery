@@ -544,7 +544,9 @@ Viewer tag chips use compact vertical spacing; date metadata uses the smaller
 body size, and clicking an image to hide details does not show a pointer
 highlight. Playback-speed choices smoothly compress the lower note-details panel instead
 of shrinking the media viewport. Images support touch pinch and
-cursor-anchored Ctrl+scroll zoom; horizontal trackpad scrolling uses desktop
+cursor-anchored Ctrl+scroll zoom. Wheel zoom steps and zoom resets glide with the
+motion scheme's fast spatial spring; pinch and drag zoom follow the pointers
+directly, and switching media resets zoom at once. Horizontal trackpad scrolling uses desktop
 wheel units and consumes one navigation per gesture, including momentum.
 The current media index/count is shown at the bottom right for multi-media notes.
 Viewer loading avoids serial waits: a media entry resolves its location in
