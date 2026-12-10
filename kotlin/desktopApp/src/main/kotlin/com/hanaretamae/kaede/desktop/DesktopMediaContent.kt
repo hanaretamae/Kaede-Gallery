@@ -3,6 +3,11 @@
 package com.hanaretamae.kaede.desktop
 
 import com.hanaretamae.kaede.ui.gallery.LocalGalleryPlatformStrings
+import com.hanaretamae.kaede.ui.gallery.GalleryPlatformStrings
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.runtime.rememberUpdatedState
+import io.github.kdroidfilter.composemediaplayer.linux.LinuxVideoPlayerSurface
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -104,103 +109,11 @@ internal fun DesktopMediaContent(
         return
     }
     val platformStrings = LocalGalleryPlatformStrings.current
-    val videoPanel = remember { AtomicReference<MpvVideoPanel?>() }
-    var activeVideoPanel by remember { mutableStateOf<MpvVideoPanel?>(null) }
-    DisposableEffect(videoPanel, mediaState.media.id) {
-        onDispose {
-            videoPanel.getAndSet(null)?.close()
-            activeVideoPanel = null
-        }
-    }
     if (mediaState.media.isVideo) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            SwingPanel(
-                factory = {
-                    MpvVideoPanel(platformStrings).also {
-                        videoPanel.set(it)
-                        activeVideoPanel = it
-                    }
-                },
-                update = { panel -> panel.play(mediaState.location) },
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-            )
-            val panel = activeVideoPanel
-            if (panel != null) {
-                DisposableEffect(panel, mediaState.fullscreen) {
-                    val dispatcher = java.awt.KeyEventDispatcher { event ->
-                        if (
-                            mediaState.fullscreen &&
-                            event.id == java.awt.event.KeyEvent.KEY_PRESSED &&
-                            event.keyCode == java.awt.event.KeyEvent.VK_ESCAPE &&
-                            javax.swing.SwingUtilities.getWindowAncestor(panel)?.isActive == true
-                        ) {
-                            mediaState.onToggleFullscreen?.invoke()
-                            true
-                        } else {
-                            false
-                        }
-                    }
-                    val keyboard = java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager()
-                    keyboard.addKeyEventDispatcher(dispatcher)
-                    onDispose { keyboard.removeKeyEventDispatcher(dispatcher) }
-                }
-                val playbackState by panel.playbackState.collectAsState()
-                if (MpvVideoCommand.supportsInAppControls()) {
-                    var controlsVisible by remember(mediaState.fullscreen) { mutableStateOf(true) }
-                    var controlsInteracting by remember { mutableStateOf(false) }
-                    LaunchedEffect(
-                        mediaState.fullscreen, playbackState.playing,
-                        controlsVisible, controlsInteracting,
-                    ) {
-                        if (
-                            mediaState.fullscreen && playbackState.playing &&
-                            controlsVisible && !controlsInteracting
-                        ) {
-                            delay(3_000)
-                            controlsVisible = false
-                        }
-                    }
-                    AnimatedVisibility(
-                        visible = controlsVisible || !mediaState.fullscreen,
-                        enter = slideInVertically { it } + fadeIn(),
-                        exit = slideOutVertically { it } + fadeOut(),
-                    ) {
-                        DesktopVideoControls(
-                            state = playbackState,
-                            playbackStrings = mediaState.playbackStrings,
-                            fullscreen = mediaState.fullscreen,
-                            onToggleFullscreen = mediaState.onToggleFullscreen,
-                            onPlayPause = panel::togglePlayback,
-                            onSeek = panel::seekTo,
-                            onSpeed = panel::setPlaybackSpeed,
-                            onLoop = panel::setLooping,
-                            onMute = panel::setMuted,
-                            onInteractionChanged = { controlsInteracting = it },
-                            onPlaybackOverlayVisibilityChanged =
-                                mediaState.onPlaybackOverlayVisibilityChanged,
-                        )
-                    }
-                    if (mediaState.fullscreen && !controlsVisible) {
-                        GalleryPlaybackHiddenActions(
-                            fullscreen = true,
-                            onShowControls = { controlsVisible = true },
-                            onToggleFullscreen = mediaState.onToggleFullscreen,
-                            strings = mediaState.playbackStrings,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                        )
-                    }
-                } else {
-                    mediaState.onToggleFullscreen?.let { toggle ->
-                        DesktopFullscreenButton(
-                            fullscreen = mediaState.fullscreen,
-                            onClick = toggle,
-                            modifier = Modifier.align(Alignment.End).padding(16.dp),
-                            fullScreenLabel = mediaState.playbackStrings.fullScreen,
-                            exitFullScreenLabel = mediaState.playbackStrings.exitFullScreen,
-                        )
-                    }
-                }
-            }
+        if (desktopVideoUsesGStreamer()) {
+            GStreamerVideoContent(mediaState, platformStrings.videoUnavailable)
+        } else {
+            MpvVideoContent(mediaState, platformStrings)
         }
         return
     }
@@ -351,6 +264,156 @@ internal fun DesktopMediaContent(
 }
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
+/** Linux plays video through GStreamer; other desktop platforms keep the bundled mpv. */
+internal fun desktopVideoUsesGStreamer(osName: String = System.getProperty("os.name")): Boolean =
+    osName.lowercase().contains("linux")
+
+@Composable
+private fun GStreamerVideoContent(
+    mediaState: GalleryViewerMediaState,
+    unavailableMessage: String,
+) {
+    val location = mediaState.location ?: return
+    val playback = remember(mediaState.media.id) { GStreamerVideoPlayback(unavailableMessage) }
+    DisposableEffect(playback) {
+        onDispose { playback.close() }
+    }
+    LaunchedEffect(playback, location) {
+        playback.open(location)
+        while (true) {
+            playback.refresh()
+            delay(GSTREAMER_STATE_REFRESH_MILLIS)
+        }
+    }
+    val windowFocused by rememberUpdatedState(LocalWindowInfo.current.isWindowFocused)
+    Column(modifier = Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            LinuxVideoPlayerSurface(playback.player, Modifier.fillMaxSize())
+            val errorMessage = playback.playbackState.collectAsState().value.errorMessage
+            if (errorMessage != null) Text(errorMessage, color = Color.White)
+        }
+        DesktopVideoChrome(mediaState, playback, inAppControls = true) { windowFocused }
+    }
+}
+
+@Composable
+private fun MpvVideoContent(
+    mediaState: GalleryViewerMediaState,
+    platformStrings: GalleryPlatformStrings,
+) {
+    val videoPanel = remember { AtomicReference<MpvVideoPanel?>() }
+    var activeVideoPanel by remember { mutableStateOf<MpvVideoPanel?>(null) }
+    DisposableEffect(videoPanel, mediaState.media.id) {
+        onDispose {
+            videoPanel.getAndSet(null)?.close()
+            activeVideoPanel = null
+        }
+    }
+    Column(modifier = Modifier.fillMaxSize()) {
+        SwingPanel(
+            factory = {
+                MpvVideoPanel(platformStrings).also {
+                    videoPanel.set(it)
+                    activeVideoPanel = it
+                }
+            },
+            update = { panel -> panel.play(mediaState.location) },
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+        )
+        val panel = activeVideoPanel
+        if (panel != null) {
+            DesktopVideoChrome(mediaState, panel, MpvVideoCommand.supportsInAppControls()) {
+                javax.swing.SwingUtilities.getWindowAncestor(panel)?.isActive == true
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.DesktopVideoChrome(
+    mediaState: GalleryViewerMediaState,
+    playback: DesktopVideoPlayback,
+    inAppControls: Boolean,
+    windowActive: () -> Boolean,
+) {
+    DisposableEffect(playback, mediaState.fullscreen) {
+        val dispatcher = java.awt.KeyEventDispatcher { event ->
+            if (
+                mediaState.fullscreen &&
+                event.id == java.awt.event.KeyEvent.KEY_PRESSED &&
+                event.keyCode == java.awt.event.KeyEvent.VK_ESCAPE &&
+                windowActive()
+            ) {
+                mediaState.onToggleFullscreen?.invoke()
+                true
+            } else {
+                false
+            }
+        }
+        val keyboard = java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager()
+        keyboard.addKeyEventDispatcher(dispatcher)
+        onDispose { keyboard.removeKeyEventDispatcher(dispatcher) }
+    }
+    val playbackState by playback.playbackState.collectAsState()
+    if (inAppControls) {
+        var controlsVisible by remember(mediaState.fullscreen) { mutableStateOf(true) }
+        var controlsInteracting by remember { mutableStateOf(false) }
+        LaunchedEffect(
+            mediaState.fullscreen, playbackState.playing,
+            controlsVisible, controlsInteracting,
+        ) {
+            if (
+                mediaState.fullscreen && playbackState.playing &&
+                controlsVisible && !controlsInteracting
+            ) {
+                delay(3_000)
+                controlsVisible = false
+            }
+        }
+        AnimatedVisibility(
+            visible = controlsVisible || !mediaState.fullscreen,
+            enter = slideInVertically { it } + fadeIn(),
+            exit = slideOutVertically { it } + fadeOut(),
+        ) {
+            DesktopVideoControls(
+                state = playbackState,
+                playbackStrings = mediaState.playbackStrings,
+                fullscreen = mediaState.fullscreen,
+                onToggleFullscreen = mediaState.onToggleFullscreen,
+                onPlayPause = playback::togglePlayback,
+                onSeek = playback::seekTo,
+                onSpeed = playback::setPlaybackSpeed,
+                onLoop = playback::setLooping,
+                onMute = playback::setMuted,
+                onInteractionChanged = { controlsInteracting = it },
+                onPlaybackOverlayVisibilityChanged =
+                    mediaState.onPlaybackOverlayVisibilityChanged,
+            )
+        }
+        if (mediaState.fullscreen && !controlsVisible) {
+            GalleryPlaybackHiddenActions(
+                fullscreen = true,
+                onShowControls = { controlsVisible = true },
+                onToggleFullscreen = mediaState.onToggleFullscreen,
+                strings = mediaState.playbackStrings,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            )
+        }
+    } else {
+        mediaState.onToggleFullscreen?.let { toggle ->
+            DesktopFullscreenButton(
+                fullscreen = mediaState.fullscreen,
+                onClick = toggle,
+                modifier = Modifier.align(Alignment.End).padding(16.dp),
+                fullScreenLabel = mediaState.playbackStrings.fullScreen,
+                exitFullScreenLabel = mediaState.playbackStrings.exitFullScreen,
+            )
+        }
+    }
+}
+
+private const val GSTREAMER_STATE_REFRESH_MILLIS = 250L
 @Composable
 internal fun DesktopVideoControls(
     state: DesktopVideoPlaybackState,

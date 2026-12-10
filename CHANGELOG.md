@@ -7,6 +7,7 @@ Release history before the English changelog began is in the Git history of `CHA
 
 ### Changed
 
+- Linux: play video with GStreamer drawn by the app instead of an embedded mpv window; Linux packages no longer include mpv. Windows keeps mpv.
 - Move Paging and list from the Appearance page to the General group on the settings home page.
 - Use Material 3 Expressive predictive back motion: the leaving screen also rounds its corners, the destination behind starts slightly offset under a scrim and settles into place when Back commits, a committed gesture finishes with emphasized easing, and a cancelled gesture springs back.
 

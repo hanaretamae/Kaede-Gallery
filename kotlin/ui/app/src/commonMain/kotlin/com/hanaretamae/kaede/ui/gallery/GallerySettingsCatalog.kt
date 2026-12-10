@@ -39,6 +39,10 @@ internal fun galleryLicenseDocuments(strings: GallerySettingsStrings): List<Gall
             assetPath = "licenses/MaterialKolor-MIT.txt",
         ),
         GalleryLicenseDocument(
+            title = strings.licenseComposeMediaPlayerEntry,
+            assetPath = "licenses/ComposeMediaPlayer-MIT.txt",
+        ),
+        GalleryLicenseDocument(
             title = strings.licenseGoogleSansFlexEntry,
             assetPath = "licenses/GoogleSansFlex-OFL.txt",
         ),

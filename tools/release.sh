@@ -1,3 +1,5 @@
+  grep -Eq -- '/nix/store/[a-z0-9]+-gst-plugins-good-[0-9][^/]*$' <<< "$linux_closure" ||
+    fail "the Linux $arch package closure does not include the GStreamer plugins"
 #!/usr/bin/env bash
 set -euo pipefail
 set +x
@@ -243,8 +245,11 @@ for arch in x86_64 aarch64; do
     fail "could not inspect the Linux $arch package closure"
   grep -Eq -- '/nix/store/[a-z0-9]+-ffmpeg-headless-[^/]+$' <<< "$linux_closure" ||
     fail "the Linux $arch package closure does not include ffmpeg-headless"
-  grep -Eq -- '/nix/store/[a-z0-9]+-mpv-[0-9][^/]*$' <<< "$linux_closure" ||
-    fail "the Linux $arch package closure does not include unwrapped mpv"
+  grep -Eq -- '/nix/store/[a-z0-9]+-gst-plugins-good-[0-9][^/]*$' <<< "$linux_closure" ||
+    fail "the Linux $arch package closure does not include the GStreamer plugins"
+  if grep -Eq -- '/nix/store/[a-z0-9]+-mpv-[0-9][^/]*$' <<< "$linux_closure"; then
+    fail "the Linux $arch package closure still includes mpv"
+  fi
   if grep -Eq -- '/nix/store/[a-z0-9]+-ffmpeg-[0-9][^/]*-bin$' <<< "$linux_closure"; then
     fail "the Linux $arch package closure still includes a standalone non-headless ffmpeg binary"
   fi

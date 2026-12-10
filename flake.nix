@@ -59,7 +59,20 @@
           packages.coreutils
           packages.ffmpeg-headless
           packages.glib
-          packages.mpv-unwrapped
+        ];
+      # Linux video plays through GStreamer; the player library links GStreamer itself, and
+      # playbin loads demuxers, decoders, and audio sinks from these plugin sets.
+      gstreamerLibraries = packages: [
+        packages.gst_all_1.gstreamer.out
+        packages.gst_all_1.gst-plugins-base
+      ];
+      gstreamerPluginPath =
+        packages:
+        packages.lib.makeSearchPathOutput "lib" "lib/gstreamer-1.0" [
+          packages.gst_all_1.gstreamer
+          packages.gst_all_1.gst-plugins-base
+          packages.gst_all_1.gst-plugins-good
+          packages.gst_all_1.gst-libav
         ];
     in
     {
@@ -178,9 +191,7 @@
               libxi
               libxrender
               libxtst
-              libass
               libjpeg
-              libplacebo
               libxkbcommon
               stdenv.cc.cc.lib
             ];
@@ -244,7 +255,7 @@
               app_dir="$(cd -- "$(dirname -- "$launcher_path")/../lib/app" && pwd -P)"
               # The jlink runtime's libraries are unpatched, so every library AWT loads,
               # including the ones Xlib opens at runtime, must be listed here.
-              export LD_LIBRARY_PATH="${pkgs.lib.makeLibraryPath [
+              export LD_LIBRARY_PATH="${pkgs.lib.makeLibraryPath ([
                     pkgs.fontconfig
                     pkgs.glib.out
                     # AWT's Desktop API (open media, links, Obsidian notes) needs GTK.
@@ -259,7 +270,8 @@
                     pkgs.libxtst
                     pkgs.libxkbcommon
                     pkgs.stdenv.cc.cc.lib
-                ]}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+                ] ++ gstreamerLibraries pkgs)}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+              export GST_PLUGIN_SYSTEM_PATH_1_0="${gstreamerPluginPath pkgs}"
               export GSETTINGS_SCHEMA_DIR="''${GSETTINGS_SCHEMA_DIR:-${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/gsettings-desktop-schemas-${pkgs.gsettings-desktop-schemas.version}/glib-2.0/schemas}"
               export GIO_EXTRA_MODULES="${pkgs.dconf}/lib/gio/modules''${GIO_EXTRA_MODULES:+:$GIO_EXTRA_MODULES}"
               exec ${linuxJlinkRuntime}/bin/java \
@@ -402,7 +414,7 @@
                     export PATH="${desktopRuntimeBinPath targetPkgs}''${PATH:+:$PATH}"
                     launcher_path="$(readlink -f -- "$0")"
                     app_dir="$(cd -- "$(dirname -- "$launcher_path")/../lib/app" && pwd -P)"
-                    export LD_LIBRARY_PATH="${targetPkgs.lib.makeLibraryPath [
+                    export LD_LIBRARY_PATH="${targetPkgs.lib.makeLibraryPath ([
                       targetPkgs.fontconfig
                       targetPkgs.glib.out
                       targetPkgs.gtk3
@@ -415,7 +427,8 @@
                       targetPkgs.libxtst
                       targetPkgs.libxkbcommon
                       targetPkgs.stdenv.cc.cc.lib
-                    ]}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+                    ] ++ gstreamerLibraries targetPkgs)}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+                    export GST_PLUGIN_SYSTEM_PATH_1_0="${gstreamerPluginPath targetPkgs}"
                     export GSETTINGS_SCHEMA_DIR="''${GSETTINGS_SCHEMA_DIR:-${targetPkgs.gsettings-desktop-schemas}/share/gsettings-schemas/gsettings-desktop-schemas-${targetPkgs.gsettings-desktop-schemas.version}/glib-2.0/schemas}"
                     export GIO_EXTRA_MODULES="${targetPkgs.dconf}/lib/gio/modules''${GIO_EXTRA_MODULES:+:$GIO_EXTRA_MODULES}"
                     exec ${aarch64JlinkRuntime}/bin/java \
@@ -549,9 +562,7 @@
                 xwd
 
                 ffmpeg
-                libass
-                libplacebo
-                mpv
+                gst_all_1.gstreamer
                 libjpeg
                 pkg-config
                 stdenv.cc
@@ -578,14 +589,17 @@
             GSETTINGS_SCHEMA_DIR = "${pkgs.gtk3}/share/gsettings-schemas/gtk+3-${pkgs.gtk3.version}/glib-2.0/schemas";
             shellHook = ''
               export LD_LIBRARY_PATH="${
-                pkgs.lib.makeLibraryPath [
+                pkgs.lib.makeLibraryPath (
+                [
                   pkgs.libGL
                   pkgs.glib.out
                   pkgs.libx11
                   pkgs.fontconfig
                   pkgs.stdenv.cc.cc.lib
                 ]
-              }''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+                ++ gstreamerLibraries pkgs
+              )}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+              export GST_PLUGIN_SYSTEM_PATH_1_0="${gstreamerPluginPath pkgs}"
             '';
           };
         in

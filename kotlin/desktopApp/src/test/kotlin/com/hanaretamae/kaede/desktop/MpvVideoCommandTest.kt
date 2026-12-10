@@ -9,14 +9,14 @@ import kotlin.test.assertTrue
 class MpvVideoCommandTest {
     @Test
     fun embeddedPlaybackIsLimitedToSupportedDesktopPlatforms() {
-        assertTrue(MpvVideoCommand.supportsEmbeddedPlayback("Linux"))
+        assertFalse(MpvVideoCommand.supportsEmbeddedPlayback("Linux"))
         assertTrue(MpvVideoCommand.supportsEmbeddedPlayback("Windows 11"))
         assertFalse(MpvVideoCommand.supportsEmbeddedPlayback("Mac OS X"))
     }
 
     @Test
     fun inAppPlaybackControlsAreEnabledOnSupportedDesktopPlatforms() {
-        assertTrue(MpvVideoCommand.supportsInAppControls("Linux"))
+        assertFalse(MpvVideoCommand.supportsInAppControls("Linux"))
         assertTrue(MpvVideoCommand.supportsInAppControls("Windows 11"))
         assertFalse(MpvVideoCommand.supportsInAppControls("Mac OS X"))
     }
@@ -40,12 +40,11 @@ class MpvVideoCommandTest {
                 "--loop-file=no",
                 "--keep-open=yes",
                 "--force-window=yes",
-                "--vo=x11",
                 "--wid=42",
                 "--",
                 mediaPath,
             ),
-            MpvVideoCommand.arguments(42, mediaPath, "Linux"),
+            MpvVideoCommand.arguments(42, mediaPath, "Windows 11"),
         )
     }
 
@@ -65,20 +64,6 @@ class MpvVideoCommandTest {
         assertTrue("--osc=no" in arguments)
         assertTrue("--osd-level=1" in arguments)
         assertTrue("--input-default-bindings=no" in arguments)
-    }
-
-    @Test
-    fun linuxUsesOnlyTheAppOwnedIpcControlsInsteadOfMpvOsc() {
-        val arguments = MpvVideoCommand.arguments(
-            windowId = 42,
-            mediaPath = "video.mp4",
-            osName = "Linux",
-            ipcSocketPath = "/tmp/kg-private/control.sock",
-        )
-
-        assertTrue("--osc=no" in arguments)
-        assertTrue("--input-default-bindings=no" in arguments)
-        assertTrue("--input-ipc-server=/tmp/kg-private/control.sock" in arguments)
     }
 
     @Test

@@ -18,8 +18,6 @@ import com.hanaretamae.kaede.core.settings.AppearanceSettings
 import com.hanaretamae.kaede.ui.gallery.GalleryViewerMediaState
 import com.hanaretamae.kaede.ui.gallery.KaedeGalleryTheme
 import com.hanaretamae.kaede.ui.gallery.EnglishGalleryPlaybackStrings
-import java.awt.Component
-import java.awt.Container
 import java.awt.Frame
 import java.awt.event.MouseEvent
 import javax.swing.SwingUtilities
@@ -31,9 +29,9 @@ import kotlin.test.assertEquals
 @OptIn(androidx.compose.runtime.tooling.ComposeToolingApi::class)
 class DesktopVideoWindowIntegrationTest {
     @Test(timeout = 30_000)
-    fun maximizedNativePlayerAcceptsSpeedSelectionAndFurtherInput() {
+    fun maximizedPlayerAcceptsSpeedSelectionAndFurtherInput() {
         val fixture = System.getenv("KAEDE_TEST_UI_VIDEO")
-        assumeTrue("Requires a fictional video and X11 display", fixture != null)
+        assumeTrue("Requires a fictional video and a display", fixture != null)
         val maximized = mutableStateOf(true)
         val repository = object : GalleryRepository {
             override suspend fun queryPage(query: GalleryQuery) =
@@ -50,7 +48,7 @@ class DesktopVideoWindowIntegrationTest {
         lateinit var window: ComposeWindow
         SwingUtilities.invokeAndWait {
             window = ComposeWindow().apply {
-                title = "Kaede fictional native speed regression"
+                title = "Kaede fictional speed regression"
                 setSize(800, 600)
                 setContent {
                     KaedeGalleryTheme(AppearanceSettings()) {
@@ -82,9 +80,6 @@ class DesktopVideoWindowIntegrationTest {
             while (!predicate() && System.nanoTime() < deadline) Thread.sleep(20)
             assertTrue(predicate(), message)
         }
-        fun findPlayer(component: Component): MpvVideoPanel? =
-            (component as? MpvVideoPanel) ?: (component as? Container)?.components
-                ?.firstNotNullOfOrNull(::findPlayer)
         fun click(x: Int, y: Int) {
             SwingUtilities.invokeAndWait {
                 val target = requireNotNull(SwingUtilities.getDeepestComponentAt(window.contentPane, x, y))
@@ -106,6 +101,11 @@ class DesktopVideoWindowIntegrationTest {
             }
             return window.semanticsOwners.firstNotNullOfOrNull { match(it.rootSemanticsNode) }
         }
+        fun labelShown(label: String): Boolean {
+            var shown = false
+            SwingUtilities.invokeAndWait { shown = findNode(label) != null }
+            return shown
+        }
         fun clickLabel(label: String) {
             var node: SemanticsNode? = null
             await("Control is present: $label") {
@@ -117,29 +117,23 @@ class DesktopVideoWindowIntegrationTest {
             click(center.x.toInt(), center.y.toInt())
         }
         try {
-            var player: MpvVideoPanel? = null
-            await("Native playback connects") {
-                SwingUtilities.invokeAndWait { player = findPlayer(window) }
-                player?.playbackState?.value?.connected == true
-            }
-            val active = requireNotNull(player)
             SwingUtilities.invokeAndWait {
                 assertEquals(androidx.compose.ui.window.WindowPlacement.Maximized, window.placement)
             }
-            await("Native video is playing") { active.playbackState.value.playing }
+            await("Video is playing") { labelShown("Pause video") }
             clickLabel("1.0x")
             Thread.sleep(3_500)
             clickLabel("0.5x")
             await("Menu stays interactive past the controls auto-hide delay") {
-                active.playbackState.value.playbackSpeed == 0.5f && active.playbackState.value.playing
+                labelShown("0.5x") && labelShown("Pause video")
             }
             clickLabel("Pause video")
-            await("Playback pauses") { !active.playbackState.value.playing }
+            await("Playback pauses") { labelShown("Play video") }
             clickLabel("0.5x")
             clickLabel("2.0x")
-            await("Speed selection reaches native playback") { active.playbackState.value.playbackSpeed == 2f }
+            await("Speed selection reaches playback") { labelShown("2.0x") }
             clickLabel("Mute video")
-            await("Mute remains operable after speed selection") { active.playbackState.value.muted }
+            await("Mute remains operable after speed selection") { labelShown("Unmute video") }
             clickLabel(EnglishGalleryPlaybackStrings.exitFullScreen)
             await("Restore remains operable after speed selection") { !maximized.value }
             SwingUtilities.invokeAndWait {

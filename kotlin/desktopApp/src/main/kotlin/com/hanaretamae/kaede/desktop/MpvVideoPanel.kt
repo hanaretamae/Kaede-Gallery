@@ -30,16 +30,8 @@ import java.io.InputStreamReader
 import java.io.InputStream
 import java.io.OutputStream
 import java.io.OutputStreamWriter
-import java.net.UnixDomainSocketAddress
-import java.nio.channels.Channels
-import java.nio.channels.SocketChannel
-import java.nio.ByteBuffer
-import java.net.StandardProtocolFamily
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
-import java.nio.file.Path
-import java.nio.file.attribute.PosixFilePermission
-import java.nio.file.attribute.PosixFilePermissions
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.RejectedExecutionException
@@ -55,10 +47,9 @@ internal interface MpvIpcConnection : Closeable {
 }
 
 internal object MpvVideoCommand {
-    fun supportsEmbeddedPlayback(osName: String): Boolean {
-        val normalizedName = osName.lowercase()
-        return normalizedName.contains("linux") || normalizedName.contains("windows")
-    }
+    // Linux plays video through GStreamer; mpv embedding is used only on Windows.
+    fun supportsEmbeddedPlayback(osName: String): Boolean =
+        osName.lowercase().contains("windows")
 
     fun supportsInAppControls(osName: String = System.getProperty("os.name")): Boolean =
         supportsEmbeddedPlayback(osName)
@@ -82,7 +73,6 @@ internal object MpvVideoCommand {
         add("--loop-file=no")
         add("--keep-open=yes")
         add("--force-window=yes")
-        if (osName.lowercase().contains("linux")) add("--vo=x11")
         if (ipcSocketPath != null) {
             add("--input-ipc-server=$ipcSocketPath")
         }
@@ -110,16 +100,20 @@ internal fun encodeMpvCommand(values: Iterable<Any>): String =
         )
     }.toString()
 
-// Channels.newInputStream holds the channel's blocking lock while waiting for
-// data, which prevents the IPC writer from sending commands on the same socket.
-internal fun mpvSocketInputStream(channel: SocketChannel): InputStream = object : InputStream() {
-    override fun read(): Int {
-        val byte = ByteArray(1)
-        return if (read(byte, 0, 1) == -1) -1 else byte[0].toInt() and 0xff
-    }
 
-    override fun read(bytes: ByteArray, offset: Int, length: Int): Int =
-        if (length == 0) 0 else channel.read(ByteBuffer.wrap(bytes, offset, length))
+/** Playback controls shared by the desktop video backends. */
+internal interface DesktopVideoPlayback {
+    val playbackState: StateFlow<DesktopVideoPlaybackState>
+
+    fun togglePlayback()
+
+    fun setLooping(enabled: Boolean)
+
+    fun setMuted(enabled: Boolean)
+
+    fun seekTo(seconds: Float)
+
+    fun setPlaybackSpeed(speed: Float)
 }
 
 internal data class DesktopVideoPlaybackState(
@@ -151,17 +145,16 @@ internal fun formatDesktopVideoDuration(seconds: Float): String {
 
 internal class MpvVideoPanel(
     private val strings: GalleryPlatformStrings = EnglishGalleryPlatformStrings,
-) : JPanel(BorderLayout()) {
+) : JPanel(BorderLayout()), DesktopVideoPlayback {
     private val videoCanvas = VideoCanvas()
     private val status = JLabel("", SwingConstants.CENTER)
     private val state = MutableStateFlow(DesktopVideoPlaybackState())
-    val playbackState: StateFlow<DesktopVideoPlaybackState> = state.asStateFlow()
+    override val playbackState: StateFlow<DesktopVideoPlaybackState> = state.asStateFlow()
     @Volatile
     private var player: Process? = null
     private var activePath: String? = null
     private var ipcWriter: BufferedWriter? = null
     private var ipcConnection: MpvIpcConnection? = null
-    private var ipcSocketDirectory: Path? = null
     private var lastUnmutedVolume = 100f
     private val ipcLock = Any()
     private val commandExecutor = ThreadPoolExecutor(
@@ -226,21 +219,7 @@ internal class MpvVideoPanel(
             setPlaybackError(strings.embeddedVideoUnsupportedWindowSystem)
             return
         }
-        val isLinux = System.getProperty("os.name").lowercase().contains("linux")
-        val ipcEndpoint = if (isLinux) {
-            try {
-                createPrivateIpcSocketPath().also { ipcSocketDirectory = it.parent }.toString()
-            } catch (_: IOException) {
-                setPlaybackError(strings.videoControlsNotInitialized)
-                return
-            } catch (_: UnsupportedOperationException) {
-                setPlaybackError(strings.videoControlsUnsupportedFilesystem)
-                return
-            } catch (_: SecurityException) {
-                setPlaybackError(strings.videoControlsNotInitialized)
-                return
-            }
-        } else windowsMpvPipePath()
+        val ipcEndpoint = windowsMpvPipePath()
         var process: Process? = null
         try {
             val startedProcess = ProcessBuilder(
@@ -255,7 +234,7 @@ internal class MpvVideoPanel(
             player = startedProcess
             status.text = ""
             state.value = DesktopVideoPlaybackState()
-            startIpcReader(startedProcess, ipcEndpoint, !isLinux)
+            startIpcReader(startedProcess, ipcEndpoint)
             Thread({
                 val exitCode = startedProcess.waitFor()
                 SwingUtilities.invokeLater {
@@ -291,7 +270,7 @@ internal class MpvVideoPanel(
         }
     }
 
-    fun togglePlayback() {
+    override fun togglePlayback() {
         if (state.value.ended) {
             state.value = state.value.copy(playing = true, ended = false, positionSeconds = 0f)
             sendCommand("seek", 0f, "absolute+exact")
@@ -301,12 +280,12 @@ internal class MpvVideoPanel(
         }
     }
 
-    fun setLooping(enabled: Boolean) {
+    override fun setLooping(enabled: Boolean) {
         state.value = state.value.copy(looping = enabled)
         sendCommand("set_property", "loop-file", if (enabled) "inf" else "no")
     }
 
-    fun setMuted(enabled: Boolean) {
+    override fun setMuted(enabled: Boolean) {
         if (enabled) {
             if (!state.value.muted) lastUnmutedVolume = state.value.volume
             sendCommand("set_property", "volume", 0)
@@ -315,14 +294,14 @@ internal class MpvVideoPanel(
         }
     }
 
-    fun seekTo(seconds: Float) {
+    override fun seekTo(seconds: Float) {
         val target = seconds.takeIf(Float::isFinite)?.coerceIn(0f, state.value.durationSeconds)
             ?: return
         state.value = state.value.copy(positionSeconds = target, ended = false)
         sendCommand("seek", target, "absolute+exact")
     }
 
-    fun setPlaybackSpeed(speed: Float) {
+    override fun setPlaybackSpeed(speed: Float) {
         if (speed !in SUPPORTED_PLAYBACK_SPEEDS) return
         sendCommand("set_property", "speed", speed)
     }
@@ -348,22 +327,10 @@ internal class MpvVideoPanel(
         player = null
     }
 
-    private fun createPrivateIpcSocketPath(): Path {
-        val permissions = setOf(
-            PosixFilePermission.OWNER_READ,
-            PosixFilePermission.OWNER_WRITE,
-            PosixFilePermission.OWNER_EXECUTE,
-        )
-        return Files.createTempDirectory(
-            "kg-mpv-",
-            PosixFilePermissions.asFileAttribute(permissions),
-        ).resolve("control.sock")
-    }
-
-    private fun startIpcReader(process: Process, endpoint: String, windows: Boolean) {
+    private fun startIpcReader(process: Process, endpoint: String) {
         Thread({
             val connection = try {
-                connectToIpc(process, endpoint, windows)
+                connectToIpc(process, endpoint)
             } catch (_: LinkageError) {
                 null
             }
@@ -440,24 +407,11 @@ internal class MpvVideoPanel(
         }
     }
 
-    private fun connectToIpc(process: Process, endpoint: String, windows: Boolean): MpvIpcConnection? {
+    private fun connectToIpc(process: Process, endpoint: String): MpvIpcConnection? {
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
         while (process.isAlive && System.nanoTime() < deadline) {
             val connection = try {
-                if (windows) WindowsMpvPipe.open(endpoint) else {
-                    val channel = SocketChannel.open(StandardProtocolFamily.UNIX)
-                    try {
-                        channel.connect(UnixDomainSocketAddress.of(Path.of(endpoint)))
-                    } catch (failure: IOException) {
-                        channel.close()
-                        throw failure
-                    }
-                    object : MpvIpcConnection {
-                        override val input = mpvSocketInputStream(channel)
-                        override val output = Channels.newOutputStream(channel)
-                        override fun close() = channel.close()
-                    }
-                }
+                WindowsMpvPipe.open(endpoint)
             } catch (_: IOException) {
                 null
             }
@@ -559,17 +513,6 @@ internal class MpvVideoPanel(
         } catch (_: IOException) {
             Unit
         }
-        ipcSocketDirectory?.let { directory ->
-            try {
-                Files.deleteIfExists(directory.resolve("control.sock"))
-                Files.deleteIfExists(directory)
-            } catch (_: IOException) {
-                Unit
-            } catch (_: SecurityException) {
-                Unit
-            }
-        }
-        ipcSocketDirectory = null
     }
 
     private fun setPlaybackError(message: String) {

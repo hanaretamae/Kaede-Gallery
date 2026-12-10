@@ -137,18 +137,22 @@ method style for inline IME composition.
 
 Desktop video tiles use one bounded PNG frame extracted with FFmpeg, limited to
 local file input, one frame, 512-pixel bounds, a 4 MiB output cap, a 10-second
-timeout, and two concurrent extraction processes. Video playback is rendered in
-an embedded native child window from a separate `mpv` process. Launch disables
+timeout, and two concurrent extraction processes. On Linux, video playback uses
+GStreamer through ComposeMediaPlayer, and Compose draws the decoded frames.
+Player errors are shown with a generic message, and GLib's error output is
+discarded because GStreamer messages can contain media paths. On Windows, video
+playback is rendered in an embedded native child window from a separate `mpv`
+process, because Media Foundation cannot play WebM or Matroska. Launch disables
 mpv user configuration, scripts, subtitle/audio auto-loading, the OSC,
-non-subtitle OSD, default input bindings, and automatic sidecar loading. Linux
-playback forces mpv's X11 video output so `--wid` targets the Swing canvas under
-XWayland. Playback controls are rendered by Compose; a private Unix-domain
-socket on Linux or a randomized local named pipe on Windows controls
-play/pause, seeking, speed, looping, and mute. When video details are expanded,
+non-subtitle OSD, default input bindings, and automatic sidecar loading. A
+randomized local named pipe controls mpv. On both platforms, Compose renders the
+same controls for play/pause, seeking, speed, looping, and mute. When video details are expanded,
 the viewer preserves at least 240dp for the video surface and controls.
 
 Linux release bundles are self-contained: the Nix runtime includes pinned
-`mpv-unwrapped` and `ffmpeg-headless`, which the launcher prepends to `PATH`,
+`ffmpeg-headless`, which the launcher prepends to `PATH`, GStreamer with the
+base, good, and libav plugin sets, whose plugin directories the launcher sets
+as the GStreamer system plugin path,
 and a `jlink` image containing the desktop modules, charset and crypto
 providers, zip filesystem support, and English/Japanese locale data. The Java
 launcher uses the target Nix runtime loader and libc path, so the bundle does not
@@ -156,7 +160,7 @@ depend on a host ELF interpreter; the build JDK is not in the runtime closure.
 The distribution retains only Material Icons Extended classes referenced by its
 sources. Linux release archives and AppImages are `nix bundle` executables whose
 closure includes the pinned tools and their libraries; the release script checks
-both tools are present and includes the third-party notices and license texts.
+that FFmpeg and the GStreamer plugins are present and mpv is absent and includes the third-party notices and license texts.
 AppImages use the host Fontconfig configuration (defaulting to
 `/etc/fonts/fonts.conf`) and preserve explicit `FONTCONFIG_FILE` or
 `FONTCONFIG_PATH`, so CJK glyph availability depends on host fonts. The
@@ -164,7 +168,8 @@ launchers include the GTK GSettings schema and dconf GIO module required for the
 accent fallback. Because the `jlink` image's native libraries are unpatched, the
 launchers also put GTK 3 (required by AWT's Desktop API for opening media,
 links, and Obsidian notes) and libXcursor (loaded by Xlib for the desktop cursor
-theme) on the library path. Windows release ZIPs include pinned GPL `mpv.exe` and
+theme) on the library path, together with the GStreamer libraries that the
+player's native library links. Windows release ZIPs include pinned GPL `mpv.exe` and
 `ffmpeg.exe` in `tools/` beside `Kaede-Gallery.exe`; these take precedence over
 `PATH`.
 
@@ -841,7 +846,8 @@ them when note details are shown. Android video playback loops the current
 media by default (toggleable) and overlays the independent controls described
 above on the video, with no shared control-panel background; tapping the video
 toggles them and playback hides them after inactivity.
-Video playback uses Media3 on Android and embedded mpv on Linux and Windows;
+Video playback uses Media3 on Android, GStreamer on Linux, and embedded mpv on
+Windows;
 keep the platform-specific playback implementations separate.
 
 The tag-filter panel has separate tag-option and note-name/path search fields.

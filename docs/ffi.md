@@ -55,14 +55,17 @@ cinterop target. The Windows CI workflow builds and tests the KMP host ABI and
 distributable. This verifies build and packaging, not execution on physical
 Windows hardware.
 
-Linux and Windows Compose Desktop render local video in an AWT canvas hosted
-by the application window, with mpv's native video child window embedded into
-that canvas. The launcher passes the validated local media path as a separate
+Linux Compose Desktop plays local video with GStreamer through
+ComposeMediaPlayer and draws the frames in Compose. Windows Compose Desktop
+renders local video in an AWT canvas hosted by the application window, with
+mpv's native video child window embedded into that canvas. The launcher passes the validated local media path as a separate
 process argument and disables mpv configuration, scripts, network helpers,
-and automatic sidecar loading. Development launches require an `mpv`
-executable with native window embedding support on `PATH`. Linux release
-bundles include pinned `mpv` and `ffmpeg` with their runtime closure;
-the Windows release package includes these tools beside the launcher. Windows
+and automatic sidecar loading. Linux development launches from the Nix shell get
+GStreamer and its plugins from the shell environment; Windows development
+launches require an `mpv` executable with native window embedding support on
+`PATH`. Linux release bundles include pinned GStreamer plugins and `ffmpeg`
+with their runtime closure; the Windows release package includes `mpv` and
+`ffmpeg` beside the launcher. Windows
 build/package integration is covered by CI, but physical Windows runtime
 behavior has not been verified. Linux and Windows gallery video tiles use
 `ffmpeg` to extract a single local frame. The extractor validates the indexed
