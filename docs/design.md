@@ -447,7 +447,9 @@ screen does not provide direct access to Settings. Settings become available
 after a Vault is selected. On launch, restore the saved Vault and open
 its session before showing the Vault picker, avoiding a picker flash for an
 already selected Vault. Restoration shows a gallery-shaped loading screen with
-saved appearance rather than loading inside the Vault picker.
+saved appearance rather than loading inside the Vault picker. Desktop reads the
+saved appearance and the host theme before opening its window and uses them for
+the window background and first frame, so a dark theme does not start light.
 Desktop defers an initial scan until the gallery is composed, then scans before
 the first query, once per gallery state holder. Android also holds the first frame (up to
 2.5 seconds) until saved settings and the Vault session resolve so an

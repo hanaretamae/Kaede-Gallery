@@ -88,12 +88,17 @@ internal val DESKTOP_MINIMUM_WINDOW_SIZE = DpSize(400.dp, 500.dp)
 internal val DESKTOP_DEFAULT_WINDOW_SIZE = DpSize(1_000.dp, 700.dp)
 private const val DESKTOP_LAYOUT_DEBUG_PROPERTY = "kaede.debugLayout"
 private const val PORTAL_REFRESH_INTERVAL_MILLIS = 15_000L
+private const val DESKTOP_SETTINGS_FILE_NAME = "settings.properties"
 
 fun main() {
     System.setProperty("awtAppClassName", "com.hanaretamae.kaede")
     if (System.getProperty("os.name").startsWith("Linux", ignoreCase = true)) {
         System.setProperty("java.awt.im.style", "on-the-spot")
     }
+    val startupState = readDesktopStartupState(
+        DesktopSettingsRepository(privateDataDirectory().resolve(DESKTOP_SETTINGS_FILE_NAME)),
+    )
+    val startupBackground = desktopStartupBackground(startupState)
     application {
         val windowState = rememberWindowState(
             width = DESKTOP_DEFAULT_WINDOW_SIZE.width,
@@ -107,6 +112,10 @@ fun main() {
             state = windowState,
             resizable = true,
         ) {
+            remember(window) {
+                window.background = startupBackground
+                window.contentPane.background = startupBackground
+            }
             var wasFullscreen by remember { mutableStateOf(false) }
             LaunchedEffect(windowState.placement) {
                 val fullscreen = windowState.placement == WindowPlacement.Fullscreen
@@ -139,7 +148,7 @@ fun main() {
                     if (composeRootSize != size) composeRootSize = size
                 },
             ) {
-                DesktopApplication(windowState)
+                DesktopApplication(windowState, startupState)
             }
         }
     }
@@ -149,8 +158,9 @@ fun main() {
 @Composable
 private fun DesktopApplication(
     windowState: WindowState,
+    startupState: DesktopStartupState,
 ) {
-    val portalAppearance by produceState(DesktopSystemAppearance()) {
+    val portalAppearance by produceState(startupState.systemAppearance) {
         value = withContext(Dispatchers.IO) { readDesktopSystemAppearance() }
         if (isLinuxDesktop()) {
             val settingChanges = Channel<Unit>(Channel.CONFLATED)
@@ -292,7 +302,7 @@ private fun DesktopApplication(
     val vaultRepository = remember { RustVaultSelectionRepository() }
     val privateData = remember { privateDataDirectory().toString() }
     val settingsRepository: SettingsRepository = remember(privateData) {
-        DesktopSettingsRepository(Path.of(privateData, "settings.properties"))
+        DesktopSettingsRepository(Path.of(privateData, DESKTOP_SETTINGS_FILE_NAME))
     }
     val rootSettingsStateHolder = remember(settingsRepository, scope) {
         SettingsStateHolder(settingsRepository, scope)
@@ -309,7 +319,7 @@ private fun DesktopApplication(
     var vaultSelectionResolved by remember { mutableStateOf(false) }
     var initialScanRequired by remember { mutableStateOf(false) }
     var openingVaultName by remember { mutableStateOf<String?>(null) }
-    var startupAppearance by remember { mutableStateOf(AppearanceSettings()) }
+    var startupAppearance by remember { mutableStateOf(startupState.appearance) }
     val platformStrings = galleryPlatformStrings(
         (rootSettingsState.settings?.appearance ?: startupAppearance).language,
     )
