@@ -242,11 +242,15 @@
               export PATH="${desktopRuntimeBinPath pkgs}''${PATH:+:$PATH}"
               launcher_path="$(readlink -f -- "$0")"
               app_dir="$(cd -- "$(dirname -- "$launcher_path")/../lib/app" && pwd -P)"
+              # The jlink runtime's libraries are unpatched, so every library AWT loads,
+              # including the ones Xlib opens at runtime, must be listed here.
               export LD_LIBRARY_PATH="${pkgs.lib.makeLibraryPath [
                     pkgs.fontconfig
                     pkgs.glib.out
                     pkgs.libGL
                     pkgs.libx11
+                    # Xlib loads libXcursor at runtime to use the desktop cursor theme.
+                    pkgs.libxcursor
                     pkgs.libxext
                     pkgs.libxi
                     pkgs.libxrender
@@ -401,6 +405,7 @@
                       targetPkgs.glib.out
                       targetPkgs.libGL
                       targetPkgs.libx11
+                      targetPkgs.libxcursor
                       targetPkgs.libxext
                       targetPkgs.libxi
                       targetPkgs.libxrender
