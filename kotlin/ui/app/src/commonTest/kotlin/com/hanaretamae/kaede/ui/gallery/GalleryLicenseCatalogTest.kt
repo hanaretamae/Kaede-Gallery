@@ -9,7 +9,7 @@ class GalleryLicenseCatalogTest {
     fun licenseCatalogUsesUniqueTitlesAndBundledAssets() {
         val documents = galleryLicenseDocuments(EnglishGallerySettingsStrings)
 
-        assertEquals(9, documents.size)
+        assertEquals(11, documents.size)
         assertEquals(documents.size, documents.map { it.title }.toSet().size)
         assertEquals(
             setOf(
@@ -19,6 +19,8 @@ class GalleryLicenseCatalogTest {
                 "licenses/Apache-2.0.txt",
                 "licenses/MaterialKolor-MIT.txt",
                 "licenses/ComposeMediaPlayer-MIT.txt",
+                "licenses/FileKit-MIT.txt",
+                "licenses/MPL-2.0.txt",
                 "licenses/GoogleSansFlex-OFL.txt",
                 "licenses/LGPL-2.1.txt",
                 "licenses/RUST-DEPENDENCY-LICENSES.txt",
@@ -33,7 +35,7 @@ class GalleryLicenseCatalogTest {
     fun licenseCatalogLabelsAreLocalized() {
         val japanese = galleryLicenseDocuments(JapaneseGallerySettingsStrings)
 
-        assertEquals(9, japanese.size)
+        assertEquals(11, japanese.size)
         assertTrue(japanese.all { it.title.isNotBlank() })
         assertTrue(japanese.any { it.title.contains("UniFFI") })
         assertTrue(japanese.any { it.title.contains("Google Sans Flex") })
