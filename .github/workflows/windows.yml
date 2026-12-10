@@ -7,6 +7,15 @@ on:
         description: "Release tag to build and attach to (for example 2.0.0b1 or 2.0.0rc1; no v prefix). Empty builds the selected ref only."
         required: false
         type: string
+      arch:
+        description: "Architectures to build. Choose arm64 when the x64 ZIP is built and attached separately."
+        required: false
+        type: choice
+        default: both
+        options:
+          - both
+          - x64
+          - arm64
 
 permissions:
   contents: read
@@ -14,17 +23,12 @@ permissions:
 jobs:
   build:
     name: windows-${{ matrix.arch }}
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ matrix.arch == 'arm64' && 'windows-11-arm' || 'windows-latest' }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - arch: x64
-            java_distribution: temurin
-            runner: windows-latest
-          - arch: arm64
-            java_distribution: microsoft
-            runner: windows-11-arm
+        # Only the selected architectures start a runner, so an unneeded one is not billed.
+        arch: ${{ fromJSON((inputs.arch || 'both') == 'both' && '["x64", "arm64"]' || format('["{0}"]', inputs.arch)) }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -34,7 +38,7 @@ jobs:
 
       - uses: actions/setup-java@v6
         with:
-          distribution: ${{ matrix.java_distribution }}
+          distribution: ${{ matrix.arch == 'arm64' && 'microsoft' || 'temurin' }}
           java-version: "25"
           cache: gradle
 
@@ -130,7 +134,11 @@ jobs:
           cd dist
           ls -1 -- *.zip
           gh release download "$TAG" --repo "$REPO" --pattern SHA256SUMS --clobber || : > SHA256SUMS
-          grep -v -E -- '-windows-(x64|arm64)\.zip$' SHA256SUMS > SHA256SUMS.new || :
+          # Replace only the entries for the ZIPs uploaded now, so a ZIP attached
+          # separately (such as a locally built x64 ZIP) keeps its checksum.
+          ls -1 -- *.zip > uploaded.txt
+          awk 'NR == FNR { uploaded[$0] = 1; next } !(($2 in uploaded) || (substr($2, 2) in uploaded))' \
+            uploaded.txt SHA256SUMS > SHA256SUMS.new
           sha256sum -- *.zip >> SHA256SUMS.new
           mv SHA256SUMS.new SHA256SUMS
           gh release upload "$TAG" --repo "$REPO" --clobber -- *.zip SHA256SUMS

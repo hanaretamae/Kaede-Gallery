@@ -1,9 +1,8 @@
 name: Kotlin Windows desktop
 
+# Manual only: Windows runners are billed for this private repository, and
+# running on every push and pull request exhausted the Actions budget.
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 
 permissions:
