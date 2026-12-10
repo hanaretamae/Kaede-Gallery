@@ -87,3 +87,21 @@ class GStreamerVideoPlaybackTest {
         assertEquals("Video unavailable", state.errorMessage)
     }
 }
+
+class GStreamerLocalVideoPathTest {
+    @Test
+    fun acceptsOnlyExistingReadableAbsoluteFiles() {
+        val directory = java.nio.file.Files.createTempDirectory("kaede-gst-path-")
+        try {
+            val video = java.nio.file.Files.createFile(directory.resolve("fictional clip.webm"))
+            assertEquals(video.toString(), gstreamerLocalVideoPath(video.toString()))
+            assertNull(gstreamerLocalVideoPath(directory.toString()))
+            assertNull(gstreamerLocalVideoPath(directory.resolve("missing.webm").toString()))
+            assertNull(gstreamerLocalVideoPath("fictional clip.webm"))
+            assertNull(gstreamerLocalVideoPath("https://example.invalid/fictional.webm"))
+            assertNull(gstreamerLocalVideoPath("file:///fictional.webm"))
+        } finally {
+            directory.toFile().deleteRecursively()
+        }
+    }
+}

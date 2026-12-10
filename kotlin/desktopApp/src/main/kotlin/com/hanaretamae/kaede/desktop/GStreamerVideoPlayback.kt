@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
+import java.nio.file.Files
 
 /**
  * Linux video playback through GStreamer, rendered by Compose instead of a native child window.
@@ -29,6 +30,7 @@ internal class GStreamerVideoPlayback(
     private val state = MutableStateFlow(DesktopVideoPlaybackState())
     override val playbackState: StateFlow<DesktopVideoPlaybackState> = state.asStateFlow()
     private var activePath: String? = null
+    private var rejected = false
     private var lastUnmutedVolume = 1f
 
     init {
@@ -37,18 +39,29 @@ internal class GStreamerVideoPlayback(
         }
     }
 
-    fun open(mediaPath: String) {
+    /**
+     * Opens only an existing, readable local file given by an absolute path, so GStreamer never
+     * receives a URI it could resolve over the network.
+     */
+    suspend fun open(mediaPath: String) {
         if (mediaPath == activePath) return
         activePath = mediaPath
+        rejected = false
         state.value = DesktopVideoPlaybackState()
-        player.openUri(mediaPath, InitialPlayerState.PLAY)
+        val localPath = withContext(Dispatchers.IO) { gstreamerLocalVideoPath(mediaPath) }
+        if (localPath == null) {
+            rejected = true
+            state.value = DesktopVideoPlaybackState(errorMessage = unavailableMessage)
+            return
+        }
+        player.openUri(localPath, InitialPlayerState.PLAY)
     }
 
     /** Copies the player's state; reads position and duration off the UI thread. */
     suspend fun refresh() {
-        val error = player.error
+        val failed = rejected || player.error != null
         val hasMedia = player.hasMedia
-        val (position, duration) = if (hasMedia && error == null) {
+        val (position, duration) = if (hasMedia && !failed) {
             withContext(Dispatchers.IO) {
                 player.currentTime.toFloat() to player.duration.toFloat()
             }
@@ -65,7 +78,7 @@ internal class GStreamerVideoPlayback(
                 speed = player.playbackSpeed,
                 positionSeconds = position,
                 durationSeconds = duration,
-                failed = error != null,
+                failed = failed,
                 unavailableMessage = unavailableMessage,
             )
         }
@@ -119,6 +132,14 @@ internal class GStreamerVideoPlayback(
         // LinuxVideoPlayerState positions range from 0 to 1000.
         const val SLIDER_RANGE = 1000f
     }
+}
+
+internal fun gstreamerLocalVideoPath(location: String): String? = try {
+    val path = desktopPathOf(location)
+    if (path.isAbsolute && Files.isRegularFile(path) && Files.isReadable(path)) path.toString() else null
+} catch (_: RuntimeException) {
+    // InvalidPathException or SecurityException.
+    null
 }
 
 internal fun desktopVideoPlaybackState(
