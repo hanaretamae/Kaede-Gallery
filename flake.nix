@@ -117,7 +117,7 @@
           cargoVendor = pkgs.rustPlatform.fetchCargoVendor {
             src = self;
             cargoLock.lockFile = ./Cargo.lock;
-            hash = "sha256-By3FQ18WhncNaXhPwZp8wU1pnANOeT8tJOJKo96+ULM=";
+            hash = "sha256-AHUxzPETTYeV4uIA+WHurItg4bP0FhBX5n04Y/z3Ogo=";
           };
           bindgenSource = pkgs.fetchFromGitHub {
             owner = "UbiqueInnovation";
