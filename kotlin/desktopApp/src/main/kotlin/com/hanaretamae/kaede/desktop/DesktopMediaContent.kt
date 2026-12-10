@@ -48,6 +48,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.produceState
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
@@ -290,25 +296,38 @@ private fun GStreamerVideoContent(
             delay(GSTREAMER_STATE_REFRESH_MILLIS)
         }
     }
+    val geometry by produceState<DesktopVideoGeometry?>(null, location) {
+        value = withContext(Dispatchers.IO) {
+            gstreamerLocalVideoPath(location)?.let(DesktopVideoGeometryProbe::probe)
+        }
+    }
     val windowFocused by rememberUpdatedState(LocalWindowInfo.current.isWindowFocused)
-    // Compose draws the GStreamer surface, so one click on the video reveals hidden controls
-    // and no reveal buttons stay over the picture.
+    // Compose draws the GStreamer surface, so clicks on the video reach the app: the first
+    // reveals hidden controls, and one while they show switches between the note details and
+    // media-only view. No reveal buttons stay over the picture.
     val controlsVisible = remember(mediaState.fullscreen) { mutableStateOf(true) }
     val controlsHidden = mediaState.fullscreen && !controlsVisible.value
+    val currentMediaState by rememberUpdatedState(mediaState)
     Column(modifier = Modifier.fillMaxSize()) {
-        Box(
-            Modifier.weight(1f).fillMaxWidth().then(
-                if (controlsHidden) {
-                    Modifier.testTag(VIDEO_REVEAL_CONTROLS_TAG).pointerInput(Unit) {
-                        detectTapGestures { controlsVisible.value = true }
+        BoxWithConstraints(
+            Modifier.weight(1f).fillMaxWidth()
+                .testTag(if (controlsHidden) VIDEO_REVEAL_CONTROLS_TAG else VIDEO_SURFACE_TAG)
+                .pointerInput(Unit) {
+                    detectTapGestures {
+                        if (currentMediaState.fullscreen && !controlsVisible.value) {
+                            controlsVisible.value = true
+                        } else {
+                            currentMediaState.onToggleFullscreen?.invoke()
+                        }
                     }
-                } else {
-                    Modifier
                 },
-            ),
             contentAlignment = Alignment.Center,
         ) {
-            LinuxVideoPlayerSurface(playback.player, Modifier.fillMaxSize())
+            // The player sizes its output from the first surface size it sees, and before the
+            // video is open it assumes 16:9, which then sticks. Wait until it knows the video.
+            if (playback.player.hasMedia) {
+                GStreamerVideoSurface(playback, geometry, maxWidth, maxHeight)
+            }
             val errorMessage = playback.playbackState.collectAsState().value.errorMessage
             if (errorMessage != null) Text(errorMessage, color = Color.White)
         }
@@ -320,6 +339,45 @@ private fun GStreamerVideoContent(
         ) { windowFocused }
     }
 }
+
+/**
+ * Draws the GStreamer frames at the video's display ratio, turned by its rotation. Without a
+ * probed [geometry], the player's own ratio from the decoded frames is used.
+ */
+@Composable
+private fun GStreamerVideoSurface(
+    playback: GStreamerVideoPlayback,
+    geometry: DesktopVideoGeometry?,
+    maxWidth: Dp,
+    maxHeight: Dp,
+) {
+    if (geometry == null) {
+        LinuxVideoPlayerSurface(playback.player, Modifier.fillMaxSize())
+        return
+    }
+    val (width, height) = desktopFitSize(geometry.displayRatio, maxWidth, maxHeight)
+    Box(Modifier.size(width, height), contentAlignment = Alignment.Center) {
+        // A quarter turn lays the stored picture out with swapped sides before rotating it.
+        val surfaceModifier = if (geometry.quarterTurn) {
+            Modifier.requiredSize(height, width)
+        } else {
+            Modifier.fillMaxSize()
+        }
+        LinuxVideoPlayerSurface(
+            playback.player,
+            surfaceModifier.graphicsLayer { rotationZ = geometry.clockwiseRotation.toFloat() },
+            contentScale = ContentScale.FillBounds,
+        )
+    }
+}
+
+/** The largest size with [ratio] (width over height) that fits within the given bounds. */
+internal fun desktopFitSize(ratio: Float, maxWidth: Dp, maxHeight: Dp): Pair<Dp, Dp> =
+    if (maxWidth / maxHeight > ratio) {
+        maxHeight * ratio to maxHeight
+    } else {
+        maxWidth to maxWidth / ratio
+    }
 
 @Composable
 private fun MpvVideoContent(
@@ -450,6 +508,7 @@ private fun ColumnScope.DesktopVideoChrome(
 
 private const val GSTREAMER_STATE_REFRESH_MILLIS = 250L
 internal const val VIDEO_REVEAL_CONTROLS_TAG = "video-reveal-controls"
+internal const val VIDEO_SURFACE_TAG = "video-surface"
 @Composable
 internal fun DesktopVideoControls(
     state: DesktopVideoPlaybackState,

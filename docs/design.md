@@ -139,6 +139,10 @@ Desktop video tiles use one bounded PNG frame extracted with FFmpeg, limited to
 local file input, one frame, 512-pixel bounds, a 4 MiB output cap, a 10-second
 timeout, and two concurrent extraction processes. On Linux, video playback uses
 GStreamer through ComposeMediaPlayer, and Compose draws the decoded frames.
+The player ignores pixel aspect ratios and rotation metadata and fixes its frame
+ratio from the first surface size, so the app composes the surface only after
+the video is open and draws frames at the display ratio and rotation read with
+`ffprobe` (local file input only, a 5-second timeout, and a 4 KiB output cap).
 Player errors are shown with a generic message, and GLib's error output is
 discarded because GStreamer messages can contain media paths. On Windows, video
 playback is rendered in an embedded native child window from a separate `mpv`
