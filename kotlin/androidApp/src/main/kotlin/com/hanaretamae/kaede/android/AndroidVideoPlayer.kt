@@ -7,6 +7,8 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -63,7 +65,6 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.hanaretamae.kaede.ui.gallery.KaedeTooltip
 import com.hanaretamae.kaede.ui.gallery.GalleryPlaybackActions
-import com.hanaretamae.kaede.ui.gallery.GalleryPlaybackHiddenActions
 import com.hanaretamae.kaede.ui.gallery.GalleryPlaybackStrings
 import com.hanaretamae.kaede.ui.gallery.GalleryPlaybackSpeedChoices
 import kotlinx.coroutines.delay
@@ -205,8 +206,14 @@ internal fun AndroidVideoPlayer(
             }
             AnimatedVisibility(
                 visible = controlsVisible,
-                enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
-                exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+                // The controls' space opens and closes with the spatial spring, so the fitted video
+                // resizes smoothly instead of jumping when the controls leave.
+                enter = expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) +
+                    slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { it / 2 } +
+                    fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                exit = shrinkVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) +
+                    slideOutVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { it / 2 } +
+                    fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
@@ -395,15 +402,6 @@ internal fun AndroidVideoPlayer(
                     }
                 }
             }
-        }
-        if (!controlsVisible) {
-            GalleryPlaybackHiddenActions(
-                fullscreen = fullscreen,
-                onShowControls = ::revealControls,
-                onToggleFullscreen = onToggleFullscreen,
-                strings = playbackStrings,
-                modifier = Modifier.align(Alignment.TopEnd).padding(16.dp),
-            )
         }
     }
 }

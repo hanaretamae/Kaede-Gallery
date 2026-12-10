@@ -47,6 +47,10 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -287,13 +291,33 @@ private fun GStreamerVideoContent(
         }
     }
     val windowFocused by rememberUpdatedState(LocalWindowInfo.current.isWindowFocused)
+    // Compose draws the GStreamer surface, so one click on the video reveals hidden controls
+    // and no reveal buttons stay over the picture.
+    val controlsVisible = remember(mediaState.fullscreen) { mutableStateOf(true) }
+    val controlsHidden = mediaState.fullscreen && !controlsVisible.value
     Column(modifier = Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.weight(1f).fillMaxWidth().then(
+                if (controlsHidden) {
+                    Modifier.testTag(VIDEO_REVEAL_CONTROLS_TAG).pointerInput(Unit) {
+                        detectTapGestures { controlsVisible.value = true }
+                    }
+                } else {
+                    Modifier
+                },
+            ),
+            contentAlignment = Alignment.Center,
+        ) {
             LinuxVideoPlayerSurface(playback.player, Modifier.fillMaxSize())
             val errorMessage = playback.playbackState.collectAsState().value.errorMessage
             if (errorMessage != null) Text(errorMessage, color = Color.White)
         }
-        DesktopVideoChrome(mediaState, playback, inAppControls = true) { windowFocused }
+        DesktopVideoChrome(
+            mediaState,
+            playback,
+            inAppControls = true,
+            controlsVisibleState = controlsVisible,
+        ) { windowFocused }
     }
 }
 
@@ -335,6 +359,9 @@ private fun ColumnScope.DesktopVideoChrome(
     mediaState: GalleryViewerMediaState,
     playback: DesktopVideoPlayback,
     inAppControls: Boolean,
+    // Supplied when a click on the video itself reveals hidden controls. Without it, hidden
+    // controls leave reveal and restore buttons, because the native mpv window takes the clicks.
+    controlsVisibleState: MutableState<Boolean>? = null,
     windowActive: () -> Boolean,
 ) {
     DisposableEffect(playback, mediaState.fullscreen) {
@@ -357,7 +384,8 @@ private fun ColumnScope.DesktopVideoChrome(
     }
     val playbackState by playback.playbackState.collectAsState()
     if (inAppControls) {
-        var controlsVisible by remember(mediaState.fullscreen) { mutableStateOf(true) }
+        val ownControlsVisible = remember(mediaState.fullscreen) { mutableStateOf(true) }
+        var controlsVisible by (controlsVisibleState ?: ownControlsVisible)
         var controlsInteracting by remember { mutableStateOf(false) }
         LaunchedEffect(
             mediaState.fullscreen, playbackState.playing,
@@ -371,10 +399,17 @@ private fun ColumnScope.DesktopVideoChrome(
                 controlsVisible = false
             }
         }
+        // The controls' space opens and closes with the motion scheme's spatial spring, so the
+        // video resizes smoothly instead of jumping when the controls leave.
+        val motionScheme = MaterialTheme.motionScheme
         AnimatedVisibility(
             visible = controlsVisible || !mediaState.fullscreen,
-            enter = slideInVertically { it } + fadeIn(),
-            exit = slideOutVertically { it } + fadeOut(),
+            enter = expandVertically(motionScheme.defaultSpatialSpec()) +
+                slideInVertically(motionScheme.defaultSpatialSpec()) { it / 2 } +
+                fadeIn(motionScheme.defaultEffectsSpec()),
+            exit = shrinkVertically(motionScheme.defaultSpatialSpec()) +
+                slideOutVertically(motionScheme.defaultSpatialSpec()) { it / 2 } +
+                fadeOut(motionScheme.fastEffectsSpec()),
         ) {
             DesktopVideoControls(
                 state = playbackState,
@@ -391,7 +426,7 @@ private fun ColumnScope.DesktopVideoChrome(
                     mediaState.onPlaybackOverlayVisibilityChanged,
             )
         }
-        if (mediaState.fullscreen && !controlsVisible) {
+        if (controlsVisibleState == null && mediaState.fullscreen && !controlsVisible) {
             GalleryPlaybackHiddenActions(
                 fullscreen = true,
                 onShowControls = { controlsVisible = true },
@@ -414,6 +449,7 @@ private fun ColumnScope.DesktopVideoChrome(
 }
 
 private const val GSTREAMER_STATE_REFRESH_MILLIS = 250L
+internal const val VIDEO_REVEAL_CONTROLS_TAG = "video-reveal-controls"
 @Composable
 internal fun DesktopVideoControls(
     state: DesktopVideoPlaybackState,
