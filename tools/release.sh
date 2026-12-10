@@ -1,5 +1,3 @@
-  grep -Eq -- '/nix/store/[a-z0-9]+-gst-plugins-good-[0-9][^/]*$' <<< "$linux_closure" ||
-    fail "the Linux $arch package closure does not include the GStreamer plugins"
 #!/usr/bin/env bash
 set -euo pipefail
 set +x
