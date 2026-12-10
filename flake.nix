@@ -145,8 +145,8 @@
           };
           rustupShim = pkgs.writeShellScriptBin "rustup" ''
             if [ "$#" -eq 2 ] && [ "$1" = "show" ] && [ "$2" = "active-toolchain" ]; then
-              printf '%s\n' '1.98.1 (Nix package)'
-            elif [ "$#" -ge 3 ] && [ "$1" = "run" ] && [ "$2" = "1.98.1" ]; then
+              printf '%s\n' '${pkgs.rustc.version} (Nix package)'
+            elif [ "$#" -ge 3 ] && [ "$1" = "run" ] && [ "$2" = "${pkgs.rustc.version}" ]; then
               shift 2
               exec "$@"
             else

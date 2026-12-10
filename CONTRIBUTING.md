@@ -65,7 +65,7 @@ cargo deny check advisories bans licenses sources
 
 The Android debug APK is built with the Rustup toolchain and its Android
 targets, not the Nix Rust toolchain. After installing
-`aarch64-linux-android` and `x86_64-linux-android` for Rustup 1.98.1, configure
+`aarch64-linux-android` and `x86_64-linux-android` for Rustup 1.100.1, configure
 the shell inside `nix develop` and build from `kotlin/`:
 
 ```sh

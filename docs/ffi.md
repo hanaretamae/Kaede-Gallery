@@ -32,7 +32,8 @@ UniFFI project ([plugin documentation and target
 matrix](https://docs.oxikt.dev/),
 [Mozilla UniFFI](https://github.com/mozilla/uniffi-rs)). The shared Rust
 workspace declares a 1.85 minimum; `gallery-ffi` requires Rust 1.91, and
-release builds use Rust 1.98.1. Keep the core minimum unchanged unless an
+Rustup, CI, and Windows and Android release builds use Rust 1.100.1; Nix
+builds use the pinned nixpkgs rustc. Keep the core minimum unchanged unless an
 explicit compatibility review justifies a change; isolate higher toolchain
 requirements to the FFI crate. Verify the plugin's compatibility requirements
 before upgrading it.

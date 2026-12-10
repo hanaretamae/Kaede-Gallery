@@ -5,7 +5,7 @@
 # Rust toolchain does not include the Android standard libraries.
 
 kaede_android_rust_env() {
-  local rust_toolchain=1.98.1
+  local rust_toolchain=1.100.1
   local target triple upper ndk_bin rustc_path rustdoc_path
 
   if [[ -z ${ANDROID_NDK_HOME:-} ]]; then

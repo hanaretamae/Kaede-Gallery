@@ -153,7 +153,7 @@ if ! signing_password=$(keepassxc-cli show "${keepassxc_auth[@]}" --show-protect
 fi
 [[ -n $signing_password ]] || fail "the KeePassXC signing entry has no password"
 
-rust_toolchain=1.98.1
+rust_toolchain=1.100.1
 rustup run "$rust_toolchain" rustc --version >/dev/null 2>&1 ||
   fail "Rustup toolchain $rust_toolchain is not installed"
 for target in aarch64-linux-android x86_64-linux-android; do

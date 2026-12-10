@@ -50,7 +50,7 @@ git status --short
 ## Publish Android and Linux artifacts
 
 Use a Linux host with the pinned Nix development environment, authenticated
-GitHub CLI, KeePassXC CLI, Android SDK/NDK, and Rustup 1.98.1. The Android
+GitHub CLI, KeePassXC CLI, Android SDK/NDK, and Rustup 1.100.1. The Android
 targets `aarch64-linux-android` and `x86_64-linux-android` must already be
 installed for that toolchain. The release script runs the Rust workspace
 tests, Kotlin/JVM tests, Android release assembly and validation, and builds
