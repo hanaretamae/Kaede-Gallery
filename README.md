@@ -33,8 +33,9 @@
 - Follow Markdown links and Obsidian wikilinks to notes in the selected Vault.
 - Configure the language, appearance, note headings, frontmatter keys, and tag rules.
 
-The shared interface is available in English and Japanese. Video playback and
-thumbnail extraction use the platform integrations provided by the application.
+The shared interface is available in English and Japanese. Videos play inside
+the app: through Media3 on Android, GStreamer on Linux, and the bundled mpv on
+Windows.
 
 ## Use the app
 

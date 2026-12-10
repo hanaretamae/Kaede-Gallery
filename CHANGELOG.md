@@ -10,6 +10,9 @@ Release history before the English changelog began is in the Git history of `CHA
 - Linux: play video with GStreamer, drawn by the app, instead of an embedded mpv window. Linux packages no longer include mpv, which makes them about 150 MiB smaller. Windows keeps mpv because Windows' built-in media framework cannot play WebM or Matroska.
 - Update Kotlin to 2.5.0, Compose Multiplatform to 1.13.0, the Android Gradle Plugin to 9.5.3, Gradle to 9.9.3, MaterialKolor to 6.1.0, and the Rust dependencies, and move the Kotlin–Rust binding plugin to OxiKT 1.5.0 (formerly uniffi-kotlin-multiplatform).
 - The documentation is now in English only.
+- Viewer: the media actions menu opens as a popup from the toolbar, like the other menus. On Windows it still expands below the toolbar while a video is shown, because mpv draws over popups.
+- Android and Linux: hidden video controls leave no buttons over the video; one tap or click reveals them. The controls slide and fade in and out with the Material 3 Expressive motion scheme, and the video resizes smoothly.
+- Transitions in settings, the viewer, gallery tiles, and the gallery scrollbar follow the Material 3 Expressive motion scheme.
 
 ### Fixed
 
@@ -18,6 +21,9 @@ Release history before the English changelog began is in the Git history of `CHA
 - Desktop: the gallery follows the same system theme as the other screens when the desktop does not report one.
 - Linux: use the desktop's cursor theme instead of the default X cursor.
 - Linux: Open media, links, and Obsidian notes work again.
+- Linux: applications opened from the app (such as Obsidian) can no longer print note or media paths into the app's console output.
+- Linux: only local video files are passed to GStreamer.
+- Windows: the release build downloads mpv and FFmpeg from a mirror in this repository, because the pinned upstream release was removed.
 
 ## [2.4.1] - 2026-11-08
 
