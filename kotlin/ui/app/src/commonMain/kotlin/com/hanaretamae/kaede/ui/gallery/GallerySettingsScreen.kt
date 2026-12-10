@@ -37,7 +37,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.tween
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.layout.Arrangement
@@ -818,12 +817,18 @@ private fun GallerySettingsContent(
             Icon(Icons.AutoMirrored.Filled.ArrowBack, strings.close)
         }
     }
+    val motionScheme = MaterialTheme.motionScheme
     val pageTransition: AnimatedContentTransitionScope<SettingsRoute>.() -> ContentTransform = {
         if (pages.preview.active) {
             predictiveBackContentTransform()
         } else {
-            (fadeIn(tween(180)) + slideInHorizontally(tween(180)) { it / 12 }) togetherWith
-                (fadeOut(tween(120)) + slideOutHorizontally(tween(120)) { -it / 12 })
+            (
+                fadeIn(motionScheme.defaultEffectsSpec()) +
+                    slideInHorizontally(motionScheme.defaultSpatialSpec()) { it / 12 }
+                ) togetherWith (
+                fadeOut(motionScheme.fastEffectsSpec()) +
+                    slideOutHorizontally(motionScheme.defaultSpatialSpec()) { -it / 12 }
+                )
         }
     }
     if (twoPane) {

@@ -35,7 +35,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -68,13 +67,14 @@ internal fun GalleryTile(
     highlightRevision: Int,
     onClick: () -> Unit,
 ) {
+    val blinkSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
     val blinkAlpha = remember { Animatable(0f) }
     LaunchedEffect(highlighted, highlightRevision) {
         if (highlighted) {
             blinkAlpha.snapTo(0f)
             repeat(2) {
-                blinkAlpha.animateTo(1f, tween(durationMillis = 180))
-                blinkAlpha.animateTo(0f, tween(durationMillis = 180))
+                blinkAlpha.animateTo(1f, blinkSpec)
+                blinkAlpha.animateTo(0f, blinkSpec)
             }
         } else {
             blinkAlpha.snapTo(0f)
@@ -83,7 +83,7 @@ internal fun GalleryTile(
     val shape = MaterialTheme.shapes.large
     Card(
         modifier = modifier
-            .animateContentSize(tween(220))
+            .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
             .border(
                 width = 2.dp,
                 color = MaterialTheme.colorScheme.primary.copy(alpha = blinkAlpha.value),

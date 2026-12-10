@@ -73,8 +73,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.hoverable
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -161,7 +159,7 @@ fun GalleryScreen(
     var scrollbarDragFraction by remember(gridState) { mutableStateOf<Float?>(null) }
     val scrollbarAlpha by androidx.compose.animation.core.animateFloatAsState(
         targetValue = if (showScrollbar) 1f else 0f,
-        animationSpec = tween(180),
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "galleryScrollbarAlpha",
     )
     var visibleItemIndex by remember(stateHolder) { mutableStateOf(0) }
@@ -607,7 +605,7 @@ fun GalleryScreen(
                                 )
                                 val animatedFraction by animateFloatAsState(
                                     targetValue = targetFraction,
-                                    animationSpec = spring(stiffness = 700f),
+                                    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
                                     label = "galleryScrollbarPosition",
                                 )
                                 val fraction = scrollbarDragFraction ?: animatedFraction

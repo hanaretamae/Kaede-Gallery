@@ -493,7 +493,8 @@ class GalleryViewerGestureTest {
             "Both media frames should be composed during the animated switch.",
         )
 
-        compose.mainClock.advanceTimeBy(300)
+        // The switch uses the motion scheme's spatial spring, which settles within a second.
+        compose.mainClock.advanceTimeBy(1_000)
         compose.waitForIdle()
         assertTrue(
             compose.onAllNodesWithTag("image", useUnmergedTree = true)

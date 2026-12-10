@@ -18,7 +18,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -800,19 +799,19 @@ fun GalleryViewerScreen(
                                                         }
                                                     if (movingForward) {
                                                         (
-                                                                    slideInHorizontally(tween(220)) { it / 6 } +
-                                                                        fadeIn(tween(180))
+                                                                    slideInHorizontally(motionScheme.defaultSpatialSpec()) { it / 6 } +
+                                                                        fadeIn(motionScheme.defaultEffectsSpec())
                                                             ) togetherWith (
-                                                                    slideOutHorizontally(tween(220)) { -it / 6 } +
-                                                                        fadeOut(tween(140))
+                                                                    slideOutHorizontally(motionScheme.defaultSpatialSpec()) { -it / 6 } +
+                                                                        fadeOut(motionScheme.fastEffectsSpec())
                                                             )
                                                     } else {
                                                         (
-                                                                    slideInHorizontally(tween(220)) { -it / 6 } +
-                                                                        fadeIn(tween(180))
+                                                                    slideInHorizontally(motionScheme.defaultSpatialSpec()) { -it / 6 } +
+                                                                        fadeIn(motionScheme.defaultEffectsSpec())
                                                             ) togetherWith (
-                                                                    slideOutHorizontally(tween(220)) { it / 6 } +
-                                                                        fadeOut(tween(140))
+                                                                    slideOutHorizontally(motionScheme.defaultSpatialSpec()) { it / 6 } +
+                                                                        fadeOut(motionScheme.fastEffectsSpec())
                                                             )
                                                     }
                                                 }
