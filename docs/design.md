@@ -161,7 +161,10 @@ AppImages use the host Fontconfig configuration (defaulting to
 `/etc/fonts/fonts.conf`) and preserve explicit `FONTCONFIG_FILE` or
 `FONTCONFIG_PATH`, so CJK glyph availability depends on host fonts. The
 launchers include the GTK GSettings schema and dconf GIO module required for the
-accent fallback. Windows release ZIPs include pinned GPL `mpv.exe` and
+accent fallback. Because the `jlink` image's native libraries are unpatched, the
+launchers also put GTK 3 (required by AWT's Desktop API for opening media,
+links, and Obsidian notes) and libXcursor (loaded by Xlib for the desktop cursor
+theme) on the library path. Windows release ZIPs include pinned GPL `mpv.exe` and
 `ffmpeg.exe` in `tools/` beside `Kaede-Gallery.exe`; these take precedence over
 `PATH`.
 
