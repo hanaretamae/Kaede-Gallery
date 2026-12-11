@@ -1,5 +1,6 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.hanaretamae.kaede.ui.gallery
+import androidx.compose.material3.ButtonDefaults
 import kotlinx.coroutines.CoroutineScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.ColumnScope
@@ -350,6 +351,7 @@ internal fun ColumnScope.TagSettingsPage(
             },
             confirmButton = {
                 TextButton(
+                    shapes = ButtonDefaults.shapes(),
                     onClick = {
                         if (candidate != null) tagColorRulesDraft = candidate
                         editingTagColor = null
@@ -496,6 +498,7 @@ internal fun ColumnScope.TagSettingsPage(
             },
             confirmButton = {
                 TextButton(
+                    shapes = ButtonDefaults.shapes(),
                     enabled = valid,
                     onClick = {
                         categoryDraft = candidate
@@ -505,7 +508,7 @@ internal fun ColumnScope.TagSettingsPage(
                 ) { Text(strings.close) }
             },
             dismissButton = {
-                TextButton(onClick = { editingCategory = null }) { Text(strings.close) }
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = { editingCategory = null }) { Text(strings.close) }
             },
         )
     }

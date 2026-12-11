@@ -312,10 +312,18 @@ use the same Material semantic roles with their available system accent or the
 built-in seed. Expressive components
 are preferred: buttons and icon buttons use press shape-morphing `shapes`
 overloads, indeterminate loading uses `LoadingIndicator`, switches show a check
-thumb icon when on, the gallery app bar uses the title/subtitle slots, settings
-groups use `SegmentedListItem` rows separated by the segmented gap, and
-single-choice settings (theme, language) and the filter sheet's sort field and
-direction use connected `ToggleButton` groups. Dropdown menus (gallery content
+thumb icon when on, determinate or indeterminate progress bars use the wavy
+progress indicator, the gallery app bar uses the title/subtitle slots and an
+`AppBarRow` whose actions move into an overflow menu when they do not fit,
+settings groups and filter categories use segmented list shapes separated by
+the segmented gap, and single-choice settings (theme, language), the filter
+sheet's sort field and direction, and video speed choices use connected
+`ToggleButton` groups. Related icon actions beside a field use a standard
+`ButtonGroup`, whose pressed button widens. The start screen uses medium-size
+buttons: a filled one to choose a Vault and a tonal one for the example note.
+Material 3 Expressive replaces segmented buttons, the bottom app bar, the
+navigation drawer, the small FAB, and the medium and large app bars; the app
+uses none of them. Dropdown menus (gallery content
 switch) use the Expressive `DropdownMenuPopup`/`DropdownMenuGroup` with
 segmented item shapes. Viewer media actions open the same popup menu from the
 toolbar.
@@ -381,8 +389,12 @@ Tag filters use selectable chips with distinct selected-mode icons, and
 categories start collapsed. A category with selected tags or virtual filters
 shows their count in a badge immediately before its name; included, required,
 excluded, and selected virtual filters count. Expanded tags remain inside their
-category's tonal surface. Matching categories temporarily expand during tag
-search before restoring the prior expansion state. The filter legend shows
+category's tonal surface. The categories form one connected list whose first
+and last items have the large corners, and a category's tags expand and
+collapse with the motion scheme's spatial spring while its chevron turns.
+Matching categories temporarily expand during tag
+search before restoring the prior expansion state. The tag search field's
+supporting text is the legend; it shows
 executable note-search terms: `#tag` includes a matching tag (OR), `+#tag`
 requires the tag (AND), and `-#tag` excludes it; the older `&#tag` AND spelling remains
 accepted. Fuzzy matching can be disabled from Filters; prefixing a word with
@@ -390,13 +402,14 @@ accepted. Fuzzy matching can be disabled from Filters; prefixing a word with
 Unprefixed words follow the fuzzy-search setting. The setting is presented as a
 list row outside and directly below the sort surface. Date-field and sort-direction choices
 share one tonal group. Search uses a
-rounded filled field without embedded buttons; note-search and clear actions
-are right-aligned outside the field, with 56dp actions and 28dp icons to match
-the field height. Text entry uses filled Material 3 `TextField` components
+rounded filled field without embedded buttons; the note-search, saved-search,
+and clear actions are right-aligned outside the field in a standard button group,
+with 56dp actions and 28dp icons to match the field height. Text entry uses filled Material 3 `TextField` components
 with expressive theme shapes. Filter actions use icons, and tag-chip rows use
 tight vertical spacing. Vault change and forget
 actions are available only in Settings. The app bar uses icon buttons for
-filters, item jump, rescan, and settings. On both platforms the rescan button
+filters, item jump, the notes/media switch, rescan, and settings; on narrow
+windows the actions that do not fit are listed in its overflow menu. On both platforms the rescan button
 starts a full Vault rescan and is replaced by a loading indicator until the
 rescan finishes.
 Gallery, settings, and detail-view toolbars share the 64dp small top app bar
@@ -525,8 +538,9 @@ actions stay right-aligned in that same row. The configured author frontmatter
 alias defaults to `author`; when no author key matches, existing leading-link,
 URL, and filename fallbacks remain. The date surface contains dates
 only. The toolbar keeps back and the title on the left and other actions on the
-right. Trackpad horizontal scroll events and touch swipes both navigate among
-media in a note. Its toolbar uses icons for host-window fullscreen, a media-action menu,
+right. Trackpad horizontal scroll events and touch or mouse swipes both
+navigate among media in a note, for videos as for images; on a video, a drag
+that a player control such as the seek slider handles does not switch media. Its toolbar uses icons for host-window fullscreen, a media-action menu,
 and opening the note in Obsidian; the fullscreen and media-action buttons
 remain available for video. Entering fullscreen switches to media-only viewer
 mode; returning to details exits both viewer and host-window fullscreen. On

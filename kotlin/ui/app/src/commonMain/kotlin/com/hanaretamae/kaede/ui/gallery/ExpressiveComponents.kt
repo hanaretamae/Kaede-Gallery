@@ -2,6 +2,13 @@
 
 package com.hanaretamae.kaede.ui.gallery
 
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Button
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
@@ -142,14 +149,22 @@ fun GalleryPlaybackSpeedChoices(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Single choice: a connected Expressive button group that wraps on narrow widths.
+            val speeds = listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
             FlowRow(
                 Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                verticalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
             ) {
-                listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f).forEach { speed ->
+                speeds.forEachIndexed { index, speed ->
                     ToggleButton(
                         checked = speed == selected,
                         onCheckedChange = { onSelect(speed) },
+                        shapes = when (index) {
+                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                            speeds.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                        },
                     ) { Text("${speed}x") }
                 }
             }
@@ -295,6 +310,56 @@ internal fun <T> ConnectedChoiceGroup(
                 }
                 Text(label(option), maxLines = 1)
             }
+        }
+    }
+}
+
+/**
+ * The start screen's actions as Material 3 Expressive medium buttons: choosing a Vault is the
+ * filled primary action and the example note the tonal secondary one.
+ */
+@Composable
+fun KaedeStartActions(
+    chooseVaultLabel: String,
+    exampleNoteLabel: String,
+    enabled: Boolean,
+    onChooseVault: () -> Unit,
+    onOpenExample: () -> Unit,
+) {
+    val height = ButtonDefaults.MediumContainerHeight
+    Column(
+        modifier = Modifier.width(IntrinsicSize.Max),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Button(
+            onClick = onChooseVault,
+            enabled = enabled,
+            modifier = Modifier.fillMaxWidth().heightIn(min = height),
+            shapes = ButtonDefaults.shapesFor(height),
+            contentPadding = ButtonDefaults.contentPaddingFor(height),
+        ) {
+            Icon(
+                Icons.Filled.FolderOpen,
+                contentDescription = null,
+                modifier = Modifier.size(ButtonDefaults.iconSizeFor(height)),
+            )
+            Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(height)))
+            Text(chooseVaultLabel, style = ButtonDefaults.textStyleFor(height))
+        }
+        FilledTonalButton(
+            onClick = onOpenExample,
+            enabled = enabled,
+            modifier = Modifier.fillMaxWidth().heightIn(min = height),
+            shapes = ButtonDefaults.shapesFor(height),
+            contentPadding = ButtonDefaults.contentPaddingFor(height),
+        ) {
+            Icon(
+                Icons.Filled.Description,
+                contentDescription = null,
+                modifier = Modifier.size(ButtonDefaults.iconSizeFor(height)),
+            )
+            Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(height)))
+            Text(exampleNoteLabel, style = ButtonDefaults.textStyleFor(height))
         }
     }
 }

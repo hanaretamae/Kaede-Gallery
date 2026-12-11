@@ -584,23 +584,35 @@ fun GalleryViewerScreen(
                                     presentation.value.fullscreen,
                                     media.isVideo,
                                 ) {
-                                    if (media.isVideo) return@pointerInput
                                     val touchSlop = viewConfiguration.touchSlop
                                     val swipeThreshold = with(density) { 72.dp.toPx() }
+                                    // Video controls such as the seek slider handle their own
+                                    // drags, so a video swipe sees events after its children and
+                                    // ignores drags they consumed.
+                                    val pass = if (media.isVideo) {
+                                        PointerEventPass.Main
+                                    } else {
+                                        PointerEventPass.Initial
+                                    }
                                     awaitEachGesture {
                                         val down = awaitFirstDown(
                                             requireUnconsumed = false,
-                                            pass = PointerEventPass.Initial,
+                                            pass = pass,
                                         )
                                         var previous = down.position
                                         var total = Offset.Zero
                                         var horizontalDrag = false
                                         var pointerPressed = true
+                                        var claimedByChild = false
                                         while (pointerPressed) {
-                                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                                            val event = awaitPointerEvent(pass)
                                             val change = event.changes.firstOrNull {
                                                 it.id == down.id
                                             } ?: break
+                                            if (!horizontalDrag && change.isConsumed) {
+                                                claimedByChild = true
+                                                break
+                                            }
                                             if (event.changes.count { it.pressed } > 1) {
                                                 total = Offset.Zero
                                                 horizontalDrag = false
@@ -622,6 +634,7 @@ fun GalleryViewerScreen(
                                             if (horizontalDrag) change.consume()
                                             pointerPressed = change.pressed
                                         }
+                                        if (claimedByChild) return@awaitEachGesture
                                         when (
                                             galleryViewerSwipeDirection(
                                                 horizontalOffsetPx = total.x,

@@ -1,6 +1,11 @@
 package com.hanaretamae.kaede.ui.gallery
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -26,6 +31,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.unit.dp
@@ -63,6 +70,7 @@ class GalleryViewerGestureTest {
         onWindowFullscreenChanged: ((Boolean) -> Unit)? = null,
         initialWindowFullscreen: Boolean = false,
         onOpenMedia: ((GalleryViewerMediaState) -> Unit)? = null,
+        withDraggableControl: Boolean = false,
     ) {
         val media = (1L..2L).map {
             MediaSummary(MediaId(it), NoteId(1), "fictional.md", isVideo, true, 2, 0, 0)
@@ -113,6 +121,14 @@ class GalleryViewerGestureTest {
                             Box(
                                 Modifier.size(120.dp).background(Color.Red).testTag("image"),
                             )
+                            if (withDraggableControl) {
+                                // Stands in for a seek slider, which consumes its own drags.
+                                Box(
+                                    Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                                        .height(48.dp).testTag("draggable-control")
+                                        .draggable(rememberDraggableState {}, Orientation.Horizontal),
+                                )
+                            }
                         }
                     },
                 )
@@ -153,6 +169,38 @@ class GalleryViewerGestureTest {
             scroll(-3f, ScrollWheel.Horizontal)
         }
         compose.onNodeWithText("2 / 2").assertExists()
+    }
+
+    @Test
+    fun horizontalTrackpadScrollNavigatesBetweenVideosInANote() {
+        showViewer(isVideo = true)
+        compose.onNodeWithTag("media-area", useUnmergedTree = true).performMouseInput {
+            enter(center)
+            scroll(-3f, ScrollWheel.Horizontal)
+        }
+        compose.onNodeWithText("2 / 2").assertExists()
+    }
+
+    @Test
+    fun swipingAVideoNavigatesToTheNextMediaInTheNote() {
+        showViewer(isVideo = true)
+        compose.onNodeWithTag("media-area", useUnmergedTree = true).performTouchInput {
+            swipeLeft(startX = centerX + width / 3f, endX = centerX - width / 3f)
+        }
+        compose.onNodeWithText("2 / 2").assertExists()
+        compose.onNodeWithTag("media-area", useUnmergedTree = true).performTouchInput {
+            swipeRight(startX = centerX - width / 3f, endX = centerX + width / 3f)
+        }
+        compose.onNodeWithText("1 / 2").assertExists()
+    }
+
+    @Test
+    fun draggingAVideoControlDoesNotSwitchMedia() {
+        showViewer(isVideo = true, withDraggableControl = true)
+        compose.onNodeWithTag("draggable-control", useUnmergedTree = true).performTouchInput {
+            swipeLeft(startX = centerX + width / 3f, endX = centerX - width / 3f)
+        }
+        compose.onNodeWithText("1 / 2").assertExists()
     }
 
     @Test

@@ -13,6 +13,9 @@ Release history before the English changelog began is in the Git history of `CHA
 - Viewer: the media actions menu opens as a popup from the toolbar, like the other menus.
 - Hidden video controls leave no buttons over the video; one tap or click reveals them. While they show, another tap or click switches between the note details and the media-only view. The controls slide and fade in and out with the Material 3 Expressive motion scheme, and the video resizes smoothly.
 - Transitions in settings, the viewer, gallery tiles, and the gallery scrollbar follow the Material 3 Expressive motion scheme. Ctrl+wheel zoom steps and zoom resets glide instead of jumping.
+- Filters: tag categories form one connected Material 3 Expressive list and expand and collapse with animation. The search, saved-search, and clear actions form an Expressive button group, and the search-term legend sits below the tag search field.
+- The gallery app bar moves actions that do not fit into an overflow menu. Loading progress uses the wavy progress indicator, video speed choices are a connected button group, and the start screen uses larger Expressive buttons.
+- Viewer: swiping a video switches to the next or previous media in the note, as for images. Dragging the seek slider still seeks.
 
 ### Fixed
 

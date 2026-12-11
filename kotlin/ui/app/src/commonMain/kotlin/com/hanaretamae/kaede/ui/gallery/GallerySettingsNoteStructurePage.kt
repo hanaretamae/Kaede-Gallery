@@ -1,5 +1,6 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.hanaretamae.kaede.ui.gallery
+import androidx.compose.material3.ButtonDefaults
 import kotlinx.coroutines.CoroutineScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.ColumnScope
@@ -226,7 +227,7 @@ internal fun ColumnScope.NoteStructurePage(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { noteOptionsVisible = false }) { Text(strings.close) }
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = { noteOptionsVisible = false }) { Text(strings.close) }
             },
         )
     }

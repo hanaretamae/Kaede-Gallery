@@ -2,6 +2,10 @@
 
 package com.hanaretamae.kaede.ui.gallery
 
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.AppBarRow
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.IconButtonDefaults
@@ -34,7 +38,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -303,126 +307,164 @@ fun GalleryScreen(
                             state.query.excludedTags.size +
                             state.query.virtualFilters.size +
                             (if (state.query.searchText.isBlank()) 0 else 1)
-                        BadgedBox(
-                            badge = {
-                                if (activeCount > 0) {
-                                    GalleryNumberBadge { Text(activeCount.toString()) }
+                        val jumpEnabled = !state.loading && !state.searching &&
+                            (state.totalCount ?: 0L) > 0
+                        val contentLabel = if (state.query.content == GalleryContent.NOTES) {
+                            strings.notes
+                        } else {
+                            strings.media
+                        }
+                        val contentIcon = if (state.query.content == GalleryContent.NOTES) {
+                            Icons.AutoMirrored.Filled.StickyNote2
+                        } else {
+                            Icons.Filled.Image
+                        }
+                        val reload = {
+                            val rescan = onRescan
+                            if (rescan == null) stateHolder.refresh() else stateHolder.rescan(rescan)
+                        }
+                        val disabledColors = IconButtonDefaults.iconButtonColors(
+                            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        // Material 3 Expressive app bar actions: actions that do not fit move into
+                        // the overflow menu instead of being clipped on narrow windows.
+                        AppBarRow(
+                            overflowIndicator = { menuState ->
+                                KaedeIconButton(label = strings.moreActions, onClick = menuState::show) {
+                                    Icon(Icons.Filled.MoreVert, strings.moreActions)
                                 }
                             },
                         ) {
-                            KaedeIconButton(
-                                label = strings.filters,
-                                onClick = filterSheet::open,
-                                colors = IconButtonDefaults.iconButtonColors(
-                                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                ),
-                            ) {
-                                Icon(Icons.Filled.FilterList, strings.filters)
-                            }
-                        }
-                        KaedeIconButton(
-                            label = strings.jump,
-                            onClick = {
-                                positionDraft = ""
-                                positionError = false
-                                showJumpDialog = true
-                            },
-                            enabled = !state.loading && !state.searching &&
-                                (state.totalCount ?: 0L) > 0,
-                            colors = IconButtonDefaults.iconButtonColors(
-                                disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            ),
-                        ) {
-                            Icon(Icons.Filled.LocationSearching, strings.jump)
-                        }
-                        Box {
-                            KaedeIconButton(
-                                label = if (state.query.content == GalleryContent.NOTES) {
-                                    strings.notes
-                                } else {
-                                    strings.media
-                                },
-                                onClick = { contentMenuExpanded = true },
-                            ) {
-                                Icon(
-                                    imageVector = if (state.query.content == GalleryContent.NOTES) {
-                                        Icons.AutoMirrored.Filled.StickyNote2
-                                    } else {
-                                        Icons.Filled.Image
-                                    },
-                                    contentDescription = if (
-                                        state.query.content == GalleryContent.NOTES
+                            customItem(
+                                appbarContent = {
+                                    BadgedBox(
+                                        badge = {
+                                            if (activeCount > 0) {
+                                                GalleryNumberBadge { Text(activeCount.toString()) }
+                                            }
+                                        },
                                     ) {
-                                        strings.notes
-                                    } else {
-                                        strings.media
-                                    },
-                                )
-                            }
-                            KaedeMenu(
-                                expanded = contentMenuExpanded,
-                                onDismissRequest = { contentMenuExpanded = false },
-                            ) {
-                                KaedeSelectableMenuItem(
-                                    text = strings.notes,
-                                    selected = state.query.content == GalleryContent.NOTES,
-                                    index = 0,
-                                    count = 2,
-                                    leadingIcon = Icons.AutoMirrored.Filled.StickyNote2,
-                                    onClick = {
-                                        contentMenuExpanded = false
-                                        stateHolder.setQuery(
-                                            state.query.copy(content = GalleryContent.NOTES),
-                                        )
-                                    },
-                                )
-                                KaedeSelectableMenuItem(
-                                    text = strings.media,
-                                    selected = state.query.content == GalleryContent.MEDIA,
-                                    index = 1,
-                                    count = 2,
-                                    leadingIcon = Icons.Filled.Image,
-                                    onClick = {
-                                        contentMenuExpanded = false
-                                        stateHolder.setQuery(
-                                            state.query.copy(content = GalleryContent.MEDIA),
-                                        )
-                                    },
-                                )
-                            }
-                        }
-                        // A Vault rescan can take a while (notably Android SAF enumeration), so
-                        // show progress in place of the button instead of a disabled button.
-                        if (state.rescanning) {
-                            Box(
-                                modifier = Modifier.size(48.dp).semantics {
-                                    contentDescription = strings.reloading
-                                },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                LoadingIndicator(Modifier.size(40.dp))
-                            }
-                        } else {
-                            KaedeIconButton(
-                                label = strings.reload,
-                                onClick = {
-                                    val rescan = onRescan
-                                    if (rescan == null) {
-                                        stateHolder.refresh()
-                                    } else {
-                                        stateHolder.rescan(rescan)
+                                        KaedeIconButton(
+                                            label = strings.filters,
+                                            onClick = filterSheet::open,
+                                            colors = disabledColors,
+                                        ) {
+                                            Icon(Icons.Filled.FilterList, strings.filters)
+                                        }
                                     }
                                 },
-                                enabled = !state.loading,
-                                colors = IconButtonDefaults.iconButtonColors(
-                                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                ),
-                            ) {
-                                Icon(Icons.Filled.Refresh, strings.reload)
-                            }
-                        }
-                        KaedeIconButton(label = strings.settings, onClick = onSettings) {
-                            Icon(Icons.Filled.Settings, strings.settings)
+                                menuContent = { menuState ->
+                                    GalleryAppBarMenuItem(strings.filters, Icons.Filled.FilterList) {
+                                        menuState.dismiss()
+                                        filterSheet.open()
+                                    }
+                                },
+                            )
+                            customItem(
+                                appbarContent = {
+                                    KaedeIconButton(
+                                        label = strings.jump,
+                                        onClick = {
+                                            positionDraft = ""
+                                            positionError = false
+                                            showJumpDialog = true
+                                        },
+                                        enabled = jumpEnabled,
+                                        colors = disabledColors,
+                                    ) {
+                                        Icon(Icons.Filled.LocationSearching, strings.jump)
+                                    }
+                                },
+                                menuContent = { menuState ->
+                                    GalleryAppBarMenuItem(
+                                        strings.jump,
+                                        Icons.Filled.LocationSearching,
+                                        enabled = jumpEnabled,
+                                    ) {
+                                        menuState.dismiss()
+                                        positionDraft = ""
+                                        positionError = false
+                                        showJumpDialog = true
+                                    }
+                                },
+                            )
+                            customItem(
+                                appbarContent = {
+                                    Box {
+                                        KaedeIconButton(
+                                            label = contentLabel,
+                                            onClick = { contentMenuExpanded = true },
+                                        ) {
+                                            Icon(imageVector = contentIcon, contentDescription = contentLabel)
+                                        }
+                                        GalleryContentMenu(
+                                            expanded = contentMenuExpanded,
+                                            content = state.query.content,
+                                            strings = strings,
+                                            onDismissRequest = { contentMenuExpanded = false },
+                                            onSelect = { content ->
+                                                contentMenuExpanded = false
+                                                stateHolder.setQuery(state.query.copy(content = content))
+                                            },
+                                        )
+                                    }
+                                },
+                                menuContent = { menuState ->
+                                    GalleryAppBarMenuItem(contentLabel, contentIcon) {
+                                        menuState.dismiss()
+                                        contentMenuExpanded = true
+                                    }
+                                },
+                            )
+                            customItem(
+                                appbarContent = {
+                                    // A Vault rescan can take a while (notably Android SAF
+                                    // enumeration), so show progress in place of the button
+                                    // instead of a disabled button.
+                                    if (state.rescanning) {
+                                        Box(
+                                            modifier = Modifier.size(48.dp).semantics {
+                                                contentDescription = strings.reloading
+                                            },
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            LoadingIndicator(Modifier.size(40.dp))
+                                        }
+                                    } else {
+                                        KaedeIconButton(
+                                            label = strings.reload,
+                                            onClick = reload,
+                                            enabled = !state.loading,
+                                            colors = disabledColors,
+                                        ) {
+                                            Icon(Icons.Filled.Refresh, strings.reload)
+                                        }
+                                    }
+                                },
+                                menuContent = { menuState ->
+                                    GalleryAppBarMenuItem(
+                                        if (state.rescanning) strings.reloading else strings.reload,
+                                        Icons.Filled.Refresh,
+                                        enabled = !state.loading && !state.rescanning,
+                                    ) {
+                                        menuState.dismiss()
+                                        reload()
+                                    }
+                                },
+                            )
+                            customItem(
+                                appbarContent = {
+                                    KaedeIconButton(label = strings.settings, onClick = onSettings) {
+                                        Icon(Icons.Filled.Settings, strings.settings)
+                                    }
+                                },
+                                menuContent = { menuState ->
+                                    GalleryAppBarMenuItem(strings.settings, Icons.Filled.Settings) {
+                                        menuState.dismiss()
+                                        onSettings()
+                                    }
+                                },
+                            )
                         }
                     },
                 )
@@ -490,7 +532,7 @@ fun GalleryScreen(
                 )
             }
             AnimatedVisibility(visible = state.searching || state.loading) {
-                LinearProgressIndicator(Modifier.fillMaxWidth())
+                LinearWavyProgressIndicator(Modifier.fillMaxWidth())
             }
             if (state.entries.isEmpty() && !state.loading) {
                 Column(
@@ -832,3 +874,48 @@ fun GalleryLoadingScreen(
 
 private const val PREFETCH_THRESHOLD = 4
 private const val JUMP_HIGHLIGHT_MILLIS = 900L
+
+/** An overflow-menu entry for a gallery app bar action that did not fit in the bar. */
+@Composable
+private fun GalleryAppBarMenuItem(
+    text: String,
+    icon: ImageVector,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    DropdownMenuItem(
+        text = { Text(text) },
+        leadingIcon = { Icon(icon, contentDescription = null) },
+        enabled = enabled,
+        onClick = onClick,
+    )
+}
+
+/** The notes/media switch opened from the gallery app bar. */
+@Composable
+private fun GalleryContentMenu(
+    expanded: Boolean,
+    content: GalleryContent,
+    strings: GalleryStrings,
+    onDismissRequest: () -> Unit,
+    onSelect: (GalleryContent) -> Unit,
+) {
+    KaedeMenu(expanded = expanded, onDismissRequest = onDismissRequest) {
+        KaedeSelectableMenuItem(
+            text = strings.notes,
+            selected = content == GalleryContent.NOTES,
+            index = 0,
+            count = 2,
+            leadingIcon = Icons.AutoMirrored.Filled.StickyNote2,
+            onClick = { onSelect(GalleryContent.NOTES) },
+        )
+        KaedeSelectableMenuItem(
+            text = strings.media,
+            selected = content == GalleryContent.MEDIA,
+            index = 1,
+            count = 2,
+            leadingIcon = Icons.Filled.Image,
+            onClick = { onSelect(GalleryContent.MEDIA) },
+        )
+    }
+}

@@ -2,6 +2,7 @@
 
 package com.hanaretamae.kaede.desktop
 
+import com.hanaretamae.kaede.ui.gallery.KaedeStartActions
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -95,26 +96,13 @@ internal fun DesktopWelcome(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Spacer(Modifier.height(24.dp))
-                            Button(
-                                shapes = ButtonDefaults.shapes(),
-                                onClick = onChooseVault,
+                            KaedeStartActions(
+                                chooseVaultLabel = if (japanese) "Vaultを選択" else "Choose Vault",
+                                exampleNoteLabel = if (japanese) "ノートの例を見る" else "View example note",
                                 enabled = !loading,
-                            ) {
-                                Text(if (japanese) "Vaultを選択" else "Choose Vault")
-                            }
-                            Button(
-                                shapes = ButtonDefaults.shapes(),
-                                onClick = onOpenExample,
-                                enabled = !loading,
-                            ) {
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Icon(Icons.Filled.Description, contentDescription = null)
-                                    Text(if (japanese) "ノートの例を見る" else "View example note")
-                                }
-                            }
+                                onChooseVault = onChooseVault,
+                                onOpenExample = onOpenExample,
+                            )
                             if (error != null) {
                                 Spacer(Modifier.height(16.dp))
                                 Text(

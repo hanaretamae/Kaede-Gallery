@@ -2,6 +2,7 @@
 
 package com.hanaretamae.kaede.ui.gallery
 
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
@@ -146,7 +147,7 @@ internal fun SettingsEditableList(
                 )
             },
             confirmButton = {
-                TextButton(onClick = { editingIndex = null }) { Text(strings.close) }
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = { editingIndex = null }) { Text(strings.close) }
             },
         )
     }

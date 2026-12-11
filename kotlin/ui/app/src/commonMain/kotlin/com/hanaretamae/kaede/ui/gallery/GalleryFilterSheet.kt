@@ -1,5 +1,17 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.hanaretamae.kaede.ui.gallery
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.rotate
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.material3.SheetState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.IconButtonDefaults
@@ -124,7 +136,7 @@ internal fun GalleryFilterSheet(
                         }
                     }
                     if (sheet.editingSavedSearchName != null) {
-                        IconButton(onClick = sheet::cancelEditing) {
+                        IconButton(onClick = sheet::cancelEditing, shapes = IconButtonDefaults.shapes()) {
                             Icon(Icons.Filled.Close, strings.cancel)
                         }
                     }
@@ -230,154 +242,214 @@ internal fun GalleryFilterSheet(
                         ),
                         modifier = Modifier.weight(1f),
                     )
-                    KaedeTooltip(strings.applySearch) {
-                        FilledTonalIconButton(
-                            modifier = Modifier.size(56.dp),
-                            shapes = IconButtonDefaults.shapes(),
-                            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            ),
-                            onClick = { sheet.applyNoteSearch() },
-                        ) { Icon(Icons.Filled.Search, strings.applySearch, Modifier.size(28.dp)) }
-                    }
-                    Box {
-                        KaedeTooltip(strings.savedSearches) {
-                            FilledTonalIconButton(
-                                modifier = Modifier.size(56.dp),
-                                shapes = IconButtonDefaults.shapes(),
-                                onClick = { sheet.savedSearchMenuExpanded = true },
-                            ) {
-                                Icon(Icons.Filled.Bookmark, strings.savedSearches, Modifier.size(24.dp))
-                            }
-                        }
-                        val savedSearchMenuItemCount =
-                            1 + maxOf(1, savedSearches.size) +
-                                if (sheet.savedSearchError != null) 1 else 0
-                        KaedeMenu(
-                            expanded = sheet.savedSearchMenuExpanded,
-                            onDismissRequest = { sheet.savedSearchMenuExpanded = false },
-                        ) {
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        sheet.editingSavedSearchName?.let {
-                                            "${strings.updateSavedSearch}: $it"
-                                        } ?: strings.saveSearch,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                },
-                                shape = MenuDefaults.itemShape(
-                                    0,
-                                    savedSearchMenuItemCount,
-                                ).shape,
-                                leadingIcon = {
-                                    Icon(
-                                        if (sheet.editingSavedSearchName == null) {
-                                            Icons.Filled.Add
-                                        } else {
-                                            Icons.Filled.Bookmark
-                                        },
-                                        contentDescription = null,
-                                    )
-                                },
-                                enabled = onSaveSearch != null && !sheet.saving,
-                                onClick = { sheet.saveCurrentSearch(onSaveSearch) },
-                            )
-                            if (savedSearches.isEmpty()) {
-                                DropdownMenuItem(
-                                    text = { Text(strings.noSavedSearches) },
-                                    shape = MenuDefaults.itemShape(
-                                        1,
-                                        savedSearchMenuItemCount,
-                                    ).shape,
-                                    enabled = false,
-                                    onClick = {},
-                                )
-                            } else {
-                                savedSearches.forEachIndexed { index, savedSearch ->
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                savedSearch.name,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
-                                        },
-                                        shape = MenuDefaults.itemShape(
-                                            index + 1,
-                                            savedSearchMenuItemCount,
-                                        ).shape,
-                                        leadingIcon = {
-                                            Icon(
-                                                Icons.Filled.Bookmark,
-                                                contentDescription = null,
-                                            )
-                                        },
-                                        trailingContent = {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                IconButton(
-                                                    onClick = { sheet.showDetails(savedSearch) },
-                                                ) {
-                                                    Icon(
-                                                        Icons.Filled.Info,
-                                                        "${strings.viewSavedSearch}: ${savedSearch.name}",
-                                                    )
-                                                }
-                                                IconButton(
-                                                    enabled = onDeleteSavedSearch != null,
-                                                    onClick = {
-                                                        sheet.deleteSavedSearch(savedSearch.name, onDeleteSavedSearch)
-                                                    },
-                                                ) {
-                                                    Icon(
-                                                        Icons.Filled.Delete,
-                                                        "${strings.deleteSavedSearch}: ${savedSearch.name}",
-                                                    )
-                                                }
-                                            }
-                                        },
-                                        onClick = { sheet.applySavedSearch(savedSearch) },
-                                    )
+                    // Material 3 Expressive standard button group: the pressed action widens
+                    // and its neighbors yield. Overflowing actions move into the group menu.
+                    val applySource = remember { MutableInteractionSource() }
+                    val savedSource = remember { MutableInteractionSource() }
+                    val clearSource = remember { MutableInteractionSource() }
+                    ButtonGroup(
+                        overflowIndicator = { menuState ->
+                            ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
+                        },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        customItem(
+                            buttonGroupContent = {
+                                KaedeTooltip(strings.applySearch) {
+                                    FilledTonalIconButton(
+                                        modifier = Modifier.size(56.dp).animateWidth(applySource),
+                                        interactionSource = applySource,
+                                        shapes = IconButtonDefaults.shapes(),
+                                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        ),
+                                        onClick = { sheet.applyNoteSearch() },
+                                    ) { Icon(Icons.Filled.Search, strings.applySearch, Modifier.size(28.dp)) }
                                 }
-                            }
-                            sheet.savedSearchError?.let { error ->
+                            },
+                            menuContent = { menuState ->
                                 DropdownMenuItem(
-                                    shape = MenuDefaults.itemShape(
-                                        savedSearchMenuItemCount - 1,
-                                        savedSearchMenuItemCount,
-                                    ).shape,
-                                    text = {
-                                        Text(
-                                            strings.error(error),
-                                            color = MaterialTheme.colorScheme.error,
-                                        )
+                                    text = { Text(strings.applySearch) },
+                                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                                    onClick = {
+                                        menuState.dismiss()
+                                        sheet.applyNoteSearch()
                                     },
-                                    enabled = false,
-                                    onClick = {},
                                 )
-                            }
-                        }
-                    }
-                    KaedeTooltip(strings.clearAllSearchAndFilters) {
-                        FilledTonalIconButton(
-                            modifier = Modifier.size(56.dp),
-                            shapes = IconButtonDefaults.shapes(),
-                            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                            ),
-                            onClick = { sheet.clearAll() },
-                        ) {
-                            Icon(
-                                Icons.Filled.Clear,
-                                strings.clearAllSearchAndFilters,
-                                Modifier.size(28.dp),
-                            )
-                        }
+                            },
+                        )
+                        customItem(
+                            buttonGroupContent = {
+                                Box {
+                                    KaedeTooltip(strings.savedSearches) {
+                                        FilledTonalIconButton(
+                                            modifier = Modifier.size(56.dp)
+                                                .animateWidth(savedSource),
+                                            interactionSource = savedSource,
+                                            shapes = IconButtonDefaults.shapes(),
+                                            onClick = { sheet.savedSearchMenuExpanded = true },
+                                        ) {
+                                            Icon(Icons.Filled.Bookmark, strings.savedSearches, Modifier.size(24.dp))
+                                        }
+                                    }
+                                    val savedSearchMenuItemCount =
+                                        1 + maxOf(1, savedSearches.size) +
+                                            if (sheet.savedSearchError != null) 1 else 0
+                                    KaedeMenu(
+                                        expanded = sheet.savedSearchMenuExpanded,
+                                        onDismissRequest = { sheet.savedSearchMenuExpanded = false },
+                                    ) {
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    sheet.editingSavedSearchName?.let {
+                                                        "${strings.updateSavedSearch}: $it"
+                                                    } ?: strings.saveSearch,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            },
+                                            shape = MenuDefaults.itemShape(
+                                                0,
+                                                savedSearchMenuItemCount,
+                                            ).shape,
+                                            leadingIcon = {
+                                                Icon(
+                                                    if (sheet.editingSavedSearchName == null) {
+                                                        Icons.Filled.Add
+                                                    } else {
+                                                        Icons.Filled.Bookmark
+                                                    },
+                                                    contentDescription = null,
+                                                )
+                                            },
+                                            enabled = onSaveSearch != null && !sheet.saving,
+                                            onClick = { sheet.saveCurrentSearch(onSaveSearch) },
+                                        )
+                                        if (savedSearches.isEmpty()) {
+                                            DropdownMenuItem(
+                                                text = { Text(strings.noSavedSearches) },
+                                                shape = MenuDefaults.itemShape(
+                                                    1,
+                                                    savedSearchMenuItemCount,
+                                                ).shape,
+                                                enabled = false,
+                                                onClick = {},
+                                            )
+                                        } else {
+                                            savedSearches.forEachIndexed { index, savedSearch ->
+                                                DropdownMenuItem(
+                                                    text = {
+                                                        Text(
+                                                            savedSearch.name,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                        )
+                                                    },
+                                                    shape = MenuDefaults.itemShape(
+                                                        index + 1,
+                                                        savedSearchMenuItemCount,
+                                                    ).shape,
+                                                    leadingIcon = {
+                                                        Icon(
+                                                            Icons.Filled.Bookmark,
+                                                            contentDescription = null,
+                                                        )
+                                                    },
+                                                    trailingContent = {
+                                                        Row(
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                        ) {
+                                                            IconButton(
+                                                                shapes = IconButtonDefaults.shapes(),
+                                                                onClick = { sheet.showDetails(savedSearch) },
+                                                            ) {
+                                                                Icon(
+                                                                    Icons.Filled.Info,
+                                                                    "${strings.viewSavedSearch}: ${savedSearch.name}",
+                                                                )
+                                                            }
+                                                            IconButton(
+                                                                shapes = IconButtonDefaults.shapes(),
+                                                                enabled = onDeleteSavedSearch != null,
+                                                                onClick = {
+                                                                    sheet.deleteSavedSearch(savedSearch.name, onDeleteSavedSearch)
+                                                                },
+                                                            ) {
+                                                                Icon(
+                                                                    Icons.Filled.Delete,
+                                                                    "${strings.deleteSavedSearch}: ${savedSearch.name}",
+                                                                )
+                                                            }
+                                                        }
+                                                    },
+                                                    onClick = { sheet.applySavedSearch(savedSearch) },
+                                                )
+                                            }
+                                        }
+                                        sheet.savedSearchError?.let { error ->
+                                            DropdownMenuItem(
+                                                shape = MenuDefaults.itemShape(
+                                                    savedSearchMenuItemCount - 1,
+                                                    savedSearchMenuItemCount,
+                                                ).shape,
+                                                text = {
+                                                    Text(
+                                                        strings.error(error),
+                                                        color = MaterialTheme.colorScheme.error,
+                                                    )
+                                                },
+                                                enabled = false,
+                                                onClick = {},
+                                            )
+                                        }
+                                    }
+                                }
+                            },
+                            menuContent = { menuState ->
+                                DropdownMenuItem(
+                                    text = { Text(strings.savedSearches) },
+                                    leadingIcon = { Icon(Icons.Filled.Bookmark, contentDescription = null) },
+                                    onClick = {
+                                        menuState.dismiss()
+                                        sheet.savedSearchMenuExpanded = true
+                                    },
+                                )
+                            },
+                        )
+                        customItem(
+                            buttonGroupContent = {
+                                KaedeTooltip(strings.clearAllSearchAndFilters) {
+                                    FilledTonalIconButton(
+                                        modifier = Modifier.size(56.dp).animateWidth(clearSource),
+                                        interactionSource = clearSource,
+                                        shapes = IconButtonDefaults.shapes(),
+                                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                        ),
+                                        onClick = { sheet.clearAll() },
+                                    ) {
+                                        Icon(
+                                            Icons.Filled.Clear,
+                                            strings.clearAllSearchAndFilters,
+                                            Modifier.size(28.dp),
+                                        )
+                                    }
+                                }
+                            },
+                            menuContent = { menuState ->
+                                DropdownMenuItem(
+                                    text = { Text(strings.clearAllSearchAndFilters) },
+                                    leadingIcon = { Icon(Icons.Filled.Clear, contentDescription = null) },
+                                    onClick = {
+                                        menuState.dismiss()
+                                        sheet.clearAll()
+                                    },
+                                )
+                            },
+                        )
                     }
                 }
                 TextField(
@@ -388,6 +460,33 @@ internal fun GalleryFilterSheet(
                     leadingIcon = {
                         Icon(Icons.AutoMirrored.Filled.Label, contentDescription = null)
                     },
+                    // The search-term legend is the field's supporting text.
+                    supportingText = {
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth().testTag("GalleryFilterLegend"),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            listOf(
+                                Icons.Filled.Add to "${strings.includeAny} (#tag)",
+                                Icons.Filled.DoneAll to "${strings.includeAll} (+#tag)",
+                                Icons.Filled.Remove to "${strings.exclude} (-#tag)",
+                                Icons.Filled.Search to strings.fuzzySearchTerm,
+                                Icons.Filled.Check to strings.exactWordTerm,
+                            ).forEach { (icon, label) ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        icon,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(label)
+                                }
+                            }
+                        }
+                    },
                     shape = CircleShape,
                     colors = androidx.compose.material3.TextFieldDefaults.colors(
                         focusedIndicatorColor = Color.Transparent,
@@ -396,37 +495,7 @@ internal fun GalleryFilterSheet(
                     modifier = Modifier.fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                 )
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    listOf(
-                        Icons.Filled.Add to "${strings.includeAny} (#tag)",
-                        Icons.Filled.DoneAll to "${strings.includeAll} (+#tag)",
-                        Icons.Filled.Remove to "${strings.exclude} (-#tag)",
-                        Icons.Filled.Search to strings.fuzzySearchTerm,
-                        Icons.Filled.Check to strings.exactWordTerm,
-                    ).forEach { (icon, label) ->
-                        Row(
-                            modifier = Modifier.padding(horizontal = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                icon,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                label,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
+
                 state.categoriesError?.let {
                     Text(
                         strings.error(it),
@@ -441,11 +510,7 @@ internal fun GalleryFilterSheet(
                 } else if (state.categories.isEmpty()) {
                     Text(strings.noTags, modifier = Modifier.padding(16.dp))
                 } else {
-                    LazyColumn(
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                        contentPadding = PaddingValues(bottom = 24.dp),
-                    ) {
-                        state.categories.forEach { category ->
+                    val visibleCategories = state.categories.mapNotNull { category ->
                             val selectedFilterCount = category.options.count { option ->
                                 option.virtualFilter?.let { it in state.query.virtualFilters }
                                     ?: (
@@ -474,21 +539,37 @@ internal fun GalleryFilterSheet(
                                         )
                                     )
                             }
-                            if (options.isNotEmpty()) {
+                            if (options.isEmpty()) null else Triple(category, options, selectedFilterCount)
+                    }
+                    LazyColumn(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+                    ) {
+                        visibleCategories.forEachIndexed { categoryIndex, (category, options, selectedFilterCount) ->
                                 val expanded = sheet.isExpanded(category.path)
                                 item(key = "category:${category.path}") {
+                                    // One connected Expressive list: the group's ends are rounded and
+                                    // the categories between them are separated by the segmented gap.
+                                    val shapes = ListItemDefaults.segmentedShapes(
+                                        categoryIndex,
+                                        visibleCategories.size,
+                                    )
+                                    val chevronRotation by animateFloatAsState(
+                                        targetValue = if (expanded) 180f else 0f,
+                                        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                                    )
                                     Surface(
                                         modifier = Modifier.fillMaxWidth()
-                                            .padding(horizontal = 12.dp, vertical = 4.dp)
                                             .testTag("GalleryFilterCategorySurface"),
-                                        shape = MaterialTheme.shapes.large,
+                                        shape = shapes.shape,
                                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
                                     ) {
                                         Column {
                                             SegmentedListItem(
                                                 onClick = { sheet.toggleCategory(category.path) },
                                                 modifier = Modifier.fillMaxWidth(),
-                                                shapes = ListItemDefaults.segmentedShapes(0, 1),
+                                                shapes = shapes,
                                                 colors = ListItemDefaults.segmentedColors(
                                                     containerColor = Color.Transparent,
                                                 ),
@@ -500,12 +581,9 @@ internal fun GalleryFilterSheet(
                                                     ) {
                                                         FilterCountBadge(strings.optionCount(category.count))
                                                         Icon(
-                                                            imageVector = if (expanded) {
-                                                                Icons.Filled.ExpandLess
-                                                            } else {
-                                                                Icons.Filled.ExpandMore
-                                                            },
+                                                            imageVector = Icons.Filled.ExpandMore,
                                                             contentDescription = null,
+                                                            modifier = Modifier.rotate(chevronRotation),
                                                         )
                                                     }
                                                 },
@@ -523,7 +601,15 @@ internal fun GalleryFilterSheet(
                                                     Text(category.displayName)
                                                 }
                                             }
-                                            if (expanded) {
+                                            AnimatedVisibility(
+                                                visible = expanded,
+                                                enter = expandVertically(
+                                                    MaterialTheme.motionScheme.defaultSpatialSpec(),
+                                                ) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                                                exit = shrinkVertically(
+                                                    MaterialTheme.motionScheme.fastSpatialSpec(),
+                                                ) + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+                                            ) {
                                                 FlowRow(
                                                     modifier = Modifier.fillMaxWidth()
                                                         .padding(horizontal = 16.dp)
@@ -578,7 +664,6 @@ internal fun GalleryFilterSheet(
                                         }
                                     }
                                 }
-                            }
                         }
                     }
                 }

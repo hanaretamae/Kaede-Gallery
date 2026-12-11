@@ -1,5 +1,12 @@
 package com.hanaretamae.kaede.ui.gallery
 
+import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.SideEffect
@@ -212,6 +219,24 @@ class GalleryFilterSheetTest {
         val selectedSourceTagCount = compose.onNodeWithText("3", useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
         assertTrue(selectedSourceTagCount.right < sourceLabel.left)
+        // The categories form one connected Expressive list separated by the segmented gap.
+        val secondCategorySurface = compose.onAllNodesWithTag("GalleryFilterCategorySurface").get(1)
+            .fetchSemanticsNode().boundsInRoot
+        val segmentedGap = with(compose.density) { ListItemDefaults.SegmentedGap.toPx() }
+        assertEquals(segmentedGap, secondCategorySurface.top - categorySurface.bottom, 1f)
+        // The search-term legend is the tag field's supporting text, below its input.
+        val legend = compose.onNodeWithTag("GalleryFilterLegend", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue(legend.top > tagSearchField.top)
+        assertTrue(legend.bottom <= categorySurface.top)
+        // Expanding and collapsing a category animates its tags in and out.
+        fun sourceTagsShown() = compose.onAllNodesWithText("draft", useUnmergedTree = true)
+            .fetchSemanticsNodes().isNotEmpty()
+        val initiallyShown = sourceTagsShown()
+        compose.onNodeWithText("Source", useUnmergedTree = true).performClick()
+        compose.waitUntil(5_000) { sourceTagsShown() != initiallyShown }
+        compose.onNodeWithText("Source", useUnmergedTree = true).performClick()
+        compose.waitUntil(5_000) { sourceTagsShown() == initiallyShown }
         val searchAction = compose.onNodeWithContentDescription(strings.applySearch).fetchSemanticsNode().boundsInRoot
         val clearAction = compose.onNodeWithContentDescription(strings.clearAllSearchAndFilters).fetchSemanticsNode().boundsInRoot
         assertTrue(clearAction.right < windowWidth)
@@ -243,6 +268,39 @@ class GalleryFilterSheetTest {
         compose.onNodeWithContentDescription(strings.applySearch).performClick()
         compose.onNodeWithTag("GalleryFilterSheet").assertDoesNotExist()
         compose.onNodeWithContentDescription(strings.filters).assertIsDisplayed()
+    }
+
+    @Test
+    fun narrowGalleryAppBarMovesActionsIntoTheOverflowMenu() {
+        val repository = object : GalleryRepository {
+            override suspend fun queryPage(query: GalleryQuery) =
+                RepositoryResult.Success(GalleryPage(emptyList(), 0, query.offset))
+            override suspend fun categories(query: GalleryQuery) =
+                RepositoryResult.Success(emptyList<GalleryCategory>())
+            override suspend fun noteDetail(noteId: NoteId, safContent: ByteArray?) =
+                RepositoryResult.Success<GalleryNoteDetail?>(null)
+            override suspend fun notePath(noteId: NoteId) = RepositoryResult.Success<String?>(null)
+            override suspend fun mediaLocation(mediaId: MediaId) =
+                RepositoryResult.Success<String?>(null)
+            override suspend fun thumbnail(mediaId: MediaId, size: Int) =
+                RepositoryResult.Success<ByteArray?>(null)
+        }
+        var settingsOpened = false
+        compose.setContent {
+            val scope = rememberCoroutineScope()
+            val holder = remember { GalleryStateHolder(repository, scope) }
+            KaedeGalleryTheme(AppearanceSettings()) {
+                Box(Modifier.width(180.dp)) {
+                    GalleryScreen(holder, onEntrySelected = {}, onSettings = { settingsOpened = true })
+                }
+            }
+        }
+        val strings = EnglishGalleryStrings
+        compose.onNodeWithContentDescription(strings.filters).assertIsDisplayed()
+        compose.onNodeWithContentDescription(strings.settings).assertIsNotDisplayed()
+        compose.onNodeWithContentDescription(strings.moreActions).performClick()
+        compose.onNodeWithText(strings.settings).performClick()
+        compose.runOnIdle { assertTrue(settingsOpened) }
     }
 
     @Test
