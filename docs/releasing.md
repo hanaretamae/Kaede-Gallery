@@ -11,7 +11,7 @@ constraints. Never use a user's Vault as a release or test fixture.
 
 | Route | Output |
 | --- | --- |
-| Local production release with `tools/release.sh` | Signed universal, arm64-v8a, and x86_64 Android APKs; self-contained x86_64 and AArch64 Linux `.tar.zst` archives and AppImages; license materials, checksums, and a GitHub Release |
+| Local production release with `tools/release.sh` | Signed universal, arm64-v8a, and x86_64 Android APKs; self-contained x86_64 and AArch64 Linux AppImages; license materials, checksums, and a GitHub Release |
 | Manual Windows workflow with a release tag | Windows x64 and ARM64 ZIPs attached to an existing GitHub Release, with updated checksums |
 | Manual Windows workflow without a tag | Windows ZIP build artifacts without a GitHub Release attachment |
 | Optional Android/Linux workflow | Android debug APK and/or an AArch64 Linux bundle as temporary Actions artifacts |
@@ -56,7 +56,7 @@ installed for that toolchain. The release script runs the Rust workspace
 tests, Kotlin/JVM tests, Android release assembly and validation, and builds
 both Linux architectures. The AArch64 Linux package is cross-built from an
 x86_64 Linux host. Before publishing, the script runs
-`tools/test-linux-bundle.sh` on the Linux archives and AppImages: it checks the
+`tools/test-linux-bundle.sh` on the AppImages: it checks the
 launcher with the host store, with a mount inside it (as under `appimage-run`),
 and on a simulated host without Nix, and it starts each AppImage under Xvfb
 with a fictional vault and plays a video. The host therefore needs

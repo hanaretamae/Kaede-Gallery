@@ -230,7 +230,6 @@ key_dir=
 
 # Self-contained Linux executables (no Nix needed on the target machine).
 command -v nix >/dev/null || fail "Nix is required to build the Linux bundles"
-command -v zstd >/dev/null || fail "zstd is required to package the Linux bundles"
 appimagetool="$(nix build --no-link --print-out-paths ".#packages.x86_64-linux.appimagetool")" ||
   fail "could not build the pinned appimagetool"
 for arch in x86_64 aarch64; do
@@ -257,12 +256,6 @@ for arch in x86_64 aarch64; do
     fail "could not build the Linux $arch bundle"
   [[ -x $linux_bundle/kaede-gallery && -x $linux_bundle/libexec/bwrap ]] ||
     fail "the Linux $arch bundle is incomplete"
-  linux_name="kaede-gallery-$version-linux-$arch"
-  linux_stage="$dist_dir/$linux_name"
-  mkdir -p -- "$linux_stage"
-  cp -a -- "$linux_bundle/." "$linux_stage/"
-  chmod -R u+w -- "$linux_stage"
-
   appdir="$dist_dir/AppDir-$arch"
   mkdir -p -- "$appdir/usr/bin" "$appdir/usr/lib/kaede-gallery"
   cp -a -- "$linux_bundle/." "$appdir/usr/lib/kaede-gallery/"
@@ -289,17 +282,9 @@ for arch in x86_64 aarch64; do
     "$appdir" "$dist_dir/kaede-gallery-$version-linux-$arch.AppImage" ||
     fail "could not create the Linux $arch AppImage"
   rm -rf -- "$appdir"
-  cp -- LICENSE README.md THIRD_PARTY_NOTICES.md "$linux_stage/"
-  mkdir -p -- "$linux_stage/licenses"
-  cp -a kotlin/shared-assets/licenses/. "$linux_stage/licenses/"
-  tar -C "$dist_dir" --owner=0 --group=0 --numeric-owner -cf - "$linux_name" |
-    zstd -19 -T0 -q -o "$dist_dir/$linux_name.tar.zst" ||
-    fail "could not create the Linux $arch tar.zst archive"
-  rm -rf -- "$linux_stage"
 done
 # Check the Linux artifacts' launcher and start them with a fictional vault before publishing.
-tools/test-linux-bundle.sh "$dist_dir"/kaede-gallery-"$version"-linux-*.AppImage \
-  "$dist_dir"/kaede-gallery-"$version"-linux-*.tar.zst ||
+tools/test-linux-bundle.sh "$dist_dir"/kaede-gallery-"$version"-linux-*.AppImage ||
   fail "the Linux artifact tests failed"
 
 cp -- LICENSE "$dist_dir/kaede-gallery-LICENSE.txt"

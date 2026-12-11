@@ -3,6 +3,12 @@
 Release notes are drafted from implementation changes and verified results, then reviewed by the release owner.
 Release history before the English changelog began is in the Git history of `CHANGELOG.ja.md`.
 
+## [Unreleased]
+
+### Changed
+
+- Linux releases ship only AppImages; the `.tar.zst` archives, which held the same bundle, are no longer published. On a system without FUSE, start the AppImage with `--appimage-extract-and-run`, or unpack it once with `--appimage-extract`.
+
 ## [2.6.0] - Draft
 
 ### Changed

@@ -179,7 +179,7 @@ launcher and the runtime's other executables, including `jspawnhelper`, which
 starts subprocesses, use the target Nix runtime loader and libc path, so the
 bundle does not depend on a host ELF interpreter; the build JDK is not in the runtime closure.
 The distribution retains only Material Icons Extended classes referenced by its
-sources. Linux release archives and AppImages contain the package's Nix closure,
+sources. Linux releases ship only AppImages, which contain the package's Nix closure,
 a static bubblewrap, and a launcher (`packaging/linux/kaede-gallery`) that mounts
 the closure at `/nix/store` in an unprivileged mount namespace. The namespace
 keeps the host filesystem and the environment, so opened applications get the
@@ -192,7 +192,10 @@ falls back to the bundled store alone only if that fails. When neither `LOCALE_A
 launcher points the bundled glibc at `/usr/lib/locale` so the app follows the
 system language. The bundles require unprivileged user namespaces. The release
 script checks that FFmpeg and the GStreamer plugins are present and mpv is
-absent, and the archives include the third-party notices and license texts.
+absent, and the AppImages include the third-party notices and license texts.
+The AppImage runtime mounts the image with FUSE; on a host without it, the
+AppImage runs with `--appimage-extract-and-run` or is extracted with
+`--appimage-extract`.
 AppImages use the host Fontconfig configuration (defaulting to
 `/etc/fonts/fonts.conf`) and preserve explicit `FONTCONFIG_FILE` or
 `FONTCONFIG_PATH`, so CJK glyph availability depends on host fonts. The
