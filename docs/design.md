@@ -111,6 +111,15 @@ Vault-safe destination checks. Theme selection, pure-black surfaces, platform
 system-locale fallback, and Android dynamic-color scheme injection are wired at
 the shared app boundary.
 
+Android and desktop share the start, loading, and example-note screens and the
+steps of opening a Vault: loading settings, writing the tag settings the Rust
+core reads, opening the session, and saving the selection
+(`VaultSessionOpener` in `core:settings`). Code that needs the JVM file APIs
+on both platforms, such as the atomic private-file writes and the bounded
+settings-file reader, lives in `core:settings`'s `jvmAndAndroidMain` source
+set. Each platform still finds the Vault (SAF or a directory picker), releases
+what it holds for a replaced Vault, and opens its kind of session.
+
 **Android** provides SAF selection, bounded staged scans, private-index reuse on
 launch, explicit rescan, bounded image decoding, and a Media3 video player.
 Gallery thumbnails first request bounded provider-generated previews on API 29+,

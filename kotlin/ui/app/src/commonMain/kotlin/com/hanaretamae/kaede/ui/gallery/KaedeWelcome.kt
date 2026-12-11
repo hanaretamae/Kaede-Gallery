@@ -12,14 +12,27 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.hanaretamae.kaede.core.settings.AppearanceSettings
+import com.hanaretamae.kaede.core.settings.LanguagePreference
+import com.hanaretamae.kaede.core.settings.SettingsRepository
+import com.hanaretamae.kaede.core.settings.SettingsStateHolder
+import com.hanaretamae.kaede.core.settings.platformSystemLanguagePreference
+import com.hanaretamae.kaede.core.settings.resolve
 
 /**
  * The start screen shown before a Vault is selected, shared by Android and Desktop. Call it
@@ -79,5 +92,97 @@ fun KaedeWelcome(
                 }
             }
         }
+    }
+}
+
+/**
+ * The example note opened from the start screen, shown in the settings screen's example-only
+ * mode.
+ */
+@Composable
+fun KaedeWelcomeExample(
+    stateHolder: SettingsStateHolder,
+    appearance: AppearanceSettings,
+    dynamicColorScheme: ColorScheme?,
+    systemDarkTheme: Boolean?,
+    loadLicenseText: (String) -> String?,
+    onClose: () -> Unit,
+) {
+    val settingsState by stateHolder.state.collectAsState()
+    val language = (settingsState.settings?.appearance?.language ?: LanguagePreference.SYSTEM)
+        .resolve(platformSystemLanguagePreference())
+    KaedeGalleryTheme(
+        appearance = appearance,
+        dynamicColorScheme = dynamicColorScheme,
+        systemDarkTheme = systemDarkTheme,
+    ) {
+        GallerySettingsScreen(
+            stateHolder = stateHolder,
+            onClose = onClose,
+            strings = if (language == LanguagePreference.JAPANESE) {
+                JapaneseGallerySettingsStrings
+            } else {
+                EnglishGallerySettingsStrings
+            },
+            loadOnEnter = false,
+            disposeStateHolderOnExit = false,
+            loadLicenseText = loadLicenseText,
+            openExampleOnStart = true,
+            exampleOnly = true,
+        )
+    }
+}
+
+/** The app-wide settings state, loaded on first use and disposed with the composition. */
+@Composable
+fun rememberRootSettingsStateHolder(repository: SettingsRepository): SettingsStateHolder {
+    val scope = rememberCoroutineScope()
+    val holder = remember(repository, scope) { SettingsStateHolder(repository, scope) }
+    LaunchedEffect(holder) { holder.load() }
+    DisposableEffect(holder) { onDispose(holder::dispose) }
+    return holder
+}
+
+/** [KaedeWelcome] in the app theme, with the language resolved from [appearance]. */
+@Composable
+fun KaedeWelcomeScreen(
+    loading: Boolean,
+    error: String?,
+    appearance: AppearanceSettings,
+    dynamicColorScheme: ColorScheme?,
+    systemDarkTheme: Boolean?,
+    onChooseVault: () -> Unit,
+    onOpenExample: () -> Unit,
+) {
+    KaedeGalleryTheme(
+        appearance = appearance,
+        dynamicColorScheme = dynamicColorScheme,
+        systemDarkTheme = systemDarkTheme,
+    ) {
+        KaedeWelcome(
+            loading = loading,
+            error = error,
+            japanese = appearance.language.resolve(platformSystemLanguagePreference()) ==
+                LanguagePreference.JAPANESE,
+            onChooseVault = onChooseVault,
+            onOpenExample = onOpenExample,
+        )
+    }
+}
+
+/** The loading screen shown while the app restores or opens a Vault. */
+@Composable
+fun KaedeStartupLoadingScreen(
+    appearance: AppearanceSettings,
+    dynamicColorScheme: ColorScheme?,
+    systemDarkTheme: Boolean?,
+    vaultName: String? = null,
+) {
+    KaedeGalleryTheme(
+        appearance = appearance,
+        dynamicColorScheme = dynamicColorScheme,
+        systemDarkTheme = systemDarkTheme,
+    ) {
+        GalleryLoadingScreen(vaultName)
     }
 }

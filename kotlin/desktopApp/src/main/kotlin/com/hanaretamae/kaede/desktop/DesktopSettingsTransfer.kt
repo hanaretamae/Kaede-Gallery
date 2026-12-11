@@ -1,9 +1,8 @@
 package com.hanaretamae.kaede.desktop
 
 import com.hanaretamae.kaede.core.settings.SettingsTransferCodec
-import java.io.ByteArrayOutputStream
+import com.hanaretamae.kaede.core.settings.readSettingsTransferFile
 import java.io.IOException
-import java.nio.charset.CodingErrorAction
 import java.nio.charset.StandardCharsets
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
@@ -11,37 +10,13 @@ import java.nio.file.LinkOption
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.PosixFilePermissions
-import java.nio.ByteBuffer
 
 internal object DesktopSettingsTransfer {
     fun read(path: Path): String {
         require(!Files.isSymbolicLink(path))
         require(Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS))
         require(Files.size(path) <= SettingsTransferCodec.MAX_BYTES)
-        val bytes = Files.newInputStream(path).use { input ->
-            ByteArrayOutputStream().use { output ->
-                val buffer = ByteArray(1024)
-                var total = 0
-                while (true) {
-                    val count = input.read(
-                        buffer,
-                        0,
-                        minOf(buffer.size, SettingsTransferCodec.MAX_BYTES + 1 - total),
-                    )
-                    if (count < 0) break
-                    if (count == 0) throw IOException("Settings file could not be read.")
-                    total += count
-                    require(total <= SettingsTransferCodec.MAX_BYTES)
-                    output.write(buffer, 0, count)
-                }
-                output.toByteArray()
-            }
-        }
-        return StandardCharsets.UTF_8.newDecoder()
-            .onMalformedInput(CodingErrorAction.REPORT)
-            .onUnmappableCharacter(CodingErrorAction.REPORT)
-            .decode(ByteBuffer.wrap(bytes))
-            .toString()
+        return Files.newInputStream(path).use(::readSettingsTransferFile)
     }
 
     fun write(path: Path, content: String, vaultPath: Path) {

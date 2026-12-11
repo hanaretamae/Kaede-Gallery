@@ -42,30 +42,26 @@ import com.hanaretamae.kaede.core.repository.RepositoryError
 import com.hanaretamae.kaede.core.repository.RepositoryResult
 import com.hanaretamae.kaede.core.rust.RustGallerySessionRepository
 import com.hanaretamae.kaede.core.rust.RustVaultSelectionRepository
-import com.hanaretamae.kaede.core.settings.LanguagePreference
-import com.hanaretamae.kaede.core.settings.GalleryTagPrefixesCodec
-import com.hanaretamae.kaede.core.settings.GalleryTagCategoryCodec
+import com.hanaretamae.kaede.core.settings.PrivateDataFiles
 import com.hanaretamae.kaede.core.settings.SettingsRepository
-import com.hanaretamae.kaede.core.settings.SettingsStateHolder
+import com.hanaretamae.kaede.core.settings.VaultOpenResult
+import com.hanaretamae.kaede.core.settings.VaultSessionOpener
 import com.hanaretamae.kaede.core.settings.platformSystemLanguagePreference
 import com.hanaretamae.kaede.core.settings.resolve
 import com.hanaretamae.kaede.ui.gallery.KaedeGalleryApp
-import com.hanaretamae.kaede.ui.gallery.KaedeGalleryTheme
-import com.hanaretamae.kaede.ui.gallery.GallerySettingsScreen
-import com.hanaretamae.kaede.ui.gallery.EnglishGallerySettingsStrings
-import com.hanaretamae.kaede.ui.gallery.JapaneseGallerySettingsStrings
+import com.hanaretamae.kaede.ui.gallery.KaedeStartupLoadingScreen
+import com.hanaretamae.kaede.ui.gallery.KaedeWelcomeExample
+import com.hanaretamae.kaede.ui.gallery.KaedeWelcomeScreen
+import com.hanaretamae.kaede.ui.gallery.rememberRootSettingsStateHolder
 
 import java.awt.Desktop
 import java.awt.Dimension
 import java.awt.event.ComponentAdapter
 import java.awt.event.ComponentEvent
 import java.io.IOException
+import java.io.File
 import java.nio.file.Files
-import java.nio.file.LinkOption
 import java.nio.file.InvalidPathException
-import java.nio.file.StandardCopyOption
-import java.nio.file.StandardOpenOption
-import java.nio.file.attribute.PosixFilePermissions
 import java.net.URI
 import java.net.URISyntaxException
 import java.nio.file.Path
@@ -317,14 +313,11 @@ private fun DesktopApplication(
     val settingsRepository: SettingsRepository = remember(privateData) {
         DesktopSettingsRepository(Path.of(privateData, DESKTOP_SETTINGS_FILE_NAME))
     }
-    val rootSettingsStateHolder = remember(settingsRepository, scope) {
-        SettingsStateHolder(settingsRepository, scope)
+    val vaultOpener = remember(vaultRepository, settingsRepository, privateData) {
+        VaultSessionOpener(vaultRepository, settingsRepository, privateData)
     }
+    val rootSettingsStateHolder = rememberRootSettingsStateHolder(settingsRepository)
     val rootSettingsState by rootSettingsStateHolder.state.collectAsState()
-    LaunchedEffect(rootSettingsStateHolder) { rootSettingsStateHolder.load() }
-    DisposableEffect(rootSettingsStateHolder) {
-        onDispose(rootSettingsStateHolder::dispose)
-    }
     var session by remember { mutableStateOf<GallerySessionHandle?>(null) }
     var vaultPath by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
@@ -353,7 +346,7 @@ private fun DesktopApplication(
             return
         }
         error = null
-        val previousPath = when (val previous = vaultRepository.loadSelected(privateData)) {
+        val previousPath = when (val previous = vaultOpener.selectedVault()) {
             is RepositoryResult.Failure -> {
                 loading = false
                 error = platformStrings.repositoryError(previous.error)
@@ -365,7 +358,7 @@ private fun DesktopApplication(
             session?.close()
             session = null
             vaultPath = null
-            when (val forgotten = vaultRepository.clearSelectedData(privateData, previousPath)) {
+            when (val forgotten = vaultOpener.forget(previousPath)) {
                 is RepositoryResult.Failure -> {
                     loading = false
                     error = platformStrings.repositoryError(forgotten.error)
@@ -374,69 +367,33 @@ private fun DesktopApplication(
                 is RepositoryResult.Success -> Unit
             }
         }
-        val gallerySettings = when (val loaded = settingsRepository.load()) {
-            is RepositoryResult.Failure -> {
-                loading = false
-                error = platformStrings.repositoryError(loaded.error)
-                return
-            }
-            is RepositoryResult.Success -> loaded.value
-        }
-        startupAppearance = gallerySettings.appearance
-        val galleryTagSettingsFile = Path.of(privateData, "gallery-tag-settings.json")
-        if (
-            gallerySettings.galleryTagPrefixes != GalleryTagPrefixesCodec.DEFAULT_PREFIXES ||
-            gallerySettings.tagSettingsJson != null ||
-            Files.exists(galleryTagSettingsFile, LinkOption.NOFOLLOW_LINKS)
-        ) {
-            when (
-                val written = persistRustTagSettings(
-                    Path.of(privateData),
-                    gallerySettings.galleryTagPrefixes,
-                    gallerySettings.tagSettingsJson,
-                )
-            ) {
-                is RepositoryResult.Failure -> {
-                    loading = false
-                    error = platformStrings.repositoryError(written.error)
-                    return
-                }
-                is RepositoryResult.Success -> Unit
-            }
-        }
-        when (
-            val opened = sessionRepository.openFilesystem(
+        val result = vaultOpener.open(path) {
+            sessionRepository.openFilesystem(
                 privateDataDirectory = privateData,
                 vaultPath = path,
-                indexPath = Path.of(privateData, "gallery.sqlite").toString(),
-                thumbnailCachePath = Path.of(privateData, "thumbnails").toString(),
+                indexPath = vaultOpener.indexPath,
+                thumbnailCachePath = vaultOpener.thumbnailCachePath,
                 performScan = false,
             )
-        ) {
-            is RepositoryResult.Failure -> {
+        }
+        when (result) {
+            is VaultOpenResult.Failed -> {
+                result.settings?.let { startupAppearance = it.appearance }
                 loading = false
-                error = platformStrings.repositoryError(opened.error)
+                error = platformStrings.repositoryError(result.error)
             }
-            is RepositoryResult.Success -> when (
-                val saved = vaultRepository.saveSelected(privateData, path)
-            ) {
-                is RepositoryResult.Failure -> {
-                    opened.value.close()
-                    loading = false
-                    error = platformStrings.repositoryError(saved.error)
-                }
-                is RepositoryResult.Success -> {
-                    session = DesktopSessionHandle(opened.value)
-                    vaultPath = path
-                    initialScanRequired = performScan
-                    loading = false
-                }
+            is VaultOpenResult.Opened -> {
+                startupAppearance = result.settings.appearance
+                session = DesktopSessionHandle(result.session)
+                vaultPath = path
+                initialScanRequired = performScan
+                loading = false
             }
         }
     }
 
     LaunchedEffect(vaultRepository, privateData) {
-        when (val selected = vaultRepository.loadSelected(privateData)) {
+        when (val selected = vaultOpener.selectedVault()) {
             is RepositoryResult.Failure -> {
                 error = platformStrings.repositoryError(selected.error)
                 loading = false
@@ -448,8 +405,7 @@ private fun DesktopApplication(
                     loading = false
                     vaultSelectionResolved = true
                 } else {
-                    val indexExists = Path.of(privateData, "gallery.sqlite").toFile().isFile
-                    openVault(selectedPath, performScan = !indexExists)
+                    openVault(selectedPath, performScan = !vaultOpener.indexExists)
                     vaultSelectionResolved = true
                 }
             }
@@ -476,48 +432,35 @@ private fun DesktopApplication(
     }
 
     if (activeSession == null || vaultPath == null) {
+        val startupColorScheme = desktopSystemColorScheme(
+            portalAppearance.accentColor,
+            desktopDarkTheme(appearance.theme, systemDarkTheme),
+        )
         if (!vaultSelectionResolved || loading ||
             (rootSettingsState.loading && rootSettingsState.settings == null)
         ) {
-            DesktopStartupLoading(
-                openingVaultName,
-                appearance,
-                portalAppearance,
+            KaedeStartupLoadingScreen(
+                appearance = appearance,
+                dynamicColorScheme = startupColorScheme,
+                systemDarkTheme = portalAppearance.darkTheme,
+                vaultName = openingVaultName,
             )
         } else if (showWelcomeExample) {
-            val activeSettingsLanguage = (
-                rootSettingsState.settings?.appearance?.language ?: LanguagePreference.SYSTEM
-                )
-                .resolve(platformSystemLanguagePreference())
-            KaedeGalleryTheme(
+            KaedeWelcomeExample(
+                stateHolder = rootSettingsStateHolder,
                 appearance = appearance,
-                dynamicColorScheme = desktopSystemColorScheme(
-                    portalAppearance.accentColor,
-                    desktopDarkTheme(appearance.theme, systemDarkTheme),
-                ),
+                dynamicColorScheme = startupColorScheme,
                 systemDarkTheme = portalAppearance.darkTheme,
-            ) {
-                GallerySettingsScreen(
-                    stateHolder = rootSettingsStateHolder,
-                    onClose = { showWelcomeExample = false },
-                    strings = if (activeSettingsLanguage == LanguagePreference.JAPANESE) {
-                        JapaneseGallerySettingsStrings
-                    } else {
-                        EnglishGallerySettingsStrings
-                    },
-                    loadOnEnter = false,
-                    disposeStateHolderOnExit = false,
-                    loadLicenseText = ::loadDesktopLicenseText,
-                    openExampleOnStart = true,
-                    exampleOnly = true,
-                )
-            }
+                loadLicenseText = ::loadDesktopLicenseText,
+                onClose = { showWelcomeExample = false },
+            )
         } else {
-            DesktopWelcome(
+            KaedeWelcomeScreen(
                 loading = loading,
                 error = error,
-                systemAppearance = portalAppearance,
                 appearance = appearance,
+                dynamicColorScheme = startupColorScheme,
+                systemDarkTheme = portalAppearance.darkTheme,
                 onOpenExample = { showWelcomeExample = true },
                 onChooseVault = {
                     scope.launch {
@@ -690,8 +633,8 @@ private fun DesktopApplication(
             },
             onRustTagSettingsChanged = { settings ->
                 when (
-                    val written = persistRustTagSettings(
-                        Path.of(privateData),
+                    val written = PrivateDataFiles.writeRustTagSettings(
+                        File(privateData),
                         settings.galleryTagPrefixes,
                         settings.tagSettingsJson,
                     )
@@ -718,16 +661,11 @@ private fun DesktopApplication(
                 if (selectedPath == null) {
                     RepositoryResult.Failure(RepositoryError.VAULT_UNAVAILABLE)
                 } else {
-                    when (
-                        val forgotten = vaultRepository.clearSelectedData(
-                            privateData,
-                            selectedPath,
-                        )
-                    ) {
+                    when (val forgotten = vaultOpener.forget(selectedPath)) {
                         is RepositoryResult.Failure -> {
                             openVault(
                                 selectedPath,
-                                performScan = !Path.of(privateData, "gallery.sqlite").toFile().isFile,
+                                performScan = !vaultOpener.indexExists,
                                 force = true,
                             )
                             RepositoryResult.Failure(forgotten.error)
@@ -766,77 +704,6 @@ private fun privateDataDirectory(): Path {
             ?: Path.of(System.getProperty("user.home"), ".local", "share")
     }
     return base.resolve("KaedeGallery").toAbsolutePath().normalize()
-}
-
-private suspend fun persistRustTagSettings(
-    privateDataDirectory: Path,
-    prefixes: List<String>,
-    tagSettingsJson: String?,
-): RepositoryResult<Unit> = withContext(Dispatchers.IO) {
-    var temporary: Path? = null
-    try {
-        val directory = privateDataDirectory.toAbsolutePath().normalize()
-        if (Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) {
-            if (
-                Files.isSymbolicLink(directory) ||
-                !Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)
-            ) {
-                return@withContext RepositoryResult.Failure(RepositoryError.STORAGE_UNAVAILABLE)
-            }
-        } else {
-            Files.createDirectories(directory)
-        }
-        if (
-            Files.isSymbolicLink(directory) ||
-            !Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)
-        ) {
-            return@withContext RepositoryResult.Failure(RepositoryError.STORAGE_UNAVAILABLE)
-        }
-        val target = directory.resolve("gallery-tag-settings.json")
-        if (
-            Files.exists(target, LinkOption.NOFOLLOW_LINKS) &&
-            (Files.isSymbolicLink(target) || !Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS))
-        ) {
-            return@withContext RepositoryResult.Failure(RepositoryError.STORAGE_UNAVAILABLE)
-        }
-        val content = try {
-            GalleryTagCategoryCodec.encodeRustSettings(prefixes, tagSettingsJson)
-                .toByteArray(Charsets.UTF_8)
-        } catch (_: IllegalArgumentException) {
-            return@withContext RepositoryResult.Failure(RepositoryError.INVALID_REQUEST)
-        }
-        if (content.size > GalleryTagPrefixesCodec.MAX_ENCODED_LENGTH) {
-            return@withContext RepositoryResult.Failure(RepositoryError.INVALID_REQUEST)
-        }
-        val temp = Files.createTempFile(directory, ".tag-settings-", ".tmp")
-        temporary = temp
-        try {
-            Files.setPosixFilePermissions(
-                temp,
-                PosixFilePermissions.fromString("rw-------"),
-            )
-            Files.setPosixFilePermissions(
-                directory,
-                PosixFilePermissions.fromString("rwx------"),
-            )
-        } catch (_: UnsupportedOperationException) {
-        }
-        Files.write(temp, content, StandardOpenOption.WRITE)
-        Files.move(
-            temp,
-            target,
-            StandardCopyOption.ATOMIC_MOVE,
-            StandardCopyOption.REPLACE_EXISTING,
-        )
-        temporary = null
-        RepositoryResult.Success(Unit)
-    } catch (_: IOException) {
-        temporary?.let(Files::deleteIfExists)
-        RepositoryResult.Failure(RepositoryError.STORAGE_UNAVAILABLE)
-    } catch (_: SecurityException) {
-        temporary?.let(Files::deleteIfExists)
-        RepositoryResult.Failure(RepositoryError.STORAGE_UNAVAILABLE)
-    }
 }
 
 private const val AOT_TRAINING_STEP_MILLIS = 2_500L

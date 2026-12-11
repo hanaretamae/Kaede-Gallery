@@ -11,7 +11,6 @@ import android.provider.DocumentsContract
 import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
-import android.system.Os
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -46,18 +45,18 @@ import com.hanaretamae.kaede.core.rust.RustGallerySessionRepository
 import com.hanaretamae.kaede.core.rust.RustVaultSelectionRepository
 import com.hanaretamae.kaede.core.settings.AndroidSettingsRepository
 import com.hanaretamae.kaede.core.settings.AppearanceSettings
-import com.hanaretamae.kaede.core.settings.LanguagePreference
-import com.hanaretamae.kaede.core.settings.GalleryTagCategoryCodec
-import com.hanaretamae.kaede.core.settings.GalleryTagPrefixesCodec
+import com.hanaretamae.kaede.core.settings.PrivateDataFiles
 import com.hanaretamae.kaede.core.settings.SettingsRepository
-import com.hanaretamae.kaede.core.settings.SettingsStateHolder
+import com.hanaretamae.kaede.core.settings.VaultOpenResult
+import com.hanaretamae.kaede.core.settings.VaultSessionOpener
+import com.hanaretamae.kaede.core.settings.readSettingsTransferFile
+import com.hanaretamae.kaede.ui.gallery.KaedeStartupLoadingScreen
+import com.hanaretamae.kaede.ui.gallery.KaedeWelcomeExample
+import com.hanaretamae.kaede.ui.gallery.KaedeWelcomeScreen
+import com.hanaretamae.kaede.ui.gallery.rememberRootSettingsStateHolder
 import com.hanaretamae.kaede.core.settings.ThemePreference
 import com.hanaretamae.kaede.ui.gallery.GalleryViewerMediaState
-import com.hanaretamae.kaede.ui.gallery.KaedeGalleryTheme
 import com.hanaretamae.kaede.ui.gallery.KaedeGalleryApp
-import com.hanaretamae.kaede.ui.gallery.GallerySettingsScreen
-import com.hanaretamae.kaede.ui.gallery.EnglishGallerySettingsStrings
-import com.hanaretamae.kaede.ui.gallery.JapaneseGallerySettingsStrings
 import com.hanaretamae.kaede.ui.gallery.galleryPlatformStrings
 import com.hanaretamae.kaede.ui.gallery.androidDynamicColorScheme
 import com.hanaretamae.kaede.core.settings.platformSystemLanguagePreference
@@ -68,12 +67,7 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.withContext
 import java.io.IOException
-import java.io.ByteArrayOutputStream
 import java.io.File
-import java.io.FileOutputStream
-import java.util.UUID
-import java.nio.ByteBuffer
-import java.nio.charset.CodingErrorAction
 
 class MainActivity : ComponentActivity() {
     @Volatile
@@ -125,16 +119,20 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
     val settingsRepository: SettingsRepository = remember(context) {
         AndroidSettingsRepository(context)
     }
-    val rootSettingsStateHolder = remember(settingsRepository, scope) {
-        SettingsStateHolder(settingsRepository, scope)
-    }
+    val rootSettingsStateHolder = rememberRootSettingsStateHolder(settingsRepository)
     val rootSettingsState by rootSettingsStateHolder.state.collectAsState()
-    LaunchedEffect(rootSettingsStateHolder) { rootSettingsStateHolder.load() }
-    DisposableEffect(rootSettingsStateHolder) {
-        onDispose(rootSettingsStateHolder::dispose)
-    }
     val privateDataDirectory = remember(context) {
         context.filesDir.resolve("kaede-gallery").absolutePath
+    }
+    val vaultOpener = remember(vaultRepository, settingsRepository, privateDataDirectory) {
+        VaultSessionOpener(vaultRepository, settingsRepository, privateDataDirectory)
+    }
+    val loadLicenseText: (String) -> String? = { assetPath ->
+        try {
+            context.assets.open(assetPath).bufferedReader().use { it.readText() }
+        } catch (_: IOException) {
+            null
+        }
     }
     var selectedVault by remember { mutableStateOf<String?>(null) }
     var session by remember { mutableStateOf<GallerySessionHandle?>(null) }
@@ -204,34 +202,9 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
             scope.launch {
                 try {
                     val content = withContext(Dispatchers.IO) {
-                        activity.contentResolver.openInputStream(uri)?.use { input ->
-                            val bytes = ByteArrayOutputStream().use { output ->
-                                val buffer = ByteArray(1024)
-                                var total = 0
-                                while (true) {
-                                    val count = input.read(
-                                        buffer,
-                                        0,
-                                        minOf(buffer.size, 16 * 1024 + 1 - total),
-                                    )
-                                    if (count < 0) break
-                                    if (count == 0) {
-                                        throw IOException("Settings file could not be read.")
-                                    }
-                                    total += count
-                                    if (total > 16 * 1024) {
-                                        throw IOException("Settings file exceeds size limit.")
-                                    }
-                                    output.write(buffer, 0, count)
-                                }
-                                output.toByteArray()
-                            }
-                            Charsets.UTF_8.newDecoder()
-                                .onMalformedInput(CodingErrorAction.REPORT)
-                                .onUnmappableCharacter(CodingErrorAction.REPORT)
-                                .decode(ByteBuffer.wrap(bytes))
-                                .toString()
-                        } ?: throw IOException("Settings file could not be opened.")
+                        activity.contentResolver.openInputStream(uri)
+                            ?.use(::readSettingsTransferFile)
+                            ?: throw IOException("Settings file could not be opened.")
                     }
                     accept(content)
                 } catch (_: IOException) {
@@ -329,7 +302,7 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
         }
         loading = true
         error = null
-        val previous = when (val selected = vaultRepository.loadSelected(privateDataDirectory)) {
+        val previous = when (val selected = vaultOpener.selectedVault()) {
             is RepositoryResult.Failure -> {
                 error = platformStrings.repositoryError(selected.error)
                 loading = false
@@ -391,12 +364,7 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
                 loading = false
                 return
             }
-            when (
-                val forgotten = vaultRepository.clearSelectedData(
-                    privateDataDirectory,
-                    previous,
-                )
-            ) {
+            when (val forgotten = vaultOpener.forget(previous)) {
                 is RepositoryResult.Failure -> {
                     error = platformStrings.repositoryError(forgotten.error)
                     loading = false
@@ -415,72 +383,36 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
                 return
             }
         }
-        val gallerySettings = when (val loaded = settingsRepository.load()) {
-            is RepositoryResult.Failure -> {
-                error = platformStrings.repositoryError(loaded.error)
-                loading = false
-                return
-            }
-            is RepositoryResult.Success -> loaded.value
+        val result = vaultOpener.open(vaultUri) {
+            sessionRepository.openSaf(
+                privateDataDirectory = privateDataDirectory,
+                vaultUri = vaultUri,
+                indexPath = vaultOpener.indexPath,
+                thumbnailCachePath = vaultOpener.thumbnailCachePath,
+                filePaths = snapshot?.filePaths.orEmpty(),
+                batches = snapshot?.batches ?: emptyFlow(),
+                performScan = performScan,
+            )
         }
-        startupAppearance = gallerySettings.appearance
-        val galleryTagSettingsFile = File(privateDataDirectory, "gallery-tag-settings.json")
-        if (
-            gallerySettings.galleryTagPrefixes != GalleryTagPrefixesCodec.DEFAULT_PREFIXES ||
-            gallerySettings.tagSettingsJson != null ||
-            galleryTagSettingsFile.exists()
-        ) {
-            when (
-                val written = persistRustTagSettings(
-                    context,
-                    privateDataDirectory,
-                    gallerySettings.galleryTagPrefixes,
-                    gallerySettings.tagSettingsJson,
-                )
-            ) {
-                is RepositoryResult.Failure -> {
-                    error = platformStrings.repositoryError(written.error)
-                    loading = false
-                    return
-                }
-                is RepositoryResult.Success -> Unit
-            }
-        }
-        val opened = sessionRepository.openSaf(
-            privateDataDirectory = privateDataDirectory,
-            vaultUri = vaultUri,
-            indexPath = "$privateDataDirectory/gallery.sqlite",
-            thumbnailCachePath = "$privateDataDirectory/thumbnails",
-            filePaths = snapshot?.filePaths.orEmpty(),
-            batches = snapshot?.batches ?: emptyFlow(),
-            performScan = performScan,
-        )
-        when (opened) {
-            is RepositoryResult.Failure -> {
-                error = platformStrings.repositoryError(opened.error)
+        when (result) {
+            is VaultOpenResult.Failed -> {
+                result.settings?.let { startupAppearance = it.appearance }
+                error = platformStrings.repositoryError(result.error)
                 loading = false
             }
-            is RepositoryResult.Success -> {
-                when (val saved = vaultRepository.saveSelected(privateDataDirectory, vaultUri)) {
-                    is RepositoryResult.Failure -> {
-                        opened.value.close()
-                        error = platformStrings.repositoryError(saved.error)
-                        loading = false
-                    }
-                    is RepositoryResult.Success -> {
-                        session?.close()
-                        session = AndroidSessionHandle(opened.value, scanner, Uri.parse(vaultUri))
-                        selectedVault = vaultUri
-                        loading = false
-                    }
-                }
+            is VaultOpenResult.Opened -> {
+                startupAppearance = result.settings.appearance
+                session?.close()
+                session = AndroidSessionHandle(result.session, scanner, Uri.parse(vaultUri))
+                selectedVault = vaultUri
+                loading = false
             }
         }
     }
 
     suspend fun cancelVaultSwitch(uri: Uri) {
         pendingVaultUri = null
-        val selected = vaultRepository.loadSelected(privateDataDirectory)
+        val selected = vaultOpener.selectedVault()
         if (selected is RepositoryResult.Success && selected.value != uri.toString()) {
             try {
                 activity.contentResolver.releasePersistableUriPermission(
@@ -507,15 +439,13 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
                     Intent.FLAG_GRANT_READ_URI_PERMISSION,
                 )
                 scope.launch {
-                    val previous = vaultRepository.loadSelected(privateDataDirectory)
+                    val previous = vaultOpener.selectedVault()
                     if (previous is RepositoryResult.Failure) {
                         error = platformStrings.repositoryError(previous.error)
                     } else {
                         val isSameVault =
                             (previous as RepositoryResult.Success).value == uri.toString()
-                        val indexExists =
-                            context.filesDir.resolve("kaede-gallery/gallery.sqlite").isFile
-                        openVault(uri, performScan = !isSameVault || !indexExists)
+                        openVault(uri, performScan = !isSameVault || !vaultOpener.indexExists)
                     }
                 }
             } catch (_: SecurityException) {
@@ -533,7 +463,7 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
             }
             is RepositoryResult.Success -> startupAppearance = loaded.value.appearance
         }
-        when (val selected = vaultRepository.loadSelected(privateDataDirectory)) {
+        when (val selected = vaultOpener.selectedVault()) {
             is RepositoryResult.Failure -> {
                 error = platformStrings.repositoryError(selected.error)
                 loading = false
@@ -546,9 +476,7 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
                     error = platformStrings.folderPermissionUnavailable
                     loading = false
                 } else {
-                    val indexExists =
-                        context.filesDir.resolve("kaede-gallery/gallery.sqlite").isFile
-                    openVault(Uri.parse(selected.value), performScan = !indexExists)
+                    openVault(Uri.parse(selected.value), performScan = !vaultOpener.indexExists)
                 }
             }
         }
@@ -592,7 +520,11 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
     if ((loading && error == null) ||
         (rootSettingsState.loading && rootSettingsState.settings == null)
     ) {
-        VaultRestoringScreen(startupAppearance)
+        KaedeStartupLoadingScreen(
+            appearance = startupAppearance,
+            dynamicColorScheme = androidDynamicColorScheme(context, startupAppearance.theme),
+            systemDarkTheme = null,
+        )
     } else if (activeSession == null || activeVault == null) {
         SideEffect(onStartupReady)
         SideEffect {
@@ -604,40 +536,22 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
         }
         if (showWelcomeExample) {
             val appearance = rootSettingsState.settings?.appearance ?: startupAppearance
-            val activeSettingsLanguage = (
-                rootSettingsState.settings?.appearance?.language ?: LanguagePreference.SYSTEM
-                )
-                .resolve(platformSystemLanguagePreference())
-            KaedeGalleryTheme(
+            KaedeWelcomeExample(
+                stateHolder = rootSettingsStateHolder,
                 appearance = appearance,
                 dynamicColorScheme = androidDynamicColorScheme(context, appearance.theme),
-            ) {
-                GallerySettingsScreen(
-                    stateHolder = rootSettingsStateHolder,
-                    onClose = { showWelcomeExample = false },
-                    strings = if (activeSettingsLanguage == LanguagePreference.JAPANESE) {
-                        JapaneseGallerySettingsStrings
-                    } else {
-                        EnglishGallerySettingsStrings
-                    },
-                    loadOnEnter = false,
-                    disposeStateHolderOnExit = false,
-                    openExampleOnStart = showWelcomeExample,
-                    exampleOnly = showWelcomeExample,
-                    loadLicenseText = { assetPath ->
-                        try {
-                            context.assets.open(assetPath).bufferedReader().use { it.readText() }
-                        } catch (_: IOException) {
-                            null
-                        }
-                    },
-                )
-            }
+                systemDarkTheme = null,
+                loadLicenseText = loadLicenseText,
+                onClose = { showWelcomeExample = false },
+            )
         } else {
-            WelcomeScreen(
+            val appearance = rootSettingsState.settings?.appearance ?: startupAppearance
+            KaedeWelcomeScreen(
                 loading = loading,
                 error = error,
-                appearance = rootSettingsState.settings?.appearance ?: startupAppearance,
+                appearance = appearance,
+                dynamicColorScheme = androidDynamicColorScheme(context, appearance.theme),
+                systemDarkTheme = null,
                 onChooseVault = { vaultPicker.launch(null) },
                 onOpenExample = { showWelcomeExample = true },
             )
@@ -778,13 +692,7 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
                     }
                 }
             },
-            loadLicenseText = { assetPath ->
-                try {
-                    context.assets.open(assetPath).bufferedReader().use { it.readText() }
-                } catch (_: IOException) {
-                    null
-                }
-            },
+            loadLicenseText = loadLicenseText,
             onExternalLink = { target ->
                 val uri = Uri.parse(target)
                 if (uri.scheme in setOf("http", "https", "obsidian")) {
@@ -821,9 +729,8 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
             },
             onRustTagSettingsChanged = { settings ->
                 when (
-                    val written = persistRustTagSettings(
-                        context,
-                        privateDataDirectory,
+                    val written = PrivateDataFiles.writeRustTagSettings(
+                        File(privateDataDirectory),
                         settings.galleryTagPrefixes,
                         settings.tagSettingsJson,
                     )
@@ -849,17 +756,11 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
                 val selectedUri = activeVault
                 session?.close()
                 session = null
-                when (
-                    val forgotten = vaultRepository.clearSelectedData(
-                        privateDataDirectory,
-                        selectedUri,
-                    )
-                ) {
+                when (val forgotten = vaultOpener.forget(selectedUri)) {
                     is RepositoryResult.Failure -> {
                         openVault(
                             vaultUri,
-                            performScan = !context.filesDir
-                                .resolve("kaede-gallery/gallery.sqlite").isFile,
+                            performScan = !vaultOpener.indexExists,
                         )
                         RepositoryResult.Failure(forgotten.error)
                     }
@@ -888,13 +789,7 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
                     }
                 }
             },
-            systemLanguage = if (
-                java.util.Locale.getDefault().language.equals("ja", ignoreCase = true)
-            ) {
-                LanguagePreference.JAPANESE
-            } else {
-                LanguagePreference.ENGLISH
-            },
+            systemLanguage = platformSystemLanguagePreference(),
         )
     }
 }
@@ -918,66 +813,4 @@ private suspend fun rescanSafVault(
     RepositoryResult.Failure(RepositoryError.VAULT_UNAVAILABLE)
 } catch (_: SecurityException) {
     RepositoryResult.Failure(RepositoryError.VAULT_UNAVAILABLE)
-}
-
-private suspend fun persistRustTagSettings(
-    context: Context,
-    privateDataDirectory: String,
-    prefixes: List<String>,
-    tagSettingsJson: String?,
-): RepositoryResult<Unit> = withContext(Dispatchers.IO) {
-    var temporary: File? = null
-    try {
-        val filesRoot = context.filesDir.canonicalFile
-        val expectedDirectory = File(filesRoot, "kaede-gallery")
-        val directory = File(privateDataDirectory).canonicalFile
-        if (directory != expectedDirectory) {
-            return@withContext RepositoryResult.Failure(RepositoryError.STORAGE_UNAVAILABLE)
-        }
-        if (!directory.exists() && !directory.mkdir()) {
-            return@withContext RepositoryResult.Failure(RepositoryError.STORAGE_UNAVAILABLE)
-        }
-        if (
-            !directory.isDirectory ||
-            directory.canonicalFile != expectedDirectory ||
-            directory.canonicalFile.parentFile != filesRoot
-        ) {
-            return@withContext RepositoryResult.Failure(RepositoryError.STORAGE_UNAVAILABLE)
-        }
-        val target = File(directory, "gallery-tag-settings.json")
-        if (
-            target.exists() &&
-            (!target.isFile || target.canonicalFile != target.absoluteFile)
-        ) {
-            return@withContext RepositoryResult.Failure(RepositoryError.STORAGE_UNAVAILABLE)
-        }
-        val content = try {
-            GalleryTagCategoryCodec.encodeRustSettings(prefixes, tagSettingsJson)
-                .toByteArray(Charsets.UTF_8)
-        } catch (_: IllegalArgumentException) {
-            return@withContext RepositoryResult.Failure(RepositoryError.INVALID_REQUEST)
-        }
-        if (content.size > GalleryTagPrefixesCodec.MAX_ENCODED_LENGTH) {
-            return@withContext RepositoryResult.Failure(RepositoryError.INVALID_REQUEST)
-        }
-        temporary = File(directory, ".tag-settings-${UUID.randomUUID()}.tmp")
-        if (!temporary.createNewFile()) {
-            return@withContext RepositoryResult.Failure(RepositoryError.STORAGE_UNAVAILABLE)
-        }
-        FileOutputStream(temporary).use { output ->
-            output.write(content)
-            output.fd.sync()
-        }
-        Os.rename(temporary.absolutePath, target.absolutePath)
-        temporary = null
-        RepositoryResult.Success(Unit)
-    } catch (_: IOException) {
-        RepositoryResult.Failure(RepositoryError.STORAGE_UNAVAILABLE)
-    } catch (_: SecurityException) {
-        RepositoryResult.Failure(RepositoryError.STORAGE_UNAVAILABLE)
-    } catch (_: android.system.ErrnoException) {
-        RepositoryResult.Failure(RepositoryError.STORAGE_UNAVAILABLE)
-    } finally {
-        temporary?.delete()
-    }
 }
