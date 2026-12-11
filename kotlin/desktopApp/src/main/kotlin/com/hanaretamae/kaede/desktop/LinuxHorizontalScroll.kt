@@ -29,13 +29,12 @@ private class LinuxHorizontalScrollEventQueue : EventQueue() {
 
 /**
  * AWT button 4 is X11 button 6 (scroll left); AWT button 5 is X11 button 7 (scroll right).
- * Scrolling right shows the next media, as a leftward touch swipe does: with natural scrolling,
- * moving two fingers to the left scrolls right. The viewer treats a negative horizontal delta
- * as "next", so scrolling right becomes a negative rotation.
+ * Compose reads a positive Shift+wheel rotation as scrolling right, as Windows reports it, so the
+ * same gesture moves the same way on both platforms.
  */
 internal fun linuxHorizontalWheelRotation(awtButton: Int): Int? = when (awtButton) {
-    4 -> 1
-    5 -> -1
+    4 -> -1
+    5 -> 1
     else -> null
 }
 

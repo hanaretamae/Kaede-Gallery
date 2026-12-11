@@ -67,13 +67,18 @@ internal fun galleryViewerSwipeDirection(
     }
 }
 
+/**
+ * Compose reports scrolling right as a positive horizontal delta on every platform. Scrolling right
+ * shows the next media, as a leftward touch swipe does: with natural scrolling, moving two fingers
+ * to the left scrolls right, and tilting a mouse wheel right also scrolls right.
+ */
 internal fun galleryViewerTrackpadSwipeDirection(
     horizontalScrollPx: Float,
     thresholdPx: Float,
     imageZoomed: Boolean,
 ): GalleryViewerSwipeDirection? {
     if (imageZoomed || abs(horizontalScrollPx) < thresholdPx) return null
-    return if (horizontalScrollPx < 0f) {
+    return if (horizontalScrollPx > 0f) {
         GalleryViewerSwipeDirection.NEXT
     } else {
         GalleryViewerSwipeDirection.PREVIOUS

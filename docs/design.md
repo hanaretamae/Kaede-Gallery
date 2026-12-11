@@ -548,8 +548,10 @@ that a player control such as the seek slider handles does not switch media. X11
 including XWayland, reports horizontal scrolling as pointer buttons 6 and 7,
 which AWT passes on as mouse buttons 4 and 5; on Linux the desktop app turns
 each press into a horizontal wheel event and drops the button's other events,
-so two-finger trackpad swipes and tilt wheels reach the viewer. Scrolling right
-shows the next media, matching a leftward swipe under natural scrolling. Its toolbar uses icons for host-window fullscreen, a media-action menu,
+so two-finger trackpad swipes and tilt wheels reach the viewer. On every
+platform, scrolling right (a positive horizontal delta in Compose) shows the next
+media, matching a leftward swipe under natural scrolling and a rightward wheel
+tilt. Its toolbar uses icons for host-window fullscreen, a media-action menu,
 and opening the note in Obsidian; the fullscreen and media-action buttons
 remain available for video. Entering fullscreen switches to media-only viewer
 mode; returning to details exits both viewer and host-window fullscreen. On

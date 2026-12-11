@@ -26,6 +26,7 @@ Release history before the English changelog began is in the Git history of `CHA
 - Linux: use the desktop's cursor theme instead of the default X cursor.
 - Linux: two-finger horizontal trackpad swipes and tilt wheels switch media in the viewer. X11 and XWayland report them as extra mouse buttons, which the app ignored before.
 - Viewer: switching to media that is still loading no longer flashes the loading indicator. The indicator appears only for loads longer than 300ms and fades in, and the image fades in when it is ready.
+- Windows: scrolling right with a touchpad or tilt wheel shows the next media, as on Linux, instead of the previous one.
 - Viewer: on a video in a note with several media, the media position moves to the top right so it no longer covers the video controls.
 - Linux release archives and AppImages: keep the host `PATH`, so Open media, links, and Obsidian notes open their applications, and follow the system language when the host keeps its locales in `/usr/lib/locale`. On NixOS and other hosts with a Nix store, the system fonts, cursor theme, language, and applications installed with Nix are available. The bundles now start through a static bubblewrap instead of `nix bundle`'s `nix-user-chroot`.
 - Linux: the bundled Java runtime starts other programs without the host's standard ELF loader, so opening media, links, and Obsidian notes also works on NixOS without nix-ld and on AArch64 NixOS.

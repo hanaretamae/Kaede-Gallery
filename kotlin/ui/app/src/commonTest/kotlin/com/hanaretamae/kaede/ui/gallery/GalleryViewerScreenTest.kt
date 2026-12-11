@@ -128,11 +128,11 @@ class GalleryViewerScreenTest {
     fun horizontalTrackpadScrollSwitchesMediaButRespectsThresholdAndZoom() {
         assertEquals(
             GalleryViewerSwipeDirection.NEXT,
-            galleryViewerTrackpadSwipeDirection(-56f, 48f, imageZoomed = false),
+            galleryViewerTrackpadSwipeDirection(56f, 48f, imageZoomed = false),
         )
         assertEquals(
             GalleryViewerSwipeDirection.PREVIOUS,
-            galleryViewerTrackpadSwipeDirection(56f, 48f, imageZoomed = false),
+            galleryViewerTrackpadSwipeDirection(-56f, 48f, imageZoomed = false),
         )
         assertEquals(null, galleryViewerTrackpadSwipeDirection(47f, 48f, imageZoomed = false))
         assertEquals(null, galleryViewerTrackpadSwipeDirection(-56f, 48f, imageZoomed = true))

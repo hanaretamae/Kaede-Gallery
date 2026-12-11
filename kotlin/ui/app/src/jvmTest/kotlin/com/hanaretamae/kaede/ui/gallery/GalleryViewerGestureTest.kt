@@ -167,9 +167,25 @@ class GalleryViewerGestureTest {
         showViewer()
         compose.onNodeWithTag("media-area", useUnmergedTree = true).performMouseInput {
             enter(center)
-            scroll(-3f, ScrollWheel.Horizontal)
+            scroll(3f, ScrollWheel.Horizontal)
         }
         compose.onNodeWithText("2 / 2").assertExists()
+    }
+
+    @Test
+    fun scrollingLeftReturnsToThePreviousMedia() {
+        showViewer()
+        val media = compose.onNodeWithTag("media-area", useUnmergedTree = true)
+        media.performMouseInput {
+            enter(center)
+            scroll(3f, ScrollWheel.Horizontal)
+        }
+        compose.onNodeWithText("2 / 2").assertExists()
+        // A new gesture starts after the idle gap.
+        compose.mainClock.advanceTimeBy(1_000)
+        Thread.sleep(700)
+        media.performMouseInput { scroll(-3f, ScrollWheel.Horizontal) }
+        compose.onNodeWithText("1 / 2").assertExists()
     }
 
     @Test
@@ -177,7 +193,7 @@ class GalleryViewerGestureTest {
         showViewer(isVideo = true)
         compose.onNodeWithTag("media-area", useUnmergedTree = true).performMouseInput {
             enter(center)
-            scroll(-3f, ScrollWheel.Horizontal)
+            scroll(3f, ScrollWheel.Horizontal)
         }
         compose.onNodeWithText("2 / 2").assertExists()
     }
@@ -227,9 +243,9 @@ class GalleryViewerGestureTest {
         showViewer()
         compose.onNodeWithTag("media-area", useUnmergedTree = true).performMouseInput {
             enter(center)
-            scroll(-1f, ScrollWheel.Horizontal)
+            scroll(1f, ScrollWheel.Horizontal)
             advanceEventTime(350)
-            scroll(-1f, ScrollWheel.Horizontal)
+            scroll(1f, ScrollWheel.Horizontal)
         }
         compose.onNodeWithText("2 / 2").assertExists()
     }

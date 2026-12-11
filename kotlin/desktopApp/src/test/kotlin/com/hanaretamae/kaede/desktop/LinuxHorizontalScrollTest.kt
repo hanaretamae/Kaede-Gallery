@@ -20,8 +20,8 @@ class LinuxHorizontalScrollTest {
         val left = linuxHorizontalScrollReplacement(buttonEvent(MouseEvent.MOUSE_PRESSED, 4))
         val right = linuxHorizontalScrollReplacement(buttonEvent(MouseEvent.MOUSE_PRESSED, 5))
 
-        // Scrolling right (X11 button 7) goes to the next media, a negative delta for the viewer.
-        for ((event, rotation) in listOf(left to 1, right to -1)) {
+        // Scrolling right (X11 button 7) is a positive rotation, which Compose reads as scrolling right.
+        for ((event, rotation) in listOf(left to -1, right to 1)) {
             event as MouseWheelEvent
             assertEquals(MouseEvent.MOUSE_WHEEL, event.id)
             assertTrue(event.isShiftDown, "Compose reads Shift+wheel as horizontal scrolling.")
