@@ -64,7 +64,7 @@ ff -f lavfi -i testsrc2=s=1280x720:r=30 -f lavfi -i sine=frequency=440 -t 8 \
 ff -f lavfi -i mandelbrot=s=720x1280:r=30 -t 6 -c:v libx264 -pix_fmt yuv420p \
   media/動画/portrait-no-audio.mp4
 ff -f lavfi -i testsrc=s=640x360:r=30 -f lavfi -i sine=frequency=660 -t 6 \
-  -c:v libvpx-vp9 -b:v 500k -c:a libopus -shortest media/動画/clip.webm
+  -c:v libvpx-vp9 -pix_fmt yuv420p -b:v 500k -c:a libopus -shortest media/動画/clip.webm
 ff -f lavfi -i smptebars=s=640x480:r=25 -t 5 -c:v libx264 -pix_fmt yuv420p media/動画/clip.mov
 ff -f lavfi -i rgbtestsrc=s=640x360:r=25 -f lavfi -i sine=frequency=330 -t 5 \
   -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest media/動画/clip.mkv
@@ -131,6 +131,11 @@ cover: ../media/square.png
 - 架空のメモ
   - 二段目のインデント
     - 三段目のインデント
+      - 四段目のインデント
+  - 二段目の兄弟項目
+- 二つ目のメモ（子なし）
+- 三つ目のメモ
+    - 一段飛ばしたインデント
 普通の段落もメモとして残ります。
 > メモ内の引用
 
