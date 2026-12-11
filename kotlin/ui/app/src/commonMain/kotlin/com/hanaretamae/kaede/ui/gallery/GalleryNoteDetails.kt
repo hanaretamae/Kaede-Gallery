@@ -172,6 +172,7 @@ internal fun NoteDetails(
                         lines = note.memoLines,
                         onExternalLink = onExternalLink,
                         openLinkLabel = strings.link,
+                        framedIndentation = true,
                     )
                 }
                 GalleryNoteBlock.RELATED -> {
@@ -226,6 +227,54 @@ internal val RENDERED_NOTE_DETAIL_BLOCKS = setOf(
     GalleryNoteBlock.POST_TEXT_END,
 )
 
+/** Detail lines grouped by indentation: deeper lines sit in a [Nested] block below their parent. */
+internal sealed interface DetailLineBlock {
+    data class Line(val line: GalleryDetailLine) : DetailLineBlock
+    data class Nested(val blocks: List<DetailLineBlock>) : DetailLineBlock
+}
+
+/**
+ * Groups [lines] so that each run of lines indented deeper than [baseLevel] becomes one
+ * [DetailLineBlock.Nested] block, recursively. A run's shallowest line sets the next level, so
+ * skipped indentation levels do not add empty frames.
+ */
+internal fun groupDetailLines(
+    lines: List<GalleryDetailLine>,
+    baseLevel: Int = lines.minOfOrNull { it.indentLevel } ?: 0,
+): List<DetailLineBlock> {
+    val blocks = mutableListOf<DetailLineBlock>()
+    var index = 0
+    while (index < lines.size) {
+        if (lines[index].indentLevel <= baseLevel) {
+            blocks += DetailLineBlock.Line(lines[index])
+            index++
+        } else {
+            val end = (index until lines.size)
+                .firstOrNull { lines[it].indentLevel <= baseLevel } ?: lines.size
+            val run = lines.subList(index, end)
+            blocks += DetailLineBlock.Nested(groupDetailLines(run, run.minOf { it.indentLevel }))
+            index = end
+        }
+    }
+    return blocks
+}
+
+/**
+ * Splits grouped [blocks] into independent sections: each first-level line starts a section
+ * that also holds the nested blocks below it.
+ */
+internal fun detailLineSections(blocks: List<DetailLineBlock>): List<List<DetailLineBlock>> {
+    val sections = mutableListOf<MutableList<DetailLineBlock>>()
+    blocks.forEach { block ->
+        if (block is DetailLineBlock.Line || sections.isEmpty()) {
+            sections += mutableListOf(block)
+        } else {
+            sections.last() += block
+        }
+    }
+    return sections
+}
+
 @Composable
 internal fun DetailLines(
     heading: String,
@@ -233,6 +282,7 @@ internal fun DetailLines(
     onExternalLink: (String) -> Unit,
     onOpenNote: (NoteId) -> Unit = {},
     openLinkLabel: String = "",
+    framedIndentation: Boolean = false,
 ) {
     if (lines.isEmpty()) return
     Text(
@@ -240,40 +290,128 @@ internal fun DetailLines(
         style = MaterialTheme.typography.titleMedium,
         modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
     )
-    Surface(
-        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = MaterialTheme.shapes.large,
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            lines.forEach { line ->
-                val safeUrls = line.urls.filter(::isGalleryViewerWebUrl)
-                val actionLabel = galleryViewerDetailLineActionLabel(line, openLinkLabel)
-                val linkedNoteId = line.linkedNoteId
-                val modifier = Modifier.padding(start = (line.indentLevel * 12).dp)
-                when {
-                    linkedNoteId != null -> TextButton(
-                        shapes = ButtonDefaults.shapes(),
-                        modifier = modifier,
-                        onClick = { onOpenNote(linkedNoteId) },
-                    ) {
-                        Text(actionLabel ?: line.text)
+    if (framedIndentation) {
+        // Each first-level line and the lines nested below it form an independent card.
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            detailLineSections(groupDetailLines(lines)).forEach { section ->
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = MaterialTheme.shapes.large,
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        DetailLineBlocks(
+                            section,
+                            depth = 0,
+                            onExternalLink = onExternalLink,
+                            onOpenNote = onOpenNote,
+                            openLinkLabel = openLinkLabel,
+                        )
                     }
-                    line.urls.size == 1 && safeUrls.size == 1 -> TextButton(
-                        shapes = ButtonDefaults.shapes(),
-                        modifier = modifier,
-                        onClick = { onExternalLink(safeUrls.single()) },
-                    ) {
-                        Text(actionLabel ?: line.text)
+                }
+            }
+        }
+    } else {
+        Surface(
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            shape = MaterialTheme.shapes.large,
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                lines.forEach { line ->
+                    DetailLine(
+                        line,
+                        Modifier.padding(start = (line.indentLevel * 12).dp),
+                        onExternalLink,
+                        onOpenNote,
+                        openLinkLabel,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Draws each nested block as a borderless tonal frame inside its parent, one tone higher per
+ * level, as the surrounding cards are.
+ */
+@Composable
+private fun DetailLineBlocks(
+    blocks: List<DetailLineBlock>,
+    depth: Int,
+    onExternalLink: (String) -> Unit,
+    onOpenNote: (NoteId) -> Unit,
+    openLinkLabel: String,
+) {
+    blocks.forEach { block ->
+        when (block) {
+            is DetailLineBlock.Line ->
+                DetailLine(block.line, Modifier, onExternalLink, onOpenNote, openLinkLabel)
+            is DetailLineBlock.Nested -> {
+                val colors = MaterialTheme.colorScheme
+                Surface(
+                    modifier = Modifier.fillMaxWidth()
+                        .padding(start = 8.dp, top = 4.dp, bottom = 4.dp),
+                    color = when (depth) {
+                        0 -> colors.surfaceContainer
+                        1 -> colors.surfaceContainerHigh
+                        // Deeper levels alternate so that adjacent frames still differ in tone.
+                        else -> if (depth % 2 == 0) colors.surfaceContainerHighest
+                        else colors.surfaceContainerHigh
+                    },
+                    contentColor = colors.onSurface,
+                    shape = MaterialTheme.shapes.medium,
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                        DetailLineBlocks(
+                            block.blocks,
+                            depth + 1,
+                            onExternalLink,
+                            onOpenNote,
+                            openLinkLabel,
+                        )
                     }
-                    else -> {
-                        Text(line.text, modifier = modifier)
-                        safeUrls.forEach { url ->
-                            TextButton(shapes = ButtonDefaults.shapes(), onClick = { onExternalLink(url) }) {
-                                Text(actionLabel ?: openLinkLabel)
-                            }
-                        }
-                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailLine(
+    line: GalleryDetailLine,
+    modifier: Modifier,
+    onExternalLink: (String) -> Unit,
+    onOpenNote: (NoteId) -> Unit,
+    openLinkLabel: String,
+) {
+    val safeUrls = line.urls.filter(::isGalleryViewerWebUrl)
+    val actionLabel = galleryViewerDetailLineActionLabel(line, openLinkLabel)
+    val linkedNoteId = line.linkedNoteId
+    when {
+        linkedNoteId != null -> TextButton(
+            shapes = ButtonDefaults.shapes(),
+            modifier = modifier,
+            onClick = { onOpenNote(linkedNoteId) },
+        ) {
+            Text(actionLabel ?: line.text)
+        }
+        line.urls.size == 1 && safeUrls.size == 1 -> TextButton(
+            shapes = ButtonDefaults.shapes(),
+            modifier = modifier,
+            onClick = { onExternalLink(safeUrls.single()) },
+        ) {
+            Text(actionLabel ?: line.text)
+        }
+        else -> {
+            Text(line.text, modifier = modifier)
+            safeUrls.forEach { url ->
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = { onExternalLink(url) }) {
+                    Text(actionLabel ?: openLinkLabel)
                 }
             }
         }

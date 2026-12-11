@@ -868,7 +868,10 @@ When a note filename follows `<username>-on-X-<excerpt>`, the viewer title
 uses the excerpt. A leading standalone author link is extracted and excluded
 from the post text before the `文書`/`関連`/`覚書` section;
 unordered/ordered list markers and two-space indentation levels are retained
-for memo and related-list presentation without drawing bullet glyphs. The viewer
+for memo and related-list presentation without drawing bullet glyphs. Each first-level
+memo line starts its own card with the lines indented below it; those sit in a
+framed block inside their parent, one frame per nesting level. Related lines
+keep an indentation offset. The viewer
 shows the author directly below the note title, with profile, source-page, and
 copy-link actions on that same row; the author and profile action follow the
 configured author visibility. Frontmatter author values are read only from the
