@@ -80,7 +80,8 @@ jobs:
         run: |
           $version = (Get-Content VERSION -Raw).Trim()
           $distributionRoot = 'kotlin/desktopApp/build/compose/binaries/main-release/app'
-          $launchers = @(Get-ChildItem -LiteralPath $distributionRoot -Filter '*.exe' -File -Recurse)
+          # The launcher sits in the app folder; the bundled runtime's bin folder holds JDK tools.
+          $launchers = @(Get-ChildItem -LiteralPath $distributionRoot -Filter '*.exe' -File -Depth 1)
           if ($launchers.Count -ne 1) {
             Get-ChildItem -LiteralPath $distributionRoot -Recurse | Select-Object -ExpandProperty FullName
             throw "Expected one Compose Desktop launcher in the Windows distribution; found $($launchers.Count)"
