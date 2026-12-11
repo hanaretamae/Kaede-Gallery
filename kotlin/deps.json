@@ -33,6 +33,14 @@
    "module": "sha256-7fQgDP3C2UYjIlLJnl3LnGG7kJ61RQsmE9HU/cl0uYE=",
    "pom": "sha256-HhfUr41kJb4qafivTWVKh+BFYlmp7vFUKGm8sCNUfig="
   },
+  "androidx/baselineprofile#androidx.baselineprofile.gradle.plugin/1.5.0": {
+   "pom": "sha256-4Huo2gnjr/AgaA9rcHANuK1DOQQI9asK6V8ilXp+OyY="
+  },
+  "androidx/benchmark#benchmark-baseline-profile-gradle-plugin/1.5.0": {
+   "jar": "sha256-6QRN9zwkwWTZYMSAknSBQCdGxktnltjCnPoPkzDK1pk=",
+   "module": "sha256-TG6sChDvPFZqrDEBaCNgpnGysiSdORgjh38n6f4Rkt8=",
+   "pom": "sha256-7t8DjJUwBAK9LOctTbGpIt6GnnfVsNN00FQZ0c7zsIY="
+  },
   "androidx/collection#collection-jvm/1.6.0": {
    "jar": "sha256-g5/OwUdwRhGiIhWfqE4+Bi9o7ugMqlSd3RIi1SEKE98=",
    "module": "sha256-KNiK7lXBtcAmQM/NoTSnk+LO5A6oFVYd2PYXTeiD3Fk=",
@@ -490,6 +498,9 @@
   "com/android/kotlin/multiplatform/library#com.android.kotlin.multiplatform.library.gradle.plugin/9.5.3": {
    "pom": "sha256-PBhmSch3yYfQCV8VoKyFVcoasoRMtDG43BwGIGw8EZo="
   },
+  "com/android/test#com.android.test.gradle.plugin/9.5.3": {
+   "pom": "sha256-uKkv+6KC2DBs1JTxPaD1q5ElPtn4MqN5MCfqmYKLGrw="
+  },
   "com/android/tools#annotations/32.5.3": {
    "jar": "sha256-wsivrpCqcs8blONF95P0fkxGM28e1bBQOvxhMmA1Fjo=",
    "pom": "sha256-LklM3655AXZ/fy6ecnlpHNeugaP0zRZZxwpGir475sM="
@@ -622,6 +633,10 @@
    "jar": "sha256-9JtoaFMUH1i/NGUdSS78zEq6xd4EmrrB+ZEHuHRyPCA=",
    "module": "sha256-C+3ClH2ucuvfjA76U0agPkZ7jhx5xnmOH9y6HH/sqY0=",
    "pom": "sha256-iYghtaBkaOn4Kgs3liPGc35W/QeraLuNaj7yBLtSF5E="
+  },
+  "com/google/testing/platform#core-proto/0.0.8-alpha08": {
+   "jar": "sha256-OSBXWnTxQ3l1zfRSdvm3XnrkG6+43rHWDn1jnyHRsGw=",
+   "pom": "sha256-ku8nGFWHHB1GMpE4yl4rxpJvHZvgYH0v/Ayl/vJcegs="
   }
  },
  "https://repo.maven.apache.org/maven2": {

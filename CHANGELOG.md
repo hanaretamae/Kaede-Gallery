@@ -10,6 +10,7 @@ Release history before the English changelog began is in the Git history of `CHA
 - The Android start screen uses the same card layout as the desktop one.
 - Faster indexing and gallery paging: a full scan of a large Vault takes about a third less time, and loading a gallery page is several times faster. Desktop packages now include the optimized build of the Rust core, which indexes about twice as fast as before.
 - Desktop: the app starts faster. Linux packages include a JDK AOT cache, and the first window appears in about half the time; on Windows the JVM keeps a class archive after the first launch. The packaged app classes are shrunk with ProGuard.
+- Android: the app starts faster. The release build is optimized with R8 and includes a Baseline Profile; in a cold-start measurement on one device, the first frame appeared about 16% sooner.
 
 ### Fixed
 

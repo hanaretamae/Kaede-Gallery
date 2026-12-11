@@ -103,6 +103,23 @@ names the missing Rust target.
 See [the release guide](docs/releasing.md) for platform-specific setup and
 release procedures. A debug build is not a production-signed release.
 
+The Android release build shrinks and optimizes the app with R8 (rules in
+`kotlin/androidApp/proguard-rules.pro`) and ships the Baseline Profile in
+`kotlin/androidApp/src/release/generated/baselineProfiles/`. Regenerate the
+profile after changes to startup, the start screen, or the gallery, on a
+connected device or emulator on which only a fictional Vault (such as
+`testdata/dummy-vault`) is selected, or none:
+
+```sh
+source tools/android-rust-env.sh
+(cd kotlin && ./gradlew :androidApp:generateReleaseBaselineProfile)
+```
+
+`:baselineprofile:connectedBenchmarkReleaseAndroidTest` measures cold startup
+with and without the profile. Both tasks install release-type builds, so set
+the `ANDROID_KEYSTORE_*` variables to a local debug keystore, never the release
+keystore.
+
 Android instrumented tests run on a disposable API 36 x86_64 emulator. They
 need KVM access (`/dev/kvm`) and the Android Rust targets. The emulator shell
 is separate because its system image is large:

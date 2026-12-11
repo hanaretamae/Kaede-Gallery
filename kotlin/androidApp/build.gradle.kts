@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.androidx.baselineprofile)
 }
 
 private val releaseVersion = rootProject.version.toString()
@@ -91,6 +92,13 @@ android {
         }
         getByName("release") {
             signingConfig = signingConfigs.getByName("release")
+            // R8 shrinks and optimizes the app code and drops unused resources.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
         create("acceptance") {
             initWith(getByName("debug"))
@@ -138,6 +146,9 @@ dependencies {
     implementation(libs.compose.ui.android)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.media3.exoplayer)
+    // Installs the Baseline Profile on devices whose app store does not.
+    implementation(libs.androidx.profileinstaller)
+    baselineProfile(project(":baselineprofile"))
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.compose.ui.test.junit4.android) {
