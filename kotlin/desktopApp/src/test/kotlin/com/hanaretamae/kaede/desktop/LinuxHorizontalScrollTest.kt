@@ -1,16 +1,24 @@
 package com.hanaretamae.kaede.desktop
 
 import java.awt.Component
+import java.awt.GraphicsEnvironment
 import java.awt.event.MouseEvent
 import java.awt.event.MouseWheelEvent
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import org.junit.Assume.assumeTrue
 
 class LinuxHorizontalScrollTest {
     private val component = object : Component() {}
+
+    @BeforeTest
+    fun requireLinuxDisplay() {
+        assumeTrue("AWT extra mouse buttons require a Linux display", isLinuxDesktop() && !GraphicsEnvironment.isHeadless())
+    }
 
     private fun buttonEvent(id: Int, button: Int) =
         MouseEvent(component, id, 0L, 0, 10, 20, 110, 120, 1, false, button)

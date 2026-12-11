@@ -75,6 +75,11 @@ class archive on first launch, because the ZIP release does not keep the file
 times a prebuilt cache checks. `createDistributable` still builds an unshrunk
 package without the cache for debugging.
 
+Windows release packaging needs a JDK 25 with its matching `jmods` directory
+so ProGuard can resolve the Java platform classes. Temurin publishes the JMODs
+as a separate archive. Extract the modules from the matching release into
+`%JAVA_HOME%\jmods` for local Windows x64 builds.
+
 Desktop packaging tasks requested by their full names (`createDistributable`,
 `packageDistributionForCurrentOS` and the other Compose `package*` format tasks,
 `runDistributable`, and their `Release` variants) build the bundled Rust

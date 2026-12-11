@@ -32,6 +32,7 @@ jobs:
         with:
           distribution: ${{ matrix.java_distribution }}
           java-version: "25"
+          java-package: ${{ matrix.arch == 'x64' && 'jdk+jmods' || 'jdk' }}
           cache: gradle
       - uses: dtolnay/rust-toolchain@1.100.1
       - name: Build uniffi runtime for Windows ARM64
