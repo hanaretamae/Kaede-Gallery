@@ -27,6 +27,9 @@ import com.hanaretamae.kaede.core.rust.AndroidSafVaultScanner
 import com.hanaretamae.kaede.core.rust.MAX_GALLERY_THUMBNAIL_DIMENSION
 import com.hanaretamae.kaede.core.rust.ThumbnailLoadPriority
 import com.hanaretamae.kaede.ui.gallery.GalleryPlaybackStrings
+import com.hanaretamae.kaede.ui.gallery.GalleryMediaLoadingIndicator
+import com.hanaretamae.kaede.ui.gallery.GalleryMediaPhase
+import com.hanaretamae.kaede.ui.gallery.GalleryMediaPhaseCrossfade
 import com.hanaretamae.kaede.ui.gallery.EnglishGalleryPlaybackStrings
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -83,7 +86,7 @@ internal fun AndroidMediaContent(
             }
         }
         when (val loaded = mediaState) {
-            AndroidResolvedMediaState.Loading -> LoadingIndicator()
+            AndroidResolvedMediaState.Loading -> GalleryMediaLoadingIndicator()
             is AndroidResolvedMediaState.Ready -> AndroidVideoPlayer(
                 loaded.uri,
                 fullscreen,
@@ -99,7 +102,7 @@ internal fun AndroidMediaContent(
             }
         }
     } else if (locationLoading) {
-        LoadingIndicator()
+        GalleryMediaLoadingIndicator()
     } else if (path != null) {
         val imageState = remember(scanner, treeUri, path) {
             mutableStateOf(
@@ -151,19 +154,29 @@ internal fun AndroidMediaContent(
                 }.toList().awaitAll()
             }
         }
-        when (val loaded = imageState.value) {
-            AndroidImageLoadState.Loading -> LoadingIndicator()
-            is AndroidImageLoadState.Ready -> Image(
-                bitmap = loaded.bitmap.asImageBitmap(),
-                contentDescription = null,
-                contentScale = ContentScale.Inside,
-                modifier = Modifier.fillMaxSize(),
-            )
-            AndroidImageLoadState.Unavailable -> Box(
-                Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(unavailableLabel, color = Color.White)
+        val loaded = imageState.value
+        val phase = when (loaded) {
+            AndroidImageLoadState.Loading -> GalleryMediaPhase.Loading
+            is AndroidImageLoadState.Ready -> GalleryMediaPhase.Shown
+            AndroidImageLoadState.Unavailable -> GalleryMediaPhase.Unavailable
+        }
+        GalleryMediaPhaseCrossfade(phase) { shownPhase ->
+            when (shownPhase) {
+                GalleryMediaPhase.Shown -> (loaded as? AndroidImageLoadState.Ready)?.let { ready ->
+                    Image(
+                        bitmap = ready.bitmap.asImageBitmap(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Inside,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                GalleryMediaPhase.Unavailable -> Box(
+                    Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(unavailableLabel, color = Color.White)
+                }
+                GalleryMediaPhase.Loading, GalleryMediaPhase.Blank -> GalleryMediaLoadingIndicator()
             }
         }
     } else {

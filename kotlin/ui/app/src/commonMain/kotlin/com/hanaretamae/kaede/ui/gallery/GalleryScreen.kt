@@ -38,7 +38,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -532,7 +532,7 @@ fun GalleryScreen(
                 )
             }
             AnimatedVisibility(visible = state.searching || state.loading) {
-                LinearWavyProgressIndicator(Modifier.fillMaxWidth())
+                LinearProgressIndicator(Modifier.fillMaxWidth())
             }
             if (state.entries.isEmpty() && !state.loading) {
                 Column(

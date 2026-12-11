@@ -936,9 +936,14 @@ fun GalleryViewerScreen(
                                     }
                                 }
                                 if (state.media.size > 1) {
+                                    // Video controls occupy the bottom edge, so a video's position
+                                    // in the note is shown at the top instead.
                                     Surface(
-                                        modifier = Modifier.align(Alignment.BottomEnd)
-                                            .padding(16.dp),
+                                        modifier = Modifier.align(
+                                            if (media.isVideo) Alignment.TopEnd else Alignment.BottomEnd,
+                                        )
+                                            .padding(16.dp)
+                                            .testTag("viewer-media-position"),
                                         color = MaterialTheme.colorScheme.surfaceContainerHigh
                                             .copy(alpha = 0.86f),
                                         shape = MaterialTheme.shapes.large,

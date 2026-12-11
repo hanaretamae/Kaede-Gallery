@@ -95,6 +95,7 @@ fun main() {
     System.setProperty("awtAppClassName", "com.hanaretamae.kaede")
     if (System.getProperty("os.name").startsWith("Linux", ignoreCase = true)) {
         System.setProperty("java.awt.im.style", "on-the-spot")
+        installLinuxHorizontalScroll()
     }
     val startupState = readDesktopStartupState(
         DesktopSettingsRepository(privateDataDirectory().resolve(DESKTOP_SETTINGS_FILE_NAME)),

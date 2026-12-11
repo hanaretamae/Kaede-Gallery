@@ -30,7 +30,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -93,6 +92,9 @@ import com.hanaretamae.kaede.ui.gallery.GalleryPlaybackActions
 import com.hanaretamae.kaede.ui.gallery.GalleryPlaybackStrings
 import com.hanaretamae.kaede.ui.gallery.EnglishGalleryPlaybackStrings
 import com.hanaretamae.kaede.ui.gallery.GalleryPlaybackSpeedChoices
+import com.hanaretamae.kaede.ui.gallery.GalleryMediaLoadingIndicator
+import com.hanaretamae.kaede.ui.gallery.GalleryMediaPhase
+import com.hanaretamae.kaede.ui.gallery.GalleryMediaPhaseCrossfade
 import androidx.compose.foundation.focusable
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -111,7 +113,7 @@ internal fun DesktopMediaContent(
     mediaState: GalleryViewerMediaState,
 ) {
     if (mediaState.media.isVideo && mediaState.locationLoading) {
-        LoadingIndicator()
+        GalleryMediaLoadingIndicator()
         return
     }
     if (mediaState.media.isVideo && mediaState.location == null) {
@@ -126,7 +128,7 @@ internal fun DesktopMediaContent(
         return
     }
     if (mediaState.locationLoading) {
-        LoadingIndicator()
+        GalleryMediaLoadingIndicator()
         return
     }
     val viewerImage = remember(repository, mediaState.media.id) {
@@ -238,36 +240,48 @@ internal fun DesktopMediaContent(
 
     val bitmap = imageState.bitmap
     val displaySize = finalImageSize
-    when {
-        bitmap != null && displaySize != null &&
-            (bitmap.width != displaySize.width || bitmap.height != displaySize.height) -> Image(
-            painter = remember(bitmap, displaySize) { SizedBitmapPainter(bitmap, displaySize) },
-            contentDescription = null,
-            contentScale = ContentScale.Inside,
-            modifier = Modifier.fillMaxSize(),
-        )
-        bitmap != null && displaySize != null -> Image(
-            bitmap = bitmap,
-            contentDescription = null,
-            contentScale = ContentScale.Inside,
-            modifier = Modifier.fillMaxSize(),
-        )
+    val phase = when {
+        bitmap != null && displaySize != null -> GalleryMediaPhase.Shown
         // Hold the preview briefly until the header gives the final size.
-        bitmap != null && !finalImageSizeResolved -> Box(Modifier.fillMaxSize())
+        bitmap != null && !finalImageSizeResolved -> GalleryMediaPhase.Blank
         // The header was unreadable; most viewer images fill the viewport, so fit the preview.
-        bitmap != null -> Image(
-            bitmap = bitmap,
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.fillMaxSize(),
-        )
-        imageState.error != null -> Box(
-            Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(mediaState.unavailableLabel, color = Color.White)
+        bitmap != null -> GalleryMediaPhase.Shown
+        imageState.error != null -> GalleryMediaPhase.Unavailable
+        else -> GalleryMediaPhase.Loading
+    }
+    GalleryMediaPhaseCrossfade(phase) { shownPhase ->
+        when (shownPhase) {
+            GalleryMediaPhase.Shown -> when {
+                bitmap == null -> Box(Modifier.fillMaxSize())
+                displaySize != null &&
+                    (bitmap.width != displaySize.width || bitmap.height != displaySize.height) -> Image(
+                    painter = remember(bitmap, displaySize) { SizedBitmapPainter(bitmap, displaySize) },
+                    contentDescription = null,
+                    contentScale = ContentScale.Inside,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                displaySize != null -> Image(
+                    bitmap = bitmap,
+                    contentDescription = null,
+                    contentScale = ContentScale.Inside,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                else -> Image(
+                    bitmap = bitmap,
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+            GalleryMediaPhase.Blank -> Box(Modifier.fillMaxSize())
+            GalleryMediaPhase.Unavailable -> Box(
+                Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(mediaState.unavailableLabel, color = Color.White)
+            }
+            GalleryMediaPhase.Loading -> GalleryMediaLoadingIndicator()
         }
-        else -> LoadingIndicator()
     }
 }
 

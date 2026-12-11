@@ -195,6 +195,24 @@ class GalleryViewerGestureTest {
     }
 
     @Test
+    fun videoPositionInTheNoteStaysClearOfTheBottomControls() {
+        showViewer(isVideo = true)
+        val media = compose.onNodeWithTag("media-area", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        val position = compose.onNodeWithTag("viewer-media-position", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue(position.bottom < media.center.y, "A video's position must sit at the top.")
+    }
+
+    @Test
+    fun imagePositionInTheNoteStaysAtTheBottom() {
+        showViewer()
+        val media = compose.onNodeWithTag("media-area", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        val position = compose.onNodeWithTag("viewer-media-position", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue(position.top > media.center.y)
+    }
+
+    @Test
     fun draggingAVideoControlDoesNotSwitchMedia() {
         showViewer(isVideo = true, withDraggableControl = true)
         compose.onNodeWithTag("draggable-control", useUnmergedTree = true).performTouchInput {

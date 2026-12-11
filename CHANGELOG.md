@@ -14,7 +14,7 @@ Release history before the English changelog began is in the Git history of `CHA
 - Hidden video controls leave no buttons over the video; one tap or click reveals them. While they show, another tap or click switches between the note details and the media-only view. The controls slide and fade in and out with the Material 3 Expressive motion scheme, and the video resizes smoothly.
 - Transitions in settings, the viewer, gallery tiles, and the gallery scrollbar follow the Material 3 Expressive motion scheme. Ctrl+wheel zoom steps and zoom resets glide instead of jumping.
 - Filters: tag categories form one connected Material 3 Expressive list and expand and collapse with animation. The search, saved-search, and clear actions form an Expressive button group, and the search-term legend sits below the tag search field.
-- The gallery app bar moves actions that do not fit into an overflow menu. Loading progress uses the wavy progress indicator, video speed choices are a connected button group, and the start screen uses larger Expressive buttons.
+- The gallery app bar moves actions that do not fit into an overflow menu. Video speed choices are a connected button group, and the start screen uses larger Expressive buttons.
 - Viewer: swiping a video switches to the next or previous media in the note, as for images. Dragging the seek slider still seeks.
 
 ### Fixed
@@ -24,6 +24,9 @@ Release history before the English changelog began is in the Git history of `CHA
 - Desktop: the gallery follows the same system theme as the other screens when the desktop does not report one.
 - Desktop: the title bar follows the app's light, dark, or system setting on Windows and on Linux window managers that honor the X11 theme hint.
 - Linux: use the desktop's cursor theme instead of the default X cursor.
+- Linux: two-finger horizontal trackpad swipes and tilt wheels switch media in the viewer. X11 and XWayland report them as extra mouse buttons, which the app ignored before.
+- Viewer: switching to media that is still loading no longer flashes the loading indicator. The indicator appears only for loads longer than 300ms and fades in, and the image fades in when it is ready.
+- Viewer: on a video in a note with several media, the media position moves to the top right so it no longer covers the video controls.
 - Linux release archives and AppImages: keep the host `PATH`, so Open media, links, and Obsidian notes open their applications, and follow the system language when the host keeps its locales in `/usr/lib/locale`. On NixOS and other hosts with a Nix store, the system fonts, cursor theme, language, and applications installed with Nix are available. The bundles now start through a static bubblewrap instead of `nix bundle`'s `nix-user-chroot`.
 - Linux: the bundled Java runtime starts other programs without the host's standard ELF loader, so opening media, links, and Obsidian notes also works on NixOS without nix-ld and on AArch64 NixOS.
 - Linux: Open in Obsidian and opening external links work again. Open media launches the default application. External applications receive the host library paths, and their output is discarded to protect note and media paths.

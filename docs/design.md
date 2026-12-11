@@ -312,8 +312,9 @@ use the same Material semantic roles with their available system accent or the
 built-in seed. Expressive components
 are preferred: buttons and icon buttons use press shape-morphing `shapes`
 overloads, indeterminate loading uses `LoadingIndicator`, switches show a check
-thumb icon when on, determinate or indeterminate progress bars use the wavy
-progress indicator, the gallery app bar uses the title/subtitle slots and an
+thumb icon when on, the gallery's short query and page loads use a flat linear
+progress bar (the wavy shape suits longer processes and changes the bar's
+height), the gallery app bar uses the title/subtitle slots and an
 `AppBarRow` whose actions move into an overflow menu when they do not fit,
 settings groups and filter categories use segmented list shapes separated by
 the segmented gap, and single-choice settings (theme, language), the filter
@@ -540,7 +541,12 @@ URL, and filename fallbacks remain. The date surface contains dates
 only. The toolbar keeps back and the title on the left and other actions on the
 right. Trackpad horizontal scroll events and touch or mouse swipes both
 navigate among media in a note, for videos as for images; on a video, a drag
-that a player control such as the seek slider handles does not switch media. Its toolbar uses icons for host-window fullscreen, a media-action menu,
+that a player control such as the seek slider handles does not switch media. X11,
+including XWayland, reports horizontal scrolling as pointer buttons 6 and 7,
+which AWT passes on as mouse buttons 4 and 5; on Linux the desktop app turns
+each press into a horizontal wheel event and drops the button's other events,
+so two-finger trackpad swipes and tilt wheels reach the viewer. Scrolling right
+shows the next media, matching a leftward swipe under natural scrolling. Its toolbar uses icons for host-window fullscreen, a media-action menu,
 and opening the note in Obsidian; the fullscreen and media-action buttons
 remain available for video. Entering fullscreen switches to media-only viewer
 mode; returning to details exits both viewer and host-window fullscreen. On
@@ -572,7 +578,8 @@ cursor-anchored Ctrl+scroll zoom. Wheel zoom steps and zoom resets glide with th
 motion scheme's fast spatial spring; pinch and drag zoom follow the pointers
 directly, and switching media resets zoom at once. Horizontal trackpad scrolling uses desktop
 wheel units and consumes one navigation per gesture, including momentum.
-The current media index/count is shown at the bottom right for multi-media notes.
+The current media index/count is shown at the bottom right for multi-media notes,
+or at the top right for a video, whose controls occupy the bottom edge.
 Viewer loading avoids serial waits: a media entry resolves its location in
 parallel with the note detail, resolved locations for the note are kept in a
 bounded per-viewer cache, and the next/previous images are resolved and
@@ -852,7 +859,10 @@ media; details are initially hidden and can be shown by tapping the media.
 While an image's note details, source path, or display-sized source decode is loading,
 keep the viewer's black media background and show the Material 3 Expressive
 loading indicator rather than the gallery thumbnail or a transient decode
-error.
+error. The indicator appears only when loading takes longer than 300ms, so media
+that load quickly do not flash it, and then grows and fades in. The loaded image
+cross-fades over the indicator or the black background with the motion scheme's
+effects spec; a preview giving way to the full image is not animated.
 The viewer uses an animated transition between media and details. Opening
 details resets image zoom. Dates, post text, memo, and related content use
 grouped Material 3 surface containers; section headings such as Related sit
