@@ -42,9 +42,13 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.compose.material.icons.extended)
     implementation(libs.material.kolor.material3)
-    implementation(libs.kotlinx.serialization.json)
     implementation(libs.jna)
-    implementation(libs.composemediaplayer)
+    implementation(libs.composemediaplayer) {
+        // composemediaplayer publishes the coroutines test library as a runtime dependency
+        // without referencing it; keep it out of the packaged app.
+        exclude(group = "org.jetbrains.kotlinx", module = "kotlinx-coroutines-test")
+        exclude(group = "org.jetbrains.kotlinx", module = "kotlinx-coroutines-test-jvm")
+    }
     testImplementation(kotlin("test"))
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(compose.desktop.uiTestJUnit4)
