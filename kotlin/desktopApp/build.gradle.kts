@@ -4,6 +4,7 @@ import java.nio.file.StandardCopyOption
 import java.util.jar.JarEntry
 import java.util.jar.JarFile
 import java.util.jar.JarOutputStream
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
@@ -70,12 +71,37 @@ tasks.configureEach {
             project(":ui:app").fileTree("src/commonMain/kotlin") { include("**/*.kt") },
             fileTree("src/main/kotlin") { include("**/*.kt") },
         )
+        val aarch64SkikoRuntime = if (targetLinuxArchitecture == "aarch64") {
+            configurations.runtimeClasspath.get().incoming.artifactView {
+                componentFilter { component ->
+                    component is ModuleComponentIdentifier &&
+                        component.group == "org.jetbrains.skiko" &&
+                        component.module == "skiko-awt-runtime-all"
+                }
+            }.files.also { inputs.files(it) }
+        } else {
+            null
+        }
         doLast {
             if (!System.getProperty("os.name").startsWith("Linux", ignoreCase = true)) {
                 return@doLast
             }
 
             val appLibDir = appLibDirectory.get().asFile
+            if (aarch64SkikoRuntime != null) {
+                // jpackage extracts the host library during a cross-build. Use the target
+                // library from the same Skiko runtime that Gradle resolved for this app.
+                JarFile(aarch64SkikoRuntime.singleFile).use { runtime ->
+                    for (name in listOf("libskiko-linux-arm64.so", "libskiko-linux-arm64.so.sha256")) {
+                        val entry = requireNotNull(runtime.getJarEntry(name)) { "Skiko runtime is missing $name" }
+                        runtime.getInputStream(entry).use { input ->
+                            Files.copy(input, appLibDir.resolve(name).toPath(), StandardCopyOption.REPLACE_EXISTING)
+                        }
+                    }
+                }
+                Files.deleteIfExists(appLibDir.resolve("libskiko-linux-x64.so").toPath())
+                Files.deleteIfExists(appLibDir.resolve("libskiko-linux-x64.so.sha256").toPath())
+            }
             val extendedJar = appLibDir.listFiles().orEmpty().singleOrNull {
                 it.isFile &&
                     it.name.startsWith("material-icons-extended-desktop-") &&

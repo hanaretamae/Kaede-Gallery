@@ -36,6 +36,10 @@ data class GalleryViewerMediaState(
     val prefetchLocations: List<String> = emptyList(),
     /** IDs of adjacent media that platforms may load ahead of time. */
     val prefetchMediaIds: List<MediaId> = emptyList(),
+    /** Label for [onOpenMedia]. */
+    val openMediaLabel: String = "Open media",
+    /** Opens the media in its default application, for players that cannot play it. */
+    val onOpenMedia: (() -> Unit)? = null,
 )
 
 data class GalleryViewerUiState(

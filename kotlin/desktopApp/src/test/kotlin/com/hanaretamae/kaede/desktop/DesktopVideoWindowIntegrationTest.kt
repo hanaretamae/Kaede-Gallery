@@ -1,10 +1,16 @@
 package com.hanaretamae.kaede.desktop
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.awt.ComposeWindow
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.window.WindowExceptionHandler
 import com.hanaretamae.kaede.core.model.GalleryCategory
 import com.hanaretamae.kaede.core.model.GalleryNoteDetail
 import com.hanaretamae.kaede.core.model.GalleryPage
@@ -18,16 +24,59 @@ import com.hanaretamae.kaede.core.settings.AppearanceSettings
 import com.hanaretamae.kaede.ui.gallery.GalleryViewerMediaState
 import com.hanaretamae.kaede.ui.gallery.KaedeGalleryTheme
 import com.hanaretamae.kaede.ui.gallery.EnglishGalleryPlaybackStrings
+import io.github.kdroidfilter.composemediaplayer.VideoPlayerSurface
 import java.awt.Frame
 import java.awt.event.MouseEvent
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 import javax.swing.SwingUtilities
+import kotlin.math.roundToInt
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import kotlin.test.assertTrue
 import kotlin.test.assertEquals
 
-@OptIn(androidx.compose.runtime.tooling.ComposeToolingApi::class)
+@OptIn(androidx.compose.runtime.tooling.ComposeToolingApi::class, ExperimentalComposeUiApi::class)
 class DesktopVideoWindowIntegrationTest {
+    @Test(timeout = 20_000)
+    fun videoSurfaceAcceptsThePlaybackStateAfterLoading() {
+        val fixture = System.getenv("KAEDE_TEST_UI_VIDEO")
+        assumeTrue("Requires a fictional video and a display", fixture != null)
+        val surfaceReady = CountDownLatch(1)
+        val renderFailure = AtomicReference<Throwable?>()
+        lateinit var playback: ComposeVideoPlayback
+        lateinit var window: ComposeWindow
+        SwingUtilities.invokeAndWait {
+            playback = ComposeVideoPlayback("Video unavailable")
+            window = ComposeWindow().apply {
+                exceptionHandler = WindowExceptionHandler { failure ->
+                    renderFailure.set(failure)
+                    surfaceReady.countDown()
+                }
+                setSize(640, 480)
+                setContent {
+                    LaunchedEffect(playback) { playback.open(requireNotNull(fixture)) }
+                    if (playback.player.hasMedia) {
+                        VideoPlayerSurface(playback.player, Modifier.fillMaxSize()) {}
+                        if (playback.player.isPlaying) SideEffect(surfaceReady::countDown)
+                    }
+                }
+                isVisible = true
+            }
+        }
+        try {
+            assertTrue(surfaceReady.await(10, TimeUnit.SECONDS), "Video surface did not compose")
+            renderFailure.get()?.let { throw AssertionError("Video surface failed to compose", it) }
+        } finally {
+            SwingUtilities.invokeAndWait {
+                window.dispose()
+                playback.close()
+            }
+            awaitWindowsVideoDisposals()
+        }
+    }
+
     @Test(timeout = 30_000)
     fun maximizedPlayerAcceptsSpeedSelectionAndFurtherInput() {
         val fixture = System.getenv("KAEDE_TEST_UI_VIDEO")
@@ -114,7 +163,8 @@ class DesktopVideoWindowIntegrationTest {
             }
             var center = androidx.compose.ui.geometry.Offset.Zero
             SwingUtilities.invokeAndWait { center = requireNotNull(node).boundsInRoot.center }
-            click(center.x.toInt(), center.y.toInt())
+            val transform = window.graphicsConfiguration.defaultTransform
+            click((center.x / transform.scaleX).roundToInt(), (center.y / transform.scaleY).roundToInt())
         }
         try {
             SwingUtilities.invokeAndWait {
@@ -141,6 +191,7 @@ class DesktopVideoWindowIntegrationTest {
             }
         } finally {
             SwingUtilities.invokeAndWait { window.dispose() }
+            awaitWindowsVideoDisposals()
         }
     }
 }

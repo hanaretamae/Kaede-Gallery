@@ -67,6 +67,38 @@ class DesktopVideoGeometryTest {
         assertEquals(1000.dp to 562.5.dp, desktopFitSize(16f / 9f, 1000.dp, 800.dp))
     }
 
+    @Test
+    fun ffmpegDescriptionGivesTheFirstVideoStreamGeometry() {
+        val rotated = """
+            Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'fictional.mp4':
+              Metadata:
+                title           : Stream #0:0: Video: h264, 100x100 [SAR 4:1 DAR 4:1]
+              Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 360x640 [SAR 1:1 DAR 9:16], 870 kb/s, 30 fps (default)
+                Metadata:
+                  comment         : rotation of 180.00 degrees
+                Side data:
+                  Display Matrix: rotation of 90.00 degrees
+            At least one output file must be specified
+        """.trimIndent()
+        assertEquals(DesktopVideoGeometry(360, 640, 1f, 270), parseFfmpegVideoGeometry(rotated))
+
+        // A container ratio overrides the codec's; ffmpeg prints it last.
+        val anamorphic = """
+              Stream #0:0: Video: h264 (High), yuv420p(progressive), 640x360 [SAR 1:1 DAR 16:9], SAR 9:8 DAR 2:1, 30 fps (default)
+              Stream #0:1: Audio: aac (LC), 48000 Hz, mono, fltp (default)
+                Side data:
+                  Display Matrix: rotation of 90.00 degrees
+        """.trimIndent()
+        assertEquals(DesktopVideoGeometry(640, 360, 9f / 8f, 0), parseFfmpegVideoGeometry(anamorphic))
+
+        val webm = "  Stream #0:0: Video: vp9 (Profile 0), yuv420p(tv, progressive), 640x360, SAR 1:1 DAR 16:9, 30 fps"
+        assertEquals(DesktopVideoGeometry(640, 360, 1f, 0), parseFfmpegVideoGeometry(webm))
+
+        assertNull(parseFfmpegVideoGeometry("  Stream #0:0: Audio: opus, 48000 Hz, mono, fltp"))
+        assertNull(parseFfmpegVideoGeometry("  Stream #0:0: Video: h264, 99999x10"))
+        assertNull(parseFfmpegVideoGeometry(""))
+    }
+
     @OptIn(ExperimentalPathApi::class)
     @Test
     fun probeReadsTheRotationOfAFictionalVideo() {
@@ -95,6 +127,8 @@ class DesktopVideoGeometryTest {
             assertEquals(36, geometry.height)
             assertTrue(geometry.quarterTurn)
             assertEquals(36f / 64f, geometry.displayRatio, 0.0001f)
+            // Windows reads the same geometry from ffmpeg's input description.
+            assertEquals(geometry, DesktopVideoGeometryProbe.probe(video.toString(), "Windows 11"))
         } finally {
             directory.deleteRecursively()
         }

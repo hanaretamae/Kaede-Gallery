@@ -90,7 +90,7 @@ class DesktopVideoSeekingTest {
     }
 
     @Test
-    fun mediaActionsExpandInLayoutAboveTheVideoAndRemainSelectable() {
+    fun mediaActionsOpenOverTheVideoAndRemainSelectable() {
         val openedMedia = mutableListOf<MediaId>()
         showViewer(openedMedia = openedMedia)
         compose.onNodeWithContentDescription("Exit full screen").performClick()

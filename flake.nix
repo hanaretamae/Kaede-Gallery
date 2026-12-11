@@ -340,10 +340,6 @@
                   targetObjcopyCommand =
                     "${crossPkgs.stdenv.cc}/bin/aarch64-unknown-linux-gnu-objcopy";
                 };
-                skikoRuntimeArm64 = pkgs.fetchurl {
-                  url = "https://repo.maven.apache.org/maven2/org/jetbrains/skiko/skiko-awt-runtime-linux-arm64/0.153.0/skiko-awt-runtime-linux-arm64-0.153.0.jar";
-                  hash = "sha256-+Jh77caV+q/658qimIVcJaBf1ZoVMXOkN5GKkuGXhkY=";
-                };
                 crossDesktopBase = kmpDesktopBase.overrideAttrs (old: {
                   pname = "kaede-gallery-kmp-aarch64-cross";
                   nativeBuildInputs = old.nativeBuildInputs ++ [
@@ -387,16 +383,6 @@
                     ${pkgs.jdk25}/bin/jar --list --file "$rust_jar" |
                       grep -Fx linux-aarch64/libgallery_ffi.so
 
-                    app_lib="$PWD/desktopApp/build/compose/binaries/main/app/desktopApp/lib/app"
-                    rm -f "$app_lib/libskiko-linux-x64.so" "$app_lib/libskiko-linux-x64.so.sha256"
-                    mkdir -p "$NIX_BUILD_TOP/kaede-gallery-skiko-arm64"
-                    (
-                      cd "$NIX_BUILD_TOP/kaede-gallery-skiko-arm64"
-                      ${pkgs.jdk25}/bin/jar --extract --file ${skikoRuntimeArm64} \
-                        libskiko-linux-arm64.so libskiko-linux-arm64.so.sha256
-                    )
-                    cp "$NIX_BUILD_TOP/kaede-gallery-skiko-arm64/libskiko-linux-arm64.so" "$app_lib/"
-                    cp "$NIX_BUILD_TOP/kaede-gallery-skiko-arm64/libskiko-linux-arm64.so.sha256" "$app_lib/"
                     skiko_machine=$(od -An -tu2 -j18 -N2 "$app_lib/libskiko-linux-arm64.so" |
                       tr -d '[:space:]')
                     test "$skiko_machine" = 183

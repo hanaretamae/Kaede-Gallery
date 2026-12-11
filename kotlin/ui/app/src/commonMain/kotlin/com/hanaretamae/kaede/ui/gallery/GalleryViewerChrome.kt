@@ -144,47 +144,6 @@ internal fun GalleryViewerToolbar(
 }
 
 /**
- * The media action menu expanded in the layout below the viewer top bar, used where a native
- * video surface would draw over a popup menu.
- */
-@Composable
-internal fun ColumnScope.GalleryViewerMediaActionsMenu(
-    visible: Boolean,
-    actions: List<GalleryViewerMediaAction>,
-    onActionSelected: (GalleryViewerMediaAction) -> Unit,
-) {
-    AnimatedVisibility(
-        visible = visible,
-        enter = expandVertically() + fadeIn(),
-        exit = shrinkVertically() + fadeOut(),
-    ) {
-        Box(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-            contentAlignment = Alignment.CenterEnd,
-        ) {
-            Surface(
-                modifier = Modifier.widthIn(min = 200.dp, max = 320.dp).padding(bottom = 8.dp),
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            ) {
-                Column {
-                    actions.forEachIndexed { index, action ->
-                        val (label, icon) = action
-                        KaedeMenuItem(
-                            text = label,
-                            index = index,
-                            count = actions.size,
-                            leadingIcon = icon,
-                            onClick = { onActionSelected(action) },
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-/**
  * The expandable note-details panel below the media. Its height grows as the panel is dragged
  * or scrolled up, up to [expandDistancePx].
  */

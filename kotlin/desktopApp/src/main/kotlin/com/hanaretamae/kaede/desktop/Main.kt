@@ -80,6 +80,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.channels.Channel
+import kotlin.system.exitProcess
 
 internal const val DESKTOP_VIEWER_IMAGE_SIZE = 4_096
 internal const val DESKTOP_GALLERY_THUMBNAIL_SIZE = 512
@@ -99,7 +100,8 @@ fun main() {
         DesktopSettingsRepository(privateDataDirectory().resolve(DESKTOP_SETTINGS_FILE_NAME)),
     )
     val startupBackground = desktopStartupBackground(startupState)
-    application {
+    val windowsDesktop = isWindowsDesktop()
+    application(exitProcessOnExit = !windowsDesktop) {
         val windowState = rememberWindowState(
             width = DESKTOP_DEFAULT_WINDOW_SIZE.width,
             height = DESKTOP_DEFAULT_WINDOW_SIZE.height,
@@ -151,6 +153,10 @@ fun main() {
                 DesktopApplication(windowState, startupState)
             }
         }
+    }
+    if (windowsDesktop) {
+        awaitWindowsVideoDisposals()
+        exitProcess(0)
     }
 }
 
@@ -211,7 +217,7 @@ private fun DesktopApplication(
             awtWindow.minimumSize = Dimension(minimumWidthPx, minimumHeightPx)
             val debugLayout = java.lang.Boolean.getBoolean(DESKTOP_LAYOUT_DEBUG_PROPERTY)
             val nativeGeometry = (awtWindow as? ComposeWindow)?.let { window ->
-                LinuxX11WindowGeometry.open(window.windowHandle)
+                LinuxX11Window.open(window.windowHandle)
             }
             var initialBoundsApplied = false
             var lastObservedSize = Dimension(awtWindow.size)
@@ -320,9 +326,12 @@ private fun DesktopApplication(
     var initialScanRequired by remember { mutableStateOf(false) }
     var openingVaultName by remember { mutableStateOf<String?>(null) }
     var startupAppearance by remember { mutableStateOf(startupState.appearance) }
-    val platformStrings = galleryPlatformStrings(
-        (rootSettingsState.settings?.appearance ?: startupAppearance).language,
-    )
+    val appearance = rootSettingsState.settings?.appearance ?: startupAppearance
+    val systemDarkTheme = portalAppearance.darkTheme ?: isSystemInDarkTheme()
+    if (awtWindow is ComposeWindow) {
+        DesktopTitleBarTheme(awtWindow, desktopDarkTheme(appearance.theme, systemDarkTheme))
+    }
+    val platformStrings = galleryPlatformStrings(appearance.language)
     var showWelcomeExample by remember { mutableStateOf(false) }
 
     suspend fun openVault(path: String, performScan: Boolean = true, force: Boolean = false) {
@@ -451,17 +460,10 @@ private fun DesktopApplication(
         ) {
             DesktopStartupLoading(
                 openingVaultName,
-                rootSettingsState.settings?.appearance ?: startupAppearance,
+                appearance,
                 portalAppearance,
             )
         } else if (showWelcomeExample) {
-            val appearance = rootSettingsState.settings?.appearance ?: startupAppearance
-            val darkTheme = when (appearance.theme) {
-                com.hanaretamae.kaede.core.settings.ThemePreference.SYSTEM ->
-                    portalAppearance.darkTheme ?: isSystemInDarkTheme()
-                com.hanaretamae.kaede.core.settings.ThemePreference.LIGHT -> false
-                com.hanaretamae.kaede.core.settings.ThemePreference.DARK -> true
-            }
             val activeSettingsLanguage = (
                 rootSettingsState.settings?.appearance?.language ?: LanguagePreference.SYSTEM
                 )
@@ -470,7 +472,7 @@ private fun DesktopApplication(
                 appearance = appearance,
                 dynamicColorScheme = desktopSystemColorScheme(
                     portalAppearance.accentColor,
-                    darkTheme,
+                    desktopDarkTheme(appearance.theme, systemDarkTheme),
                 ),
                 systemDarkTheme = portalAppearance.darkTheme,
             ) {
@@ -494,7 +496,7 @@ private fun DesktopApplication(
                 loading = loading,
                 error = error,
                 systemAppearance = portalAppearance,
-                appearance = rootSettingsState.settings?.appearance ?: startupAppearance,
+                appearance = appearance,
                 onOpenExample = { showWelcomeExample = true },
                 onChooseVault = {
                     scope.launch {
@@ -522,8 +524,6 @@ private fun DesktopApplication(
         }
     } else {
         val selectedVaultPath = requireNotNull(vaultPath)
-        // Must match KaedeGalleryTheme, which falls back to Compose when the host theme is unknown.
-        val composeSystemDarkTheme = isSystemInDarkTheme()
         KaedeGalleryApp(
             repository = activeSession.gallery,
             settingsRepository = settingsRepository,
@@ -531,13 +531,10 @@ private fun DesktopApplication(
             minimumAdaptiveCellWidthDp = DESKTOP_GALLERY_MIN_CELL_WIDTH_PX / density.density,
             enableDirectDragScrolling = true,
             dynamicColorSchemeProvider = { themePreference ->
-                val darkTheme = when (themePreference) {
-                    com.hanaretamae.kaede.core.settings.ThemePreference.SYSTEM ->
-                        portalAppearance.darkTheme ?: composeSystemDarkTheme
-                    com.hanaretamae.kaede.core.settings.ThemePreference.LIGHT -> false
-                    com.hanaretamae.kaede.core.settings.ThemePreference.DARK -> true
-                }
-                desktopSystemColorScheme(portalAppearance.accentColor, darkTheme)
+                desktopSystemColorScheme(
+                    portalAppearance.accentColor,
+                    desktopDarkTheme(themePreference, systemDarkTheme),
+                )
             },
             systemDarkTheme = portalAppearance.darkTheme,
             vaultName = desktopVaultName(selectedVaultPath),
@@ -562,8 +559,6 @@ private fun DesktopApplication(
                     WindowPlacement.Floating
                 }
             },
-            // mpv draws video in a native window above Compose popups.
-            inlineVideoMediaActions = !desktopVideoUsesGStreamer(),
             onOpenMedia = { media ->
                 scope.launch {
                     val opened = withContext(Dispatchers.IO) {

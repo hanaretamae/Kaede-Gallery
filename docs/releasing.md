@@ -107,12 +107,12 @@ The Windows workflow requires the release to exist first. It verifies that
 the tag matches `VERSION`, packages `Kaede-Gallery.exe` with the project and
 third-party notices, and updates the release checksums.
 
-The bundled `mpv.exe` and `ffmpeg.exe` come from unmodified mpv-winbuild
-archives mirrored in a `windows-media-*` prerelease of this repository,
-because upstream deletes old releases. `tools/prepare-windows-media.ps1`
-downloads them with the workflow token and checks each pinned SHA-256 digest.
-To update them, attach the new upstream archives to a new `windows-media-*`
-prerelease and update the tag, file names, and digests in that script.
+The bundled `ffmpeg.exe` comes from an unmodified mpv-winbuild FFmpeg archive
+mirrored in a `windows-media-*` prerelease of this repository, because
+upstream deletes old releases. `tools/prepare-windows-media.ps1` downloads it
+with the workflow token and checks its pinned SHA-256 digest. To update it,
+attach the new upstream archive to a new `windows-media-*` prerelease and update
+the tag, file name, and digests in that script.
 
 ## Optional artifact builds
 
@@ -154,8 +154,8 @@ gh release download "$release_tag" \
 Review the downloaded asset names and contents against the release notes and
 intended targets. Remove the temporary verification directory afterward.
 
-After publication is verified, replace the draft marker in both changelog
-headings with the publication date in Japan time, `## [VERSION] - YYYY-MM-DD`.
+After publication is verified, replace the draft marker in the changelog
+heading with the publication date in Japan time, `## [VERSION] - YYYY-MM-DD`.
 Append `(Beta)` to beta releases and `(Release candidate)` to release
 candidates. Commit this as a documentation change; do not re-run the release
 script for that tag afterward, because it requires `CHANGELOG.md` to match the

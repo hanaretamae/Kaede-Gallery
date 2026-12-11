@@ -65,7 +65,6 @@ data class GalleryPlaybackStrings(
     val unmuteVideo: String,
     val fullScreen: String,
     val exitFullScreen: String,
-    val showControls: String,
 )
 
 val EnglishGalleryPlaybackStrings = GalleryPlaybackStrings(
@@ -80,7 +79,6 @@ val EnglishGalleryPlaybackStrings = GalleryPlaybackStrings(
     unmuteVideo = "Unmute video",
     fullScreen = "Full screen",
     exitFullScreen = "Exit full screen",
-    showControls = "Show video controls",
 )
 
 val JapaneseGalleryPlaybackStrings = GalleryPlaybackStrings(
@@ -95,7 +93,6 @@ val JapaneseGalleryPlaybackStrings = GalleryPlaybackStrings(
     unmuteVideo = "動画のミュートを解除",
     fullScreen = "全画面表示",
     exitFullScreen = "全画面表示を終了",
-    showControls = "動画の操作ボタンを表示",
 )
 
 @Composable
@@ -128,48 +125,6 @@ fun GalleryPlaybackActions(
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) { trailing() }
-            }
-        }
-    }
-}
-
-@Composable
-fun GalleryPlaybackHiddenActions(
-    fullscreen: Boolean,
-    onShowControls: () -> Unit,
-    onToggleFullscreen: (() -> Unit)?,
-    strings: GalleryPlaybackStrings,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.End,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        KaedeTooltip(strings.showControls) {
-            FilledTonalIconButton(
-                shapes = IconButtonDefaults.shapes(),
-                onClick = onShowControls,
-            ) {
-                Icon(Icons.Filled.PlayArrow, strings.showControls)
-            }
-        }
-        onToggleFullscreen?.let { toggle ->
-            val label = if (fullscreen) strings.exitFullScreen else strings.fullScreen
-            KaedeTooltip(label) {
-                FilledTonalIconButton(
-                    shapes = IconButtonDefaults.shapes(),
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    ),
-                    onClick = toggle,
-                ) {
-                    Icon(
-                        if (fullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
-                        label,
-                    )
-                }
             }
         }
     }

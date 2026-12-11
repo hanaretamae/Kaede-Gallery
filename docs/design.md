@@ -77,10 +77,10 @@ Phases 1–14 are complete; their acceptance records are archived in
     iOS. iOS external Vault access remains blocked on a separate design
     decision; do not imply it is supported.
 
-Linux, Android, and Windows Desktop are supported runtime targets. GitHub
-Actions run Windows tests/package checks on push and pull request; Android debug
-and Linux AArch64 builds are manual-dispatch, artifact-only jobs that do not
-sign or publish releases. Local builds remain primary. Full Actions-only
+Linux, Android, and Windows Desktop are supported runtime targets. The Windows
+workflow runs tests and packaging on manual dispatch. The Android debug and
+Linux AArch64 workflows provide unsigned test artifacts on manual dispatch.
+Local builds remain primary. Full Actions-only
 production release is not implemented: the signing flow uses the release
 owner's local KeePassXC database. See `docs/releasing.md` for release
 procedures. Flutter and Dart are not active application, build, or release
@@ -137,19 +137,22 @@ method style for inline IME composition.
 
 Desktop video tiles use one bounded PNG frame extracted with FFmpeg, limited to
 local file input, one frame, 512-pixel bounds, a 4 MiB output cap, a 10-second
-timeout, and two concurrent extraction processes. On Linux, video playback uses
-GStreamer through ComposeMediaPlayer, and Compose draws the decoded frames.
-The player ignores pixel aspect ratios and rotation metadata and fixes its frame
-ratio from the first surface size, so the app composes the surface only after
-the video is open and draws frames at the display ratio and rotation read with
-`ffprobe` (local file input only, a 5-second timeout, and a 4 KiB output cap).
-Player errors are shown with a generic message, and GLib's error output is
-discarded because GStreamer messages can contain media paths. On Windows, video
-playback is rendered in an embedded native child window from a separate `mpv`
-process, because Media Foundation cannot play WebM or Matroska. Launch disables
-mpv user configuration, scripts, subtitle/audio auto-loading, the OSC,
-non-subtitle OSD, default input bindings, and automatic sidecar loading. A
-randomized local named pipe controls mpv. On both platforms, Compose renders the
+timeout, and two concurrent extraction processes. Desktop video playback uses
+ComposeMediaPlayer with the system media framework, GStreamer on Linux and
+Media Foundation on Windows. The library's shared desktop factory supplies the
+player state to its Compose surface, which draws the decoded frames. The players
+ignore pixel aspect ratios and rotation metadata, and the Linux player fixes its
+frame ratio from the first surface size, so the app composes the surface only
+after the video is open and draws frames at the display ratio and rotation read
+with `ffprobe` on Linux and from `ffmpeg -i`'s input description on Windows,
+whose release bundles FFmpeg without ffprobe (local file input only, a 5-second
+timeout, and a 4 KiB ffprobe or 64 KiB ffmpeg output cap). Player errors are
+shown with a generic message and an Open media button that opens the video in
+its default application, for formats the system framework cannot play; GLib's
+error output is discarded because GStreamer messages can contain media paths.
+On Windows, player disposal runs off the AWT event thread so the media library
+can wait for its frame reader. The app waits for pending disposals before exit.
+On both platforms, Compose renders the
 same controls for play/pause, seeking, speed, looping, and mute. When video details are expanded,
 the viewer preserves at least 240dp for the video surface and controls.
 
@@ -174,9 +177,9 @@ accent fallback. Because the `jlink` image's native libraries are unpatched, the
 launchers also put GTK 3 (required by AWT's Desktop API for opening media,
 links, and Obsidian notes) and libXcursor (loaded by Xlib for the desktop cursor
 theme) on the library path, together with the GStreamer libraries that the
-player's native library links. Windows release ZIPs include pinned GPL `mpv.exe` and
-`ffmpeg.exe` in `tools/` beside `Kaede-Gallery.exe`; these take precedence over
-`PATH`.
+player's native library links. Windows release ZIPs include a pinned GPL
+`ffmpeg.exe` in `tools/` beside `Kaede-Gallery.exe`; it takes precedence over
+`PATH`. The app runs it only as a separate process.
 
 Settings transfer reads and writes the Flutter-compatible version-1 JSON
 appearance and tag-settings structure, retains unexposed note-structure fields
@@ -304,8 +307,7 @@ single-choice settings (theme, language) and the filter sheet's sort field and
 direction use connected `ToggleButton` groups. Dropdown menus (gallery content
 switch) use the Expressive `DropdownMenuPopup`/`DropdownMenuGroup` with
 segmented item shapes. Viewer media actions open the same popup menu from the
-toolbar, except while Windows shows a video: mpv draws in a native window above
-popups, so there they expand as an in-layout tonal group below the toolbar.
+toolbar.
 Single-choice
 menus use `SelectableDropdownMenuItem` with a check icon.
 Android and Desktop video controls float directly over/below the video with no
@@ -319,23 +321,16 @@ pressing play after playback ends permits replay without maximizing the player.
 On Android, the viewer measures the control row inside its central media area
 and fits the video into the remaining space so controls remain visible across
 video aspect ratios.
-Desktop speed choices expand inline in the player scene, avoiding a native
-popup above embedded video. Controls wrap at narrow widths. Maximized
+Desktop speed choices expand inline in the player scene. Controls wrap at narrow widths. Maximized
 video controls initially appear, then animate out after inactivity during playback.
 The controls' space opens and closes with the motion scheme's spatial spring and
-effects specs, so the video resizes smoothly. On Android and Linux, no buttons
-remain over hidden controls; one tap or click on the video reveals them, and a
-tap or click while they show switches between note details and the media-only
-view. Windows
-keeps explicit reveal-controls and restore-window buttons because the native mpv
-window receives clicks on the video. Seeking keeps a
+effects specs, so the video resizes smoothly. No buttons remain over hidden
+controls; one tap or click on the video reveals them, and a tap or click while
+they show switches between note details and the media-only view. Seeking keeps a
 stable slider state and preview while dragging, including forward and backward
 movement before release. Android renders video
 into a `TextureView` so returning to the gallery does not flash a black
-surface. Desktop IPC control writes, including seeks, run on a bounded
-background queue so a slow player cannot block the Compose event thread.
-The Unix-domain IPC reader reads directly from the socket channel so a blocking
-read does not hold the stream adapter lock needed by concurrent command writes.
+surface.
 Prefer
 Material components for app bars and dropdown menus, modal bottom sheets,
 selectable filter chips, grouped detail surfaces, list rows, switches, and
@@ -467,6 +462,10 @@ already selected Vault. Restoration shows a gallery-shaped loading screen with
 saved appearance rather than loading inside the Vault picker. Desktop reads the
 saved appearance and the host theme before opening its window and uses them for
 the window background and first frame, so a dark theme does not start light.
+The main window's native title bar follows the resolved appearance at startup
+and when the app theme or the selected system theme changes. Windows requests
+the corresponding DWM frame appearance. On Linux, window managers that honor
+the X11 `_GTK_THEME_VARIANT` hint apply the requested light or dark variant.
 Desktop defers an initial scan until the gallery is composed, then scans before
 the first query, once per gallery state holder. Android also holds the first frame (up to
 2.5 seconds) until saved settings and the Vault session resolve so an
@@ -844,8 +843,8 @@ A post
 body containing only empty blockquote markers is not displayed. The appearance
 settings independently select system/light/dark brightness, use of the OS
 Material You system color, and an optional pure-black dark surface style.
-Windows uses the system accent color through the Windows `dynamic_color`
-plugin. On Linux, dynamic color prefers the standard XDG Desktop Portal
+Windows reads the DWM accent color from the user's registry. On Linux, dynamic
+color prefers the standard XDG Desktop Portal
 `org.freedesktop.appearance/accent-color` setting and reapplies the theme when
 the portal emits `SettingChanged`; portal-backed desktops such as KDE Plasma
 are supported. GTK system accent colors are the fallback; if neither source
@@ -865,8 +864,8 @@ them when note details are shown. Android video playback loops the current
 media by default (toggleable) and overlays the independent controls described
 above on the video, with no shared control-panel background; tapping the video
 toggles them and playback hides them after inactivity.
-Video playback uses Media3 on Android, GStreamer on Linux, and embedded mpv on
-Windows;
+Video playback uses Media3 on Android, GStreamer on Linux, and Media Foundation
+on Windows;
 keep the platform-specific playback implementations separate.
 
 The tag-filter panel has separate tag-option and note-name/path search fields.

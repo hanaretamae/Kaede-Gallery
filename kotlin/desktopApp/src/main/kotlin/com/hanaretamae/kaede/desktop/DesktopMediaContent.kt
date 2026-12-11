@@ -7,7 +7,12 @@ import com.hanaretamae.kaede.ui.gallery.GalleryPlatformStrings
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.runtime.rememberUpdatedState
-import io.github.kdroidfilter.composemediaplayer.linux.LinuxVideoPlayerSurface
+import io.github.kdroidfilter.composemediaplayer.VideoPlayerSurface
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -63,7 +68,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.awt.SwingPanel
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
@@ -86,7 +90,6 @@ import com.hanaretamae.kaede.core.rust.ThumbnailLoadPriority
 import com.hanaretamae.kaede.ui.gallery.GalleryViewerMediaState
 import com.hanaretamae.kaede.ui.gallery.KaedeTooltip
 import com.hanaretamae.kaede.ui.gallery.GalleryPlaybackActions
-import com.hanaretamae.kaede.ui.gallery.GalleryPlaybackHiddenActions
 import com.hanaretamae.kaede.ui.gallery.GalleryPlaybackStrings
 import com.hanaretamae.kaede.ui.gallery.EnglishGalleryPlaybackStrings
 import com.hanaretamae.kaede.ui.gallery.GalleryPlaybackSpeedChoices
@@ -100,7 +103,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
-import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.roundToInt
 
 @Composable
@@ -120,11 +122,7 @@ internal fun DesktopMediaContent(
     }
     val platformStrings = LocalGalleryPlatformStrings.current
     if (mediaState.media.isVideo) {
-        if (desktopVideoUsesGStreamer()) {
-            GStreamerVideoContent(mediaState, platformStrings.videoUnavailable)
-        } else {
-            MpvVideoContent(mediaState, platformStrings)
-        }
+        ComposeVideoContent(mediaState, platformStrings.videoUnavailable)
         return
     }
     if (mediaState.locationLoading) {
@@ -273,19 +271,13 @@ internal fun DesktopMediaContent(
     }
 }
 
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-
-/** Linux plays video through GStreamer; other desktop platforms keep the bundled mpv. */
-internal fun desktopVideoUsesGStreamer(osName: String = System.getProperty("os.name")): Boolean =
-    osName.lowercase().contains("linux")
-
 @Composable
-private fun GStreamerVideoContent(
+private fun ComposeVideoContent(
     mediaState: GalleryViewerMediaState,
     unavailableMessage: String,
 ) {
     val location = mediaState.location ?: return
-    val playback = remember(mediaState.media.id) { GStreamerVideoPlayback(unavailableMessage) }
+    val playback = remember(mediaState.media.id) { ComposeVideoPlayback(unavailableMessage) }
     DisposableEffect(playback) {
         onDispose { playback.close() }
     }
@@ -293,16 +285,16 @@ private fun GStreamerVideoContent(
         playback.open(location)
         while (true) {
             playback.refresh()
-            delay(GSTREAMER_STATE_REFRESH_MILLIS)
+            delay(VIDEO_STATE_REFRESH_MILLIS)
         }
     }
     val geometry by produceState<DesktopVideoGeometry?>(null, location) {
         value = withContext(Dispatchers.IO) {
-            gstreamerLocalVideoPath(location)?.let(DesktopVideoGeometryProbe::probe)
+            desktopLocalVideoPath(location)?.let(DesktopVideoGeometryProbe::probe)
         }
     }
     val windowFocused by rememberUpdatedState(LocalWindowInfo.current.isWindowFocused)
-    // Compose draws the GStreamer surface, so clicks on the video reach the app: the first
+    // Compose draws the video, so clicks on the video reach the app: the first
     // reveals hidden controls, and one while they show switches between the note details and
     // media-only view. No reveal buttons stay over the picture.
     val controlsVisible = remember(mediaState.fullscreen) { mutableStateOf(true) }
@@ -326,33 +318,30 @@ private fun GStreamerVideoContent(
             // The player sizes its output from the first surface size it sees, and before the
             // video is open it assumes 16:9, which then sticks. Wait until it knows the video.
             if (playback.player.hasMedia) {
-                GStreamerVideoSurface(playback, geometry, maxWidth, maxHeight)
+                ComposeVideoSurface(playback, geometry, maxWidth, maxHeight)
             }
             val errorMessage = playback.playbackState.collectAsState().value.errorMessage
-            if (errorMessage != null) Text(errorMessage, color = Color.White)
+            if (errorMessage != null) {
+                VideoUnavailable(errorMessage, mediaState.openMediaLabel, mediaState.onOpenMedia)
+            }
         }
-        DesktopVideoChrome(
-            mediaState,
-            playback,
-            inAppControls = true,
-            controlsVisibleState = controlsVisible,
-        ) { windowFocused }
+        DesktopVideoChrome(mediaState, playback, controlsVisible) { windowFocused }
     }
 }
 
 /**
- * Draws the GStreamer frames at the video's display ratio, turned by its rotation. Without a
+ * Draws the video frames at the display ratio, turned by its rotation. Without a
  * probed [geometry], the player's own ratio from the decoded frames is used.
  */
 @Composable
-private fun GStreamerVideoSurface(
-    playback: GStreamerVideoPlayback,
+private fun ComposeVideoSurface(
+    playback: ComposeVideoPlayback,
     geometry: DesktopVideoGeometry?,
     maxWidth: Dp,
     maxHeight: Dp,
 ) {
     if (geometry == null) {
-        LinuxVideoPlayerSurface(playback.player, Modifier.fillMaxSize())
+        VideoPlayerSurface(playback.player, Modifier.fillMaxSize(), ContentScale.Fit) {}
         return
     }
     val (width, height) = desktopFitSize(geometry.displayRatio, maxWidth, maxHeight)
@@ -363,11 +352,11 @@ private fun GStreamerVideoSurface(
         } else {
             Modifier.fillMaxSize()
         }
-        LinuxVideoPlayerSurface(
+        VideoPlayerSurface(
             playback.player,
             surfaceModifier.graphicsLayer { rotationZ = geometry.clockwiseRotation.toFloat() },
-            contentScale = ContentScale.FillBounds,
-        )
+            ContentScale.FillBounds,
+        ) {}
     }
 }
 
@@ -379,34 +368,20 @@ internal fun desktopFitSize(ratio: Float, maxWidth: Dp, maxHeight: Dp): Pair<Dp,
         maxWidth to maxWidth / ratio
     }
 
+/** Shown when the player cannot play the video; the default application may still open it. */
 @Composable
-private fun MpvVideoContent(
-    mediaState: GalleryViewerMediaState,
-    platformStrings: GalleryPlatformStrings,
-) {
-    val videoPanel = remember { AtomicReference<MpvVideoPanel?>() }
-    var activeVideoPanel by remember { mutableStateOf<MpvVideoPanel?>(null) }
-    DisposableEffect(videoPanel, mediaState.media.id) {
-        onDispose {
-            videoPanel.getAndSet(null)?.close()
-            activeVideoPanel = null
-        }
-    }
-    Column(modifier = Modifier.fillMaxSize()) {
-        SwingPanel(
-            factory = {
-                MpvVideoPanel(platformStrings).also {
-                    videoPanel.set(it)
-                    activeVideoPanel = it
-                }
-            },
-            update = { panel -> panel.play(mediaState.location) },
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-        )
-        val panel = activeVideoPanel
-        if (panel != null) {
-            DesktopVideoChrome(mediaState, panel, MpvVideoCommand.supportsInAppControls()) {
-                javax.swing.SwingUtilities.getWindowAncestor(panel)?.isActive == true
+private fun VideoUnavailable(message: String, openLabel: String, onOpen: (() -> Unit)?) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier.padding(24.dp),
+    ) {
+        Text(message, color = Color.White)
+        if (onOpen != null) {
+            FilledTonalButton(onClick = onOpen, shapes = ButtonDefaults.shapes()) {
+                Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
+                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                Text(openLabel)
             }
         }
     }
@@ -416,10 +391,8 @@ private fun MpvVideoContent(
 private fun ColumnScope.DesktopVideoChrome(
     mediaState: GalleryViewerMediaState,
     playback: DesktopVideoPlayback,
-    inAppControls: Boolean,
-    // Supplied when a click on the video itself reveals hidden controls. Without it, hidden
-    // controls leave reveal and restore buttons, because the native mpv window takes the clicks.
-    controlsVisibleState: MutableState<Boolean>? = null,
+    // Shared with the video surface, where a click reveals hidden controls.
+    controlsVisibleState: MutableState<Boolean>,
     windowActive: () -> Boolean,
 ) {
     DisposableEffect(playback, mediaState.fullscreen) {
@@ -441,72 +414,50 @@ private fun ColumnScope.DesktopVideoChrome(
         onDispose { keyboard.removeKeyEventDispatcher(dispatcher) }
     }
     val playbackState by playback.playbackState.collectAsState()
-    if (inAppControls) {
-        val ownControlsVisible = remember(mediaState.fullscreen) { mutableStateOf(true) }
-        var controlsVisible by (controlsVisibleState ?: ownControlsVisible)
-        var controlsInteracting by remember { mutableStateOf(false) }
-        LaunchedEffect(
-            mediaState.fullscreen, playbackState.playing,
-            controlsVisible, controlsInteracting,
+    var controlsVisible by controlsVisibleState
+    var controlsInteracting by remember { mutableStateOf(false) }
+    LaunchedEffect(
+        mediaState.fullscreen, playbackState.playing,
+        controlsVisible, controlsInteracting,
+    ) {
+        if (
+            mediaState.fullscreen && playbackState.playing &&
+            controlsVisible && !controlsInteracting
         ) {
-            if (
-                mediaState.fullscreen && playbackState.playing &&
-                controlsVisible && !controlsInteracting
-            ) {
-                delay(3_000)
-                controlsVisible = false
-            }
+            delay(3_000)
+            controlsVisible = false
         }
-        // The controls' space opens and closes with the motion scheme's spatial spring, so the
-        // video resizes smoothly instead of jumping when the controls leave.
-        val motionScheme = MaterialTheme.motionScheme
-        AnimatedVisibility(
-            visible = controlsVisible || !mediaState.fullscreen,
-            enter = expandVertically(motionScheme.defaultSpatialSpec()) +
-                slideInVertically(motionScheme.defaultSpatialSpec()) { it / 2 } +
-                fadeIn(motionScheme.defaultEffectsSpec()),
-            exit = shrinkVertically(motionScheme.defaultSpatialSpec()) +
-                slideOutVertically(motionScheme.defaultSpatialSpec()) { it / 2 } +
-                fadeOut(motionScheme.fastEffectsSpec()),
-        ) {
-            DesktopVideoControls(
-                state = playbackState,
-                playbackStrings = mediaState.playbackStrings,
-                fullscreen = mediaState.fullscreen,
-                onToggleFullscreen = mediaState.onToggleFullscreen,
-                onPlayPause = playback::togglePlayback,
-                onSeek = playback::seekTo,
-                onSpeed = playback::setPlaybackSpeed,
-                onLoop = playback::setLooping,
-                onMute = playback::setMuted,
-                onInteractionChanged = { controlsInteracting = it },
-                onPlaybackOverlayVisibilityChanged =
-                    mediaState.onPlaybackOverlayVisibilityChanged,
-            )
-        }
-        if (controlsVisibleState == null && mediaState.fullscreen && !controlsVisible) {
-            GalleryPlaybackHiddenActions(
-                fullscreen = true,
-                onShowControls = { controlsVisible = true },
-                onToggleFullscreen = mediaState.onToggleFullscreen,
-                strings = mediaState.playbackStrings,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            )
-        }
-    } else {
-        mediaState.onToggleFullscreen?.let { toggle ->
-            DesktopFullscreenButton(
-                fullscreen = mediaState.fullscreen,
-                onClick = toggle,
-                modifier = Modifier.align(Alignment.End).padding(16.dp),
-                fullScreenLabel = mediaState.playbackStrings.fullScreen,
-                exitFullScreenLabel = mediaState.playbackStrings.exitFullScreen,
-            )
-        }
+    }
+    // The controls' space opens and closes with the motion scheme's spatial spring, so the
+    // video resizes smoothly instead of jumping when the controls leave.
+    val motionScheme = MaterialTheme.motionScheme
+    AnimatedVisibility(
+        visible = controlsVisible || !mediaState.fullscreen,
+        enter = expandVertically(motionScheme.defaultSpatialSpec()) +
+            slideInVertically(motionScheme.defaultSpatialSpec()) { it / 2 } +
+            fadeIn(motionScheme.defaultEffectsSpec()),
+        exit = shrinkVertically(motionScheme.defaultSpatialSpec()) +
+            slideOutVertically(motionScheme.defaultSpatialSpec()) { it / 2 } +
+            fadeOut(motionScheme.fastEffectsSpec()),
+    ) {
+        DesktopVideoControls(
+            state = playbackState,
+            playbackStrings = mediaState.playbackStrings,
+            fullscreen = mediaState.fullscreen,
+            onToggleFullscreen = mediaState.onToggleFullscreen,
+            onPlayPause = playback::togglePlayback,
+            onSeek = playback::seekTo,
+            onSpeed = playback::setPlaybackSpeed,
+            onLoop = playback::setLooping,
+            onMute = playback::setMuted,
+            onInteractionChanged = { controlsInteracting = it },
+            onPlaybackOverlayVisibilityChanged =
+                mediaState.onPlaybackOverlayVisibilityChanged,
+        )
     }
 }
 
-private const val GSTREAMER_STATE_REFRESH_MILLIS = 250L
+private const val VIDEO_STATE_REFRESH_MILLIS = 250L
 internal const val VIDEO_REVEAL_CONTROLS_TAG = "video-reveal-controls"
 internal const val VIDEO_SURFACE_TAG = "video-surface"
 @Composable

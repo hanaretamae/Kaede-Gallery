@@ -1,7 +1,8 @@
 package com.hanaretamae.kaede.desktop
 
 import io.github.kdroidfilter.composemediaplayer.InitialPlayerState
-import io.github.kdroidfilter.composemediaplayer.linux.LinuxVideoPlayerState
+import io.github.kdroidfilter.composemediaplayer.VideoPlayerState
+import io.github.kdroidfilter.composemediaplayer.createVideoPlayerState
 import io.github.kdroidfilter.composemediaplayer.util.allowComposeMediaPlayerLogging
 import com.sun.jna.Callback
 import com.sun.jna.Library
@@ -14,18 +15,31 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import java.nio.file.Files
+import java.util.concurrent.Executors
+
+private val windowsVideoDisposals by lazy {
+    Executors.newSingleThreadExecutor { task ->
+        Thread(task, "Kaede video disposal").apply { isDaemon = true }
+    }
+}
+
+internal fun awaitWindowsVideoDisposals() {
+    if (isWindowsDesktop()) windowsVideoDisposals.submit {}.get()
+}
 
 /**
- * Linux video playback through GStreamer, rendered by Compose instead of a native child window.
- * Player errors are reported with [unavailableMessage] because backend messages may contain paths.
+ * Video playback through the system media framework (GStreamer on Linux, Media Foundation on
+ * Windows), rendered by Compose instead of a native child window. Player errors are reported
+ * with [unavailableMessage] because backend messages may contain paths.
  */
-internal class GStreamerVideoPlayback(
+internal class ComposeVideoPlayback(
     private val unavailableMessage: String,
 ) : DesktopVideoPlayback, AutoCloseable {
-    val player: LinuxVideoPlayerState = run {
+    val player: VideoPlayerState = run {
         allowComposeMediaPlayerLogging = false
-        GStreamerConsoleOutput.silence()
-        LinuxVideoPlayerState()
+        if (isLinuxDesktop()) GStreamerConsoleOutput.silence()
+        // VideoPlayerSurface requires the state returned by the library's factory.
+        createVideoPlayerState()
     }
     private val state = MutableStateFlow(DesktopVideoPlaybackState())
     override val playbackState: StateFlow<DesktopVideoPlaybackState> = state.asStateFlow()
@@ -40,7 +54,7 @@ internal class GStreamerVideoPlayback(
     }
 
     /**
-     * Opens only an existing, readable local file given by an absolute path, so GStreamer never
+     * Opens only an existing, readable local file given by an absolute path, so the player never
      * receives a URI it could resolve over the network.
      */
     suspend fun open(mediaPath: String) {
@@ -48,7 +62,7 @@ internal class GStreamerVideoPlayback(
         activePath = mediaPath
         rejected = false
         state.value = DesktopVideoPlaybackState()
-        val localPath = withContext(Dispatchers.IO) { gstreamerLocalVideoPath(mediaPath) }
+        val localPath = withContext(Dispatchers.IO) { desktopLocalVideoPath(mediaPath) }
         if (localPath == null) {
             rejected = true
             state.value = DesktopVideoPlaybackState(errorMessage = unavailableMessage)
@@ -125,16 +139,22 @@ internal class GStreamerVideoPlayback(
 
     override fun close() {
         player.onPlaybackEnded = null
-        player.dispose()
+        if (isWindowsDesktop()) {
+            // On the AWT thread this library version can free the native reader
+            // before its cancelled frame-reading job has actually finished.
+            windowsVideoDisposals.execute(player::dispose)
+        } else {
+            player.dispose()
+        }
     }
 
     private companion object {
-        // LinuxVideoPlayerState positions range from 0 to 1000.
+        // Player seek positions range from 0 to 1000.
         const val SLIDER_RANGE = 1000f
     }
 }
 
-internal fun gstreamerLocalVideoPath(location: String): String? = try {
+internal fun desktopLocalVideoPath(location: String): String? = try {
     val path = desktopPathOf(location)
     if (path.isAbsolute && Files.isRegularFile(path) && Files.isReadable(path)) path.toString() else null
 } catch (_: RuntimeException) {

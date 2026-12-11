@@ -6,14 +6,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-class GStreamerVideoPlaybackTest {
-    @Test
-    fun onlyLinuxUsesGStreamer() {
-        assertTrue(desktopVideoUsesGStreamer("Linux"))
-        assertFalse(desktopVideoUsesGStreamer("Windows 11"))
-        assertFalse(desktopVideoUsesGStreamer("Mac OS X"))
-    }
-
+class ComposeVideoPlaybackTest {
     @Test
     fun mapsPlayerStateToSharedControls() {
         val state = desktopVideoPlaybackState(
@@ -103,18 +96,18 @@ class GStreamerVideoPlaybackTest {
     }
 }
 
-class GStreamerLocalVideoPathTest {
+class DesktopLocalVideoPathTest {
     @Test
     fun acceptsOnlyExistingReadableAbsoluteFiles() {
-        val directory = java.nio.file.Files.createTempDirectory("kaede-gst-path-")
+        val directory = java.nio.file.Files.createTempDirectory("kaede-video-path-")
         try {
             val video = java.nio.file.Files.createFile(directory.resolve("fictional clip.webm"))
-            assertEquals(video.toString(), gstreamerLocalVideoPath(video.toString()))
-            assertNull(gstreamerLocalVideoPath(directory.toString()))
-            assertNull(gstreamerLocalVideoPath(directory.resolve("missing.webm").toString()))
-            assertNull(gstreamerLocalVideoPath("fictional clip.webm"))
-            assertNull(gstreamerLocalVideoPath("https://example.invalid/fictional.webm"))
-            assertNull(gstreamerLocalVideoPath("file:///fictional.webm"))
+            assertEquals(video.toString(), desktopLocalVideoPath(video.toString()))
+            assertNull(desktopLocalVideoPath(directory.toString()))
+            assertNull(desktopLocalVideoPath(directory.resolve("missing.webm").toString()))
+            assertNull(desktopLocalVideoPath("fictional clip.webm"))
+            assertNull(desktopLocalVideoPath("https://example.invalid/fictional.webm"))
+            assertNull(desktopLocalVideoPath("file:///fictional.webm"))
         } finally {
             directory.toFile().deleteRecursively()
         }

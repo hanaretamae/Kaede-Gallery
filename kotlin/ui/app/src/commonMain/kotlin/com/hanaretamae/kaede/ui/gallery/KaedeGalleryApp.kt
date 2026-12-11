@@ -86,7 +86,6 @@ fun KaedeGalleryApp(
     onOpenMedia: ((GalleryViewerMediaState) -> Unit)? = null,
     onRevealMedia: ((GalleryViewerMediaState) -> Unit)? = null,
     onSetWallpaperMedia: ((GalleryViewerMediaState) -> Unit)? = null,
-    inlineVideoMediaActions: Boolean = false,
     onOpenVaultNote: ((String) -> Unit)? = null,
     onRescan: (suspend () -> RepositoryResult<*>)? = null,
     rescanOnStart: Boolean = false,
@@ -449,7 +448,6 @@ fun KaedeGalleryApp(
                         noteStructure = noteStructure,
                         initialDetailsVisible = viewerDetailsVisible,
                         onDetailsVisibleChanged = { viewerDetailsVisible = it },
-                        inlineVideoMediaActions = inlineVideoMediaActions,
                     )
                 }
                     GalleryDestination.Gallery -> GalleryScreen(

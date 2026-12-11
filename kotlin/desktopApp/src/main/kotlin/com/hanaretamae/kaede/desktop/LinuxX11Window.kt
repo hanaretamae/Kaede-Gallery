@@ -32,7 +32,7 @@ internal fun awtWindowSizeFromX11(
     )
 }
 
-internal class LinuxX11WindowGeometry private constructor(
+internal class LinuxX11Window private constructor(
     private val x11: X11Api,
     private val display: Pointer,
     private val window: NativeLong,
@@ -64,13 +64,21 @@ internal class LinuxX11WindowGeometry private constructor(
         return X11WindowDimensions(width.value, height.value)
     }
 
+    fun setTitleBarTheme(darkTheme: Boolean) {
+        val property = x11.XInternAtom(display, "_GTK_THEME_VARIANT", 0)
+        val utf8String = x11.XInternAtom(display, "UTF8_STRING", 0)
+        val variant = (if (darkTheme) "dark" else "light").encodeToByteArray()
+        x11.XChangeProperty(display, window, property, utf8String, 8, PROP_MODE_REPLACE, variant, variant.size)
+        x11.XFlush(display)
+    }
+
     override fun close() {
         x11.XCloseDisplay(display)
     }
 
     companion object {
-        fun open(windowId: Long): LinuxX11WindowGeometry? {
-            if (!System.getProperty("os.name").startsWith("Linux") || windowId == 0L) {
+        fun open(windowId: Long): LinuxX11Window? {
+            if (!isLinuxDesktop() || windowId == 0L) {
                 return null
             }
             val x11 = try {
@@ -87,10 +95,12 @@ internal class LinuxX11WindowGeometry private constructor(
             } catch (_: SecurityException) {
                 null
             } ?: return null
-            return LinuxX11WindowGeometry(x11, display, NativeLong(windowId))
+            return LinuxX11Window(x11, display, NativeLong(windowId))
         }
     }
 }
+
+private const val PROP_MODE_REPLACE = 0
 
 private interface X11Api : Library {
     fun XOpenDisplay(displayName: String?): Pointer?
@@ -106,6 +116,21 @@ private interface X11Api : Library {
         borderWidthReturn: IntByReference,
         depthReturn: IntByReference,
     ): Int
+
+    fun XInternAtom(display: Pointer, atomName: String, onlyIfExists: Int): NativeLong
+
+    fun XChangeProperty(
+        display: Pointer,
+        window: NativeLong,
+        property: NativeLong,
+        type: NativeLong,
+        format: Int,
+        mode: Int,
+        data: ByteArray,
+        elementCount: Int,
+    ): Int
+
+    fun XFlush(display: Pointer): Int
 
     fun XCloseDisplay(display: Pointer): Int
 }

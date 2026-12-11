@@ -124,9 +124,6 @@ internal const val GALLERY_VIEWER_MIN_VIDEO_MEDIA_HEIGHT_DP = 240f
 /**
  * The platform renderer owns media decoding and receives the resolved media
  * state; the common viewer never opens a path or launches an external URL.
- *
- * Set [inlineVideoMediaActions] when the platform's video surface draws over popups; the media
- * action menu then expands in the layout while a video is shown instead of opening as a popup.
  */
 @Composable
 @OptIn(ExperimentalComposeUiApi::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -153,7 +150,6 @@ fun GalleryViewerScreen(
     noteStructure: GalleryNoteStructureSettings = GalleryNoteStructureSettings(),
     initialDetailsVisible: Boolean = false,
     onDetailsVisibleChanged: ((Boolean) -> Unit)? = null,
-    inlineVideoMediaActions: Boolean = false,
 ) {
     val state by stateHolder.state.collectAsState()
     val clipboard = LocalClipboard.current
@@ -402,7 +398,6 @@ fun GalleryViewerScreen(
                 }
             }
         }.orEmpty()
-        val inlineMediaActions = inlineVideoMediaActions && activeMedia?.isVideo == true
         val selectMediaAction: (GalleryViewerMediaAction) -> Unit = { (_, _, action) ->
             showMediaActions = false
             action()
@@ -455,19 +450,12 @@ fun GalleryViewerScreen(
                     onOpenInObsidian = state.note?.let { currentNote ->
                         onOpenVaultNote?.let { openNote -> { openNote(currentNote.path) } }
                     },
-                    popupMediaActions = mediaActions.takeUnless { inlineMediaActions },
-                    mediaActionsExpanded = showMediaActions && !inlineMediaActions,
+                    popupMediaActions = mediaActions,
+                    mediaActionsExpanded = showMediaActions,
                     onDismissMediaActions = { showMediaActions = false },
                     onMediaActionSelected = selectMediaAction,
                 )
             }
-
-            GalleryViewerMediaActionsMenu(
-                visible = inlineMediaActions && showMediaActions && mediaActions.isNotEmpty() &&
-                    presentation.value.detailsVisible && !presentation.value.fullscreen,
-                actions = mediaActions,
-                onActionSelected = selectMediaAction,
-            )
 
             val media = state.selectedMedia
             if (state.loading) {
@@ -911,7 +899,14 @@ fun GalleryViewerScreen(
                                                             ::toggleFullscreen
                                                         else -> null
                                                     },
-                                                ),
+                                                ).let { target ->
+                                                    target.copy(
+                                                        openMediaLabel = strings.openMedia,
+                                                        onOpenMedia = onOpenMedia?.let { open ->
+                                                            { open(target) }
+                                                        },
+                                                    )
+                                                },
                                             )
                                         }
                                     }

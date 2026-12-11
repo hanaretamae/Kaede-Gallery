@@ -34,8 +34,8 @@
 - Configure the language, appearance, note headings, frontmatter keys, and tag rules.
 
 The shared interface is available in English and Japanese. Videos play inside
-the app: through Media3 on Android, GStreamer on Linux, and the bundled mpv on
-Windows.
+the app: through Media3 on Android, GStreamer on Linux, and Media Foundation on
+Windows. If playback fails, use Open media to open the video in its default application.
 
 ## Use the app
 

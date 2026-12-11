@@ -11,14 +11,12 @@ $media = switch ($Arch) {
   'x64' {
     @{
       Name = 'x86_64'
-      Mpv = '91cfd823e7e73afeeb9e6720890b1e86c83c48007accdbd911d478d67bcb8b99'
       Ffmpeg = 'b3c1336e06206d8e91ea243f122dd7cecbd3130c2773255e201d5a39aed93b39'
     }
   }
   'arm64' {
     @{
       Name = 'aarch64'
-      Mpv = '406571ba5fae7fd48459466d6e7887afe6b831febd86be8e70f77124f7384103'
       Ffmpeg = '47b1fb7a46e8c6a05f512114665c10a39d4c25800a5e8087af27550bbccbc483'
     }
   }
@@ -26,20 +24,19 @@ $media = switch ($Arch) {
 $sevenZip = (Get-Command 7z -ErrorAction SilentlyContinue).Source
 if (-not $sevenZip) { $sevenZip = 'C:\Program Files\7-Zip\7z.exe' }
 if (-not (Test-Path -LiteralPath $sevenZip -PathType Leaf)) {
-  throw '7-Zip is required to unpack mpv and FFmpeg.'
+  throw '7-Zip is required to unpack FFmpeg.'
 }
 $bundlePath = (Resolve-Path -LiteralPath $Bundle).Path
 $tools = Join-Path $bundlePath 'tools'
 $licenses = Join-Path $bundlePath 'licenses'
 New-Item -ItemType Directory -Force -Path $tools, $licenses | Out-Null
-# Unmodified copies of the zhongfly/mpv-winbuild 2026-12-10-afd386480c archives. Upstream
+# An unmodified copy of the zhongfly/mpv-winbuild 2026-12-10-afd386480c FFmpeg archive. Upstream
 # deletes old releases, so the build reads them from a release in this repository.
 # The assets are fetched through the API with the workflow token.
-if (-not $env:GH_TOKEN) { throw 'GH_TOKEN is required to download mpv and FFmpeg.' }
+if (-not $env:GH_TOKEN) { throw 'GH_TOKEN is required to download FFmpeg.' }
 $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; 'X-GitHub-Api-Version' = '2022-11-28' }
 $release = Invoke-RestMethod -Headers $headers -Uri 'https://api.github.com/repos/hanaretamae/Kaede-Gallery/releases/tags/windows-media-2026-12-10'
 $downloads = @(
-  @{ Name = "mpv-$($media.Name)-20261210-git-afd386480c.7z"; Sha = $media.Mpv; Exe = 'mpv.exe' },
   @{ Name = "ffmpeg-$($media.Name)-git-3166f4523.7z"; Sha = $media.Ffmpeg; Exe = 'ffmpeg.exe' }
 )
 foreach ($item in $downloads) {

@@ -62,7 +62,6 @@ class GalleryViewerGestureTest {
         onFullscreenChanged: ((Boolean) -> Unit)? = null,
         onWindowFullscreenChanged: ((Boolean) -> Unit)? = null,
         initialWindowFullscreen: Boolean = false,
-        inlineVideoMediaActions: Boolean = false,
         onOpenMedia: ((GalleryViewerMediaState) -> Unit)? = null,
     ) {
         val media = (1L..2L).map {
@@ -103,7 +102,6 @@ class GalleryViewerGestureTest {
                     },
                     onMediaOnlyChanged = onMediaOnlyChanged,
                     onOpenMedia = onOpenMedia,
-                    inlineVideoMediaActions = inlineVideoMediaActions,
                     mediaContent = { mediaState ->
                         onMediaStateChanged(mediaState)
                         mediaState.onPlaybackOverlayVisibilityChanged
@@ -583,7 +581,6 @@ class GalleryViewerGestureTest {
         var mediaState: GalleryViewerMediaState? = null
         showViewer(
             isVideo = isVideo,
-            inlineVideoMediaActions = true,
             onOpenMedia = { opened++ },
             onMediaStateChanged = { mediaState = it },
         )
@@ -619,8 +616,8 @@ class GalleryViewerGestureTest {
     }
 
     @Test
-    fun videoMediaActionsExpandInlineWhereVideoSurfacesCoverPopups() {
+    fun videoMediaActionsAlsoOpenAsAPopupWithoutMovingTheVideo() {
         val (before, after) = mediaTopAfterOpeningMediaActions(isVideo = true)
-        assertTrue(after > before + 1f, "The inline menu must open in the layout above the video.")
+        assertTrue(abs(after - before) < 1f, "A popup menu must not push the video down.")
     }
 }
