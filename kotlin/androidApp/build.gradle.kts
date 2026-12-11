@@ -126,7 +126,7 @@ android {
 
     tasks.configureEach {
         if ((name.startsWith("merge") && name.endsWith("Assets")) ||
-            name.contains("lintVital", ignoreCase = true)
+            name.contains("lint", ignoreCase = true)
         ) {
             dependsOn(rootProject.tasks.named("prepareDistributionNotices"))
             dependsOn(copyComposeResourcesForAndroid)
