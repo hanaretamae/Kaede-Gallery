@@ -251,21 +251,23 @@ for arch in x86_64 aarch64; do
   if grep -Eq -- '/nix/store/[a-z0-9]+-ffmpeg-[0-9][^/]*-bin$' <<< "$linux_closure"; then
     fail "the Linux $arch package closure still includes a standalone non-headless ffmpeg binary"
   fi
-  linux_out="$dist_dir/linux-$arch"
-  nix bundle --system x86_64-linux --out-link "$linux_out" \
-    "$installable" ||
+  bundle_package=linuxBundle
+  [[ $arch != aarch64 ]] || bundle_package=linuxBundleAarch64Cross
+  linux_bundle="$(nix build --no-link --print-out-paths ".#packages.x86_64-linux.$bundle_package")" ||
     fail "could not build the Linux $arch bundle"
-  [[ -f $linux_out ]] || fail "the Linux $arch bundle was not produced"
+  [[ -x $linux_bundle/kaede-gallery && -x $linux_bundle/libexec/bwrap ]] ||
+    fail "the Linux $arch bundle is incomplete"
   linux_name="kaede-gallery-$version-linux-$arch"
   linux_stage="$dist_dir/$linux_name"
   mkdir -p -- "$linux_stage"
-  cp -- "$(readlink -f "$linux_out")" "$linux_stage/kaede-gallery"
-  rm -f -- "$linux_out"
-  chmod 755 "$linux_stage/kaede-gallery"
+  cp -a -- "$linux_bundle/." "$linux_stage/"
+  chmod -R u+w -- "$linux_stage"
 
   appdir="$dist_dir/AppDir-$arch"
-  mkdir -p -- "$appdir/usr/bin"
-  cp -- "$linux_stage/kaede-gallery" "$appdir/usr/bin/kaede-gallery"
+  mkdir -p -- "$appdir/usr/bin" "$appdir/usr/lib/kaede-gallery"
+  cp -a -- "$linux_bundle/." "$appdir/usr/lib/kaede-gallery/"
+  chmod -R u+w -- "$appdir/usr/lib/kaede-gallery"
+  ln -s ../lib/kaede-gallery/kaede-gallery "$appdir/usr/bin/kaede-gallery"
   mkdir -p -- "$appdir/usr/share/doc/kaede-gallery"
   license_dir="$appdir/usr/share/licenses/kaede-gallery"
   mkdir -p -- "$license_dir/licenses"
@@ -295,6 +297,10 @@ for arch in x86_64 aarch64; do
     fail "could not create the Linux $arch tar.zst archive"
   rm -rf -- "$linux_stage"
 done
+# Check the Linux artifacts' launcher and start them with a fictional vault before publishing.
+tools/test-linux-bundle.sh "$dist_dir"/kaede-gallery-"$version"-linux-*.AppImage \
+  "$dist_dir"/kaede-gallery-"$version"-linux-*.tar.zst ||
+  fail "the Linux artifact tests failed"
 
 cp -- LICENSE "$dist_dir/kaede-gallery-LICENSE.txt"
 cp -- THIRD_PARTY_NOTICES.md "$dist_dir/kaede-gallery-THIRD_PARTY_NOTICES.md"

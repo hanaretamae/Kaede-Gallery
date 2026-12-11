@@ -43,6 +43,35 @@
             hash = "sha256-AMvfz5F8xsD/bTNH1Z4Moff0Wm3xpCig1tinhmTYdEQ=";
           };
       };
+      # Self-contained Linux bundle: the app's Nix closure, a static bubblewrap, and a launcher
+      # that mounts the closure at /nix/store (see packaging/linux/kaede-gallery).
+      linuxBundle =
+        {
+          pkgs,
+          app,
+          bubblewrap,
+        }:
+        pkgs.runCommand "kaede-gallery-linux-bundle-${app.version}"
+          {
+            closure = pkgs.closureInfo { rootPaths = [ app ]; };
+          }
+          ''
+            mkdir -p "$out/nix/store" "$out/libexec"
+            while IFS= read -r path; do
+              cp -a "$path" "$out/nix/store/"
+            done < "$closure/store-paths"
+            install -m 755 ${bubblewrap}/bin/bwrap "$out/libexec/bwrap"
+            # bwrap is statically linked with musl; ship both license texts beside it.
+            mkdir -p "$out/libexec/licenses" "$NIX_BUILD_TOP/license-sources"
+            install -m 644 ${bubblewrap.src}/COPYING "$out/libexec/licenses/bubblewrap-COPYING"
+            tar -xf ${bubblewrap.stdenv.cc.libc.src} -C "$NIX_BUILD_TOP/license-sources" \
+              --wildcards '*/COPYRIGHT'
+            install -m 644 "$NIX_BUILD_TOP"/license-sources/musl-*/COPYRIGHT \
+              "$out/libexec/licenses/musl-COPYRIGHT"
+            substitute ${./packaging/linux/kaede-gallery} "$out/kaede-gallery" \
+              --subst-var-by app ${app}/bin/kaede-gallery
+            chmod 755 "$out/kaede-gallery"
+          '';
       version = nixpkgs.lib.removeSuffix "\n" (builtins.readFile ./VERSION);
       mkPkgs =
         system:
@@ -116,12 +145,23 @@
                   --no-header-files \
                   --compress=zip-6 \
                   --output "$out"
-                ${pkgs.patchelf}/bin/patchelf \
-                  --set-interpreter "${targetDynamicLinker}" \
-                  --add-rpath "${builtins.dirOf targetDynamicLinker}" \
-                  "$out/bin/java"
-                test "$(${pkgs.patchelf}/bin/patchelf --print-interpreter "$out/bin/java")" = \
-                  "${targetDynamicLinker}"
+                # Java starts subprocesses through lib/jspawnhelper, so every dynamically linked
+                # executable, not only bin/java, must use the Nix loader; FHS loader paths are
+                # missing on NixOS.
+                executable_count=0
+                for executable in "$out"/bin/* "$out"/lib/jspawnhelper "$out"/lib/jexec; do
+                  [ -f "$executable" ] || continue
+                  ${pkgs.patchelf}/bin/patchelf --print-interpreter "$executable" >/dev/null 2>&1 || continue
+                  ${pkgs.patchelf}/bin/patchelf \
+                    --set-interpreter "${targetDynamicLinker}" \
+                    --add-rpath "${builtins.dirOf targetDynamicLinker}" \
+                    "$executable"
+                  test "$(${pkgs.patchelf}/bin/patchelf --print-interpreter "$executable")" = \
+                    "${targetDynamicLinker}"
+                  executable_count=$((executable_count + 1))
+                done
+                test -f "$out/lib/jspawnhelper"
+                test "$executable_count" -ge 2
               '';
           linuxJlinkRuntime = mkJlinkRuntime {
             name = "kaede-gallery-jre-${system}";
@@ -481,9 +521,19 @@
         {
           kmpDesktop = kmpDesktop;
           default = kmpDesktop;
+          linuxBundle = linuxBundle {
+            inherit pkgs;
+            app = kmpDesktop;
+            bubblewrap = pkgs.pkgsStatic.bubblewrap;
+          };
         }
         // pkgs.lib.optionalAttrs (system == "x86_64-linux") {
           aarch64Cross = aarch64CrossDesktop;
+          linuxBundleAarch64Cross = linuxBundle {
+            inherit pkgs;
+            app = aarch64CrossDesktop;
+            bubblewrap = pkgs.pkgsCross.aarch64-multiplatform.pkgsStatic.bubblewrap;
+          };
           appimagetool = appimagetool pkgs;
           appimageRuntimeX86_64 = appimageRuntimes.x86_64 pkgs;
           appimageRuntimeAarch64 = appimageRuntimes.aarch64 pkgs;

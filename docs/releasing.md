@@ -55,7 +55,16 @@ targets `aarch64-linux-android` and `x86_64-linux-android` must already be
 installed for that toolchain. The release script runs the Rust workspace
 tests, Kotlin/JVM tests, Android release assembly and validation, and builds
 both Linux architectures. The AArch64 Linux package is cross-built from an
-x86_64 Linux host.
+x86_64 Linux host. Before publishing, the script runs
+`tools/test-linux-bundle.sh` on the Linux archives and AppImages: it checks the
+launcher with the host store, with a mount inside it (as under `appimage-run`),
+and on a simulated host without Nix, and it starts each AppImage under Xvfb
+with a fictional vault and plays a video. The host therefore needs
+unprivileged user namespaces and AArch64 binfmt emulation (on NixOS,
+`boot.binfmt.emulatedSystems = [ "aarch64-linux" ];`). Emulation cannot create
+namespaces, so for the AArch64 artifacts the host's bubblewrap stands in for
+the bundled one; namespace creation by the AArch64 bubblewrap needs AArch64
+hardware to verify.
 
 Enter the development shell and point the script to the local KeePassXC
 database and key file. Do not put their contents or signing credentials in the

@@ -14,4 +14,4 @@ elif [ -z "${FONTCONFIG_PATH:-}" ] && [ -d /etc/fonts ]; then
   export FONTCONFIG_PATH=/etc/fonts
 fi
 
-exec "$here/usr/bin/kaede-gallery" "$@"
+exec "$here/usr/lib/kaede-gallery/kaede-gallery" "$@"

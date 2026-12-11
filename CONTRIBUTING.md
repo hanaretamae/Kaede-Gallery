@@ -63,6 +63,11 @@ cargo deny check advisories bans licenses sources
 ./gradlew :desktopApp:createDistributable
 ```
 
+Changes to the Linux bundle launcher (`packaging/`), its flake outputs, or the
+release packaging need `tools/test-linux-bundle.sh` run on built Linux
+artifacts (`.AppImage` or `.tar.zst`). `tools/release.sh` runs it before
+publishing; `--skip-smoke` skips the Xvfb start-up and playback test.
+
 The Android debug APK is built with the Rustup toolchain and its Android
 targets, not the Nix Rust toolchain. After installing
 `aarch64-linux-android` and `x86_64-linux-android` for Rustup 1.100.1, configure

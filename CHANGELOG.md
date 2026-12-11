@@ -21,6 +21,8 @@ Release history before the English changelog began is in the Git history of `CHA
 - Desktop: the gallery follows the same system theme as the other screens when the desktop does not report one.
 - Desktop: the title bar follows the app's light, dark, or system setting on Windows and on Linux window managers that honor the X11 theme hint.
 - Linux: use the desktop's cursor theme instead of the default X cursor.
+- Linux release archives and AppImages: keep the host `PATH`, so Open media, links, and Obsidian notes open their applications, and follow the system language when the host keeps its locales in `/usr/lib/locale`. On NixOS and other hosts with a Nix store, the system fonts, cursor theme, language, and applications installed with Nix are available. The bundles now start through a static bubblewrap instead of `nix bundle`'s `nix-user-chroot`.
+- Linux: the bundled Java runtime starts other programs without the host's standard ELF loader, so opening media, links, and Obsidian notes also works on NixOS without nix-ld and on AArch64 NixOS.
 - Linux: Open in Obsidian and opening external links work again. Open media launches the default application. External applications receive the host library paths, and their output is discarded to protect note and media paths.
 - Android: Open media uses the default application when one is set instead of always asking.
 - Linux and Windows: videos keep their display aspect ratio, including portrait, rotated, and anamorphic videos, instead of being stretched to 16:9.

@@ -162,13 +162,24 @@ base, good, and libav plugin sets, whose plugin directories the launcher sets
 as the GStreamer system plugin path,
 and a `jlink` image containing the desktop modules, charset and crypto
 providers, zip filesystem support, and English/Japanese locale data. The Java
-launcher uses the target Nix runtime loader and libc path, so the bundle does not
-depend on a host ELF interpreter; the build JDK is not in the runtime closure.
+launcher and the runtime's other executables, including `jspawnhelper`, which
+starts subprocesses, use the target Nix runtime loader and libc path, so the
+bundle does not depend on a host ELF interpreter; the build JDK is not in the runtime closure.
 The distribution retains only Material Icons Extended classes referenced by its
-sources. Linux release archives and AppImages are `nix bundle` executables whose
-closure includes the pinned tools and their libraries; the release script checks
-that FFmpeg and the GStreamer plugins are present and mpv is absent, and the
-archives include the third-party notices and license texts.
+sources. Linux release archives and AppImages contain the package's Nix closure,
+a static bubblewrap, and a launcher (`packaging/linux/kaede-gallery`) that mounts
+the closure at `/nix/store` in an unprivileged mount namespace. The namespace
+keeps the host filesystem and the environment, so opened applications get the
+host `PATH`. On hosts with a Nix store, the launcher overlays the bundled store on
+the host store, so NixOS fonts, cursor themes, locales, and applications stay
+reachable. Where an unprivileged overlay is unavailable (Linux before 5.11, or
+a mount inside the host store, as `appimage-run` creates), it mounts a
+per-launch directory of symlinks to both stores in `$XDG_RUNTIME_DIR`, and
+falls back to the bundled store alone only if that fails. When neither `LOCALE_ARCHIVE` nor `LOCPATH` is set, the
+launcher points the bundled glibc at `/usr/lib/locale` so the app follows the
+system language. The bundles require unprivileged user namespaces. The release
+script checks that FFmpeg and the GStreamer plugins are present and mpv is
+absent, and the archives include the third-party notices and license texts.
 AppImages use the host Fontconfig configuration (defaulting to
 `/etc/fonts/fonts.conf`) and preserve explicit `FONTCONFIG_FILE` or
 `FONTCONFIG_PATH`, so CJK glyph availability depends on host fonts. The

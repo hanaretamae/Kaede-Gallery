@@ -118,17 +118,21 @@ jobs:
             elf_count=$((elf_count + 1))
           done < <(find -L "$package/share/kaede-gallery" -type f -print)
           test "$elf_count" -gt 0
-          nix bundle --system x86_64-linux --out-link dist/bundle .#packages.x86_64-linux.aarch64Cross
+          nix build --system x86_64-linux --out-link dist/bundle .#packages.x86_64-linux.linuxBundleAarch64Cross
           version="$(tr -d '\r\n' < VERSION)"
-          cp -- "$(readlink -f dist/bundle)" "dist/kaede-gallery-${version}-linux-aarch64"
-          rm -- dist/bundle dist/package
-          (cd dist && sha256sum -- "kaede-gallery-${version}-linux-aarch64" > SHA256SUMS)
+          name="kaede-gallery-${version}-linux-aarch64"
+          mkdir -p -- "dist/$name"
+          cp -a -- "$(readlink -f dist/bundle)/." "dist/$name/"
+          chmod -R u+w -- "dist/$name"
+          tar -C dist --owner=0 --group=0 --numeric-owner -cf - "$name" | zstd -19 -T0 -q -o "dist/$name.tar.zst"
+          rm -rf -- dist/bundle dist/package "dist/$name"
+          (cd dist && sha256sum -- "$name.tar.zst" > SHA256SUMS)
 
       - uses: actions/upload-artifact@v7
         with:
           name: kaede-gallery-linux-aarch64
           path: |
-            dist/kaede-gallery-*-linux-aarch64
+            dist/kaede-gallery-*-linux-aarch64.tar.zst
             dist/SHA256SUMS
           if-no-files-found: error
           retention-days: 14

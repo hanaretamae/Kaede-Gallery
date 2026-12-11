@@ -1,0 +1,104 @@
+#!/bin/sh
+# Starts Kaede Gallery from the Nix store shipped in this bundle.
+#
+# The bundled programs expect their store at /nix/store, so the launcher runs the app in a
+# bubblewrap mount namespace that keeps the host filesystem and the environment. On hosts that
+# already have a Nix store (NixOS, or Nix installed on another distribution), that store stays
+# visible beneath the bundled one: the host's fonts, cursor themes, locales, and the
+# applications the app opens are store paths there.
+set -eu
+
+bundle=$(dirname -- "$(readlink -f -- "$0")")
+app=@app@
+bwrap="$bundle/libexec/bwrap"
+
+# The bundled glibc looks for locales only in its own store path, so point it at the host's
+# locales; without them the app cannot follow the system language.
+if [ -z "${LOCALE_ARCHIVE-}" ] && [ -z "${LOCPATH-}" ]; then
+  if [ -r /usr/lib/locale/locale-archive ]; then
+    export LOCALE_ARCHIVE=/usr/lib/locale/locale-archive
+  elif [ -d /usr/lib/locale ]; then
+    export LOCPATH=/usr/lib/locale
+  fi
+fi
+
+# Builds a directory of symlinks to every host store entry (through /nix/.host-store) and every
+# bundled entry, to be mounted as /nix/store. It lives as long as this process, which becomes
+# bwrap's monitor process; directories left by earlier launches that have exited are removed.
+make_store_links() {
+  links_root="${XDG_RUNTIME_DIR:-/tmp}/kaede-gallery-$(id -u)"
+  mkdir -p -- "$links_root" || return 1
+  # Refuse a directory another user created, for example in a shared /tmp.
+  [ ! -L "$links_root" ] || return 1
+  # shellcheck disable=SC2012 # only the numeric owner field of a known path is read
+  [ "$(ls -nd -- "$links_root" | awk '{ print $3 }')" = "$(id -u)" ] || return 1
+  chmod 700 -- "$links_root" || return 1
+  for old in "$links_root"/store-*; do
+    [ -e "$old" ] || continue
+    kill -0 "${old##*-}" 2>/dev/null || rm -rf -- "$old"
+  done
+  store_links="$links_root/store-$$"
+  rm -rf -- "$store_links" && mkdir -- "$store_links" || return 1
+  # shellcheck disable=SC2012 # store names never contain newlines
+  ls /nix/store | sed 's|^|/nix/.host-store/|' | xargs ln -s -t "$store_links" -- || return 1
+  for entry in "$bundle"/nix/store/*; do
+    ln -sfn -- "$entry" "$store_links/${entry##*/}" || return 1
+  done
+}
+
+# On a host with a Nix store, layer the bundled store over it with an unprivileged overlay. That
+# needs Linux 5.11 or later and no mounts inside the host store; appimage-run, for example, mounts
+# one there. Otherwise mount a directory of symlinks to both stores, and without a host store, or
+# if that fails, the bundled store alone.
+store_mode=bundle
+if [ -d /nix/store ]; then
+  if "$bwrap" --unshare-user --dev-bind "$bundle" "$bundle" \
+    --overlay-src /nix/store --overlay-src "$bundle/nix/store" --ro-overlay /nix/store \
+    -- "$bwrap" --version >/dev/null 2>&1; then
+    store_mode=overlay
+  elif make_store_links; then
+    store_mode=links
+  else
+    printf '%s\n' "kaede-gallery: cannot combine the bundle with the host Nix store;" \
+      "kaede-gallery: host fonts and applications installed with Nix may be unavailable." >&2
+  fi
+fi
+
+# Arguments are prepended, so the app's own arguments stay at the end.
+set -- -- "$app" "$@"
+if [ "$store_mode" != bundle ]; then
+  if [ "$store_mode" = overlay ]; then
+    set -- --overlay-src /nix/store --overlay-src "$bundle/nix/store" --ro-overlay /nix/store "$@"
+  else
+    set -- --ro-bind /nix/store /nix/.host-store --ro-bind "$store_links" /nix/store "$@"
+  fi
+  for entry in /nix/* /nix/.[!.]* /nix/..?*; do
+    case $entry in
+      /nix/store | /nix/.host-store | '/nix/*' | '/nix/.[!.]*' | '/nix/..?*') ;;
+      *)
+        if [ -L "$entry" ]; then
+          set -- --symlink "$(readlink -- "$entry")" "$entry" "$@"
+        elif [ -d "$entry" ]; then
+          set -- --dev-bind "$entry" "$entry" "$@"
+        fi
+        ;;
+    esac
+  done
+else
+  set -- --ro-bind "$bundle/nix" /nix "$@"
+fi
+# Hidden entries count too: appimage-run, for example, links /etc/fonts to /.host-etc/fonts.
+for entry in /* /.[!.]* /..?*; do
+  case $entry in
+    /nix | '/*' | '/.[!.]*' | '/..?*') ;;
+    *)
+      if [ -L "$entry" ]; then
+        set -- --symlink "$(readlink -- "$entry")" "$entry" "$@"
+      elif [ -d "$entry" ]; then
+        set -- --dev-bind "$entry" "$entry" "$@"
+      fi
+      ;;
+  esac
+done
+# Ending the launcher's process (bwrap's monitor) also ends the app.
+exec "$bwrap" --unshare-user --die-with-parent "$@"
