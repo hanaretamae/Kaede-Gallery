@@ -82,6 +82,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.isShiftPressed
@@ -470,43 +471,10 @@ fun GalleryViewerScreen(
                                     ) {
                                         return@pointerInput
                                     }
-                                    val touchSlop = viewConfiguration.touchSlop
-                                    awaitEachGesture {
-                                        val down = awaitFirstDown(
-                                            requireUnconsumed = false,
-                                            pass = PointerEventPass.Initial,
-                                        )
-                                        var previous = down.position
-                                        var total = Offset.Zero
-                                        var draggingVertically = false
-                                        var pointerPressed = true
-                                        while (pointerPressed) {
-                                            val event = awaitPointerEvent(PointerEventPass.Initial)
-                                            val change = event.changes.firstOrNull {
-                                                it.id == down.id
-                                            } ?: break
-                                            if (event.changes.count { it.pressed } > 1) {
-                                                pointerPressed = event.changes.any { it.pressed }
-                                                continue
-                                            }
-                                            val delta = change.position - previous
-                                            previous = change.position
-                                            if (!draggingVertically) {
-                                                total += delta
-                                                if (
-                                                    abs(total.y) > touchSlop &&
-                                                    abs(total.y) > abs(total.x)
-                                                ) {
-                                                    draggingVertically = true
-                                                }
-                                            }
-                                            if (draggingVertically) {
-                                                changeDetailsPanelExpansion(-delta.y)
-                                                change.consume()
-                                            }
-                                            pointerPressed = change.pressed
-                                        }
-                                    }
+                                    forwardVerticalDrags(
+                                        endOnMultiTouch = false,
+                                        onDrag = ::changeDetailsPanelExpansion,
+                                    )
                                 }
                                 .clickable(onClick = ::toggleDetails),
                             contentAlignment = Alignment.Center,
@@ -747,42 +715,11 @@ fun GalleryViewerScreen(
                                             imageZoomed = mediaScale.floatValue != 1f,
                                         )
                                         if (canForwardScroll) {
-                                            val touchSlop = viewConfiguration.touchSlop
-                                            awaitEachGesture {
-                                                val down = awaitFirstDown(
-                                                    requireUnconsumed = false,
-                                                    pass = PointerEventPass.Initial,
-                                                )
-                                                var previous = down.position
-                                                var total = Offset.Zero
-                                                var draggingVertically = false
-                                                var pointerPressed = true
-                                                while (pointerPressed) {
-                                                    val event = awaitPointerEvent(PointerEventPass.Initial)
-                                                    val change = event.changes.firstOrNull {
-                                                        it.id == down.id
-                                                    } ?: break
-                                                    if (event.changes.count { it.pressed } > 1) {
-                                                        break
-                                                    }
-                                                    val delta = change.position - previous
-                                                    previous = change.position
-                                                    if (!draggingVertically) {
-                                                        total += delta
-                                                        if (
-                                                            abs(total.y) > touchSlop &&
-                                                            abs(total.y) > abs(total.x)
-                                                        ) {
-                                                            draggingVertically = true
-                                                        }
-                                                    }
-                                                    if (draggingVertically && mediaScale.floatValue == 1f) {
-                                                        changeDetailsPanelExpansion(-delta.y)
-                                                        change.consume()
-                                                    }
-                                                    pointerPressed = change.pressed
-                                                }
-                                            }
+                                            forwardVerticalDrags(
+                                                endOnMultiTouch = true,
+                                                canDrag = { mediaScale.floatValue == 1f },
+                                                onDrag = ::changeDetailsPanelExpansion,
+                                            )
                                         }
                                     }
                                     .then(
@@ -975,6 +912,52 @@ fun GalleryViewerScreen(
                 hostState = snackbarHostState,
                 modifier = Modifier.align(Alignment.CenterHorizontally),
             )
+        }
+    }
+}
+
+/**
+ * Forwards a vertical drag that starts on the media area as a details-panel expansion change
+ * (an upward drag expands the panel). Horizontal drags are left for the pager. With
+ * [endOnMultiTouch], a second finger ends the gesture so a pinch can take over; otherwise the
+ * gesture waits until the extra fingers lift.
+ */
+private suspend fun PointerInputScope.forwardVerticalDrags(
+    endOnMultiTouch: Boolean,
+    canDrag: () -> Boolean = { true },
+    onDrag: (Float) -> Unit,
+) {
+    val touchSlop = viewConfiguration.touchSlop
+    awaitEachGesture {
+        val down = awaitFirstDown(
+            requireUnconsumed = false,
+            pass = PointerEventPass.Initial,
+        )
+        var previous = down.position
+        var total = Offset.Zero
+        var draggingVertically = false
+        var pointerPressed = true
+        while (pointerPressed) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+            if (event.changes.count { it.pressed } > 1) {
+                if (endOnMultiTouch) break
+                pointerPressed = event.changes.any { it.pressed }
+                continue
+            }
+            val delta = change.position - previous
+            previous = change.position
+            if (!draggingVertically) {
+                total += delta
+                if (abs(total.y) > touchSlop && abs(total.y) > abs(total.x)) {
+                    draggingVertically = true
+                }
+            }
+            if (draggingVertically && canDrag()) {
+                onDrag(-delta.y)
+                change.consume()
+            }
+            pointerPressed = change.pressed
         }
     }
 }

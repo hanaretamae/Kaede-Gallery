@@ -322,6 +322,7 @@ sheet's sort field and direction, and video speed choices use connected
 `ToggleButton` groups. Related icon actions beside a field use a standard
 `ButtonGroup`, whose pressed button widens. The start screen uses medium-size
 buttons: a filled one to choose a Vault and a tonal one for the example note.
+Android and Desktop share one start screen, a card on the app surface.
 Material 3 Expressive replaces segmented buttons, the bottom app bar, the
 navigation drawer, the small FAB, and the medium and large app bars; the app
 uses none of them. Dropdown menus (gallery content

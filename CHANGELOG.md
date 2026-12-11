@@ -7,10 +7,12 @@ Release history before the English changelog began is in the Git history of `CHA
 
 ### Changed
 
+- The Android start screen uses the same card layout as the desktop one.
 - Faster indexing and gallery paging: a full scan of a large Vault takes about a third less time, and loading a gallery page is several times faster. Desktop packages now include the optimized build of the Rust core, which indexes about twice as fast as before.
 
 ### Fixed
 
+- Start screen: in Japanese, show why a Vault could not be opened (for example, that no folder was selected) instead of a generic message, as the English screen already did.
 - Viewer: a post whose text is only empty quote markers (`>`) no longer shows a stray `>`; it shows no post text. Elsewhere, empty quote lines become one blank line, so quoted paragraphs stay separated.
 
 ## [2.5.0] - 2026-12-11
