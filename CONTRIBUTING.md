@@ -108,6 +108,14 @@ names the missing Rust target.
 See [the release guide](docs/releasing.md) for platform-specific setup and
 release procedures. A debug build is not a production-signed release.
 
+To try every feature by hand, generate a fictional Vault inside `nix develop`
+with `tools/make-test-vault.sh`. It writes notes and media covering each media
+format, note structure, link-resolution case, tag category, and scan warning,
+plus bulk notes for paging, to `target/test-vault`. `--push` copies the Vault to
+`/sdcard/Documents/KaedeTestVault` on the one connected Android device;
+select that folder in the debug app, which keeps its settings apart from the
+release app's.
+
 The Android release build shrinks and optimizes the app with R8 (rules in
 `kotlin/androidApp/proguard-rules.pro`) and ships the Baseline Profile in
 `kotlin/androidApp/src/release/generated/baselineProfiles/`. Regenerate the
