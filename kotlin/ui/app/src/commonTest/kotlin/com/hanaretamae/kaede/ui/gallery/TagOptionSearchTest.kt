@@ -13,6 +13,13 @@ class TagOptionSearchTest {
     }
 
     @Test
+    fun fullWidthQueriesMatchAsciiTags() {
+        assertTrue(tagOptionMatches("Format", "mkv", "format/mkv", "ｍｋｖ", fuzzySearchEnabled = false))
+        assertTrue(tagOptionMatches("Format", "ｍｋｖ", "format/ｍｋｖ", "mkv", fuzzySearchEnabled = false))
+        assertTrue(tagOptionMatches("人数", "女性", "人数/女性", "ｘｘ\u3000女性", fuzzySearchEnabled = false))
+    }
+
+    @Test
     fun searchIsBoundedByCodePointLength() {
         val longQuery = "x".repeat(256)
         assertFalse(tagOptionMatches("tag", "label", "tag/label", longQuery))

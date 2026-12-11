@@ -137,8 +137,10 @@ impl Gallery {
                 let tags = tag_statement
                     .query_map([id], |row| row.get::<_, String>(0))
                     .map_err(|_| CoreError::Database)?
+                    .map(|tag| tag.map(|tag| fold_width(&tag)))
                     .collect::<Result<Vec<_>, _>>()
                     .map_err(|_| CoreError::Database)?;
+                let (title, path) = (fold_width(&title), fold_width(&path));
                 let matches = search_terms.iter().all(|term| {
                     let fuzzy = match term.mode {
                         SearchTextMode::Default => fuzzy_search,

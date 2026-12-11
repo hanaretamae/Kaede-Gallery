@@ -672,7 +672,8 @@ the note and must resolve inside the Vault. Body sections named `関連` and
 UI language is Japanese or English, English unless the system language is
 Japanese, and is user-selectable) are extracted by heading name at any heading level. Their content is
 not restricted to list items: plain text, quoted text, and code-block contents
-are retained. Related links can open any parseable indexed note inside the
+are retained. Quoted lines keep their `>` markers as written; lines holding only
+quote markers and quoted media embeds are dropped. Related links can open any parseable indexed note inside the
 Vault, including notes not eligible for the gallery. The UI displays extracted
 fields and tokens; it does not render
 Markdown.
@@ -779,13 +780,15 @@ Within a category ordinary included tags are OR; between categories conditions
 are AND. A distinct all-tags mode requires every selected tag to match, while
 excluded tags remove notes matching any of them. The tag search only filters
 visible tag options; the separate note search filters note paths and titles and
-accepts `#tag` for included tags, `-#tag` for excluded tags, and `&#tag` for
-tags that must all match. Unprefixed note-search terms also match tag names,
+accepts `#tag` for included tags, `-#tag` for excluded tags, and `+#tag` (or the
+older `&#tag`) for tags that must all match. Unprefixed note-search terms also match tag names,
 in addition to note titles and paths. These query tags affect gallery results
 only; they never filter the tag options shown in the filter panel. Both search
 fields support bounded typo-tolerant matching; in note search `~word` forces
 fuzzy matching and `=word` matches only a complete word, regardless of the
-global fuzzy-search setting. A non-empty tag search
+global fuzzy-search setting. Both searches fold full-width ASCII forms and the
+ideographic space to their ASCII forms in the query and in the searched text, so
+input typed with a Japanese input method matches. A non-empty tag search
 expands the matching categories while preserving their prior expanded/collapsed
 state. Named saved searches retain the content mode, note-search text, fuzzy
 search setting, included/AND/excluded tags, virtual filters, and sort order;
@@ -882,7 +885,8 @@ keep an indentation offset. The viewer
 shows the author directly below the note title, with profile, source-page, and
 copy-link actions on that same row; the author and profile action follow the
 configured author visibility. Frontmatter author values are read only from the
-configured author-key aliases (default `author`). Post text appears in the
+configured author-key aliases (default `author`); a list value shows its
+text entries joined by commas. Post text appears in the
 detail area without a post-text label or duplicated author. The viewer fills
 the app window on entry with a black background and centered, fit-contained
 media; details are initially hidden and can be shown by tapping the media.

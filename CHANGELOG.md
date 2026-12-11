@@ -15,6 +15,9 @@ Release history before the English changelog began is in the Git history of `CHA
 
 ### Fixed
 
+- Viewer: a frontmatter author written as a list shows its names, joined by commas, instead of no author.
+- Viewer: quoted memo and related lines keep their `>` marker, as other Markdown is shown as written; lines with only `>` are still left out.
+- Search: full-width letters, digits, and symbols, and the full-width space, match their ASCII forms in note and tag search, so `ｍｋｖ` finds `mkv`.
 - Android: a video whose picture the device cannot decode, or whose playback fails, now shows a message and an Open media button instead of a black screen while only the audio plays.
 - Start screen: in Japanese, show why a Vault could not be opened (for example, that no folder was selected) instead of a generic message, as the English screen already did.
 - Android 7.0–9: exporting settings no longer closes the app. On these versions, a folder from the same document provider as the Vault is accepted only when it is provably outside the Vault, as on internal and SD-card storage.

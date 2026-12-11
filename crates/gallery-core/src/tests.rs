@@ -72,6 +72,22 @@ fn note_search_syntax_overrides_default_matching_per_term() {
 }
 
 #[test]
+fn note_search_folds_full_width_characters() {
+    let (terms, any_tags, all_tags, _) = parse_note_search_query("ｍｋｖ　＋＃ｂｌｕｅ　＃タグ");
+    assert_eq!(
+        terms,
+        [SearchTextTerm {
+            text: "mkv".to_owned(),
+            mode: SearchTextMode::Default,
+        }],
+    );
+    assert_eq!(any_tags, ["タグ"]);
+    assert_eq!(all_tags, ["blue"]);
+    assert_eq!(fold_width("ＡＢＣ　１２３"), "ABC 123");
+    assert_eq!(fold_width("全角カナはそのまま"), "全角カナはそのまま");
+}
+
+#[test]
 fn categories_return_tags_for_user_configurable_visibility() {
     let root = temp_dir();
     fs::create_dir_all(&root).expect("create vault");

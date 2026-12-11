@@ -11,10 +11,24 @@ pub(crate) struct SearchTextTerm {
     pub(crate) mode: SearchTextMode,
 }
 
+/// Folds full-width ASCII forms (as typed by a Japanese input method) to ASCII and the
+/// ideographic space to a space, so that `ｍｋｖ` finds `mkv` and `＃タグ` is a tag term.
+pub(crate) fn fold_width(text: &str) -> String {
+    text.chars()
+        .map(|character| match character {
+            '\u{FF01}'..='\u{FF5E}' => {
+                char::from_u32(character as u32 - 0xFEE0).unwrap_or(character)
+            }
+            '\u{3000}' => ' ',
+            character => character,
+        })
+        .collect()
+}
+
 pub(crate) fn parse_note_search_query(
     query: &str,
 ) -> (Vec<SearchTextTerm>, Vec<String>, Vec<String>, Vec<String>) {
-    let bounded_query = query.chars().take(128).collect::<String>();
+    let bounded_query = fold_width(&query.chars().take(128).collect::<String>());
     let mut text = Vec::new();
     let mut any_tags = Vec::new();
     let mut all_tags = Vec::new();

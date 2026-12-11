@@ -293,7 +293,7 @@ fn parse_note_inner(
     let body_author = post_author(body_without_title, settings);
     let author_url = body_author.as_ref().map(|(_, url)| url.clone());
     let author = first_frontmatter_value(&frontmatter, &settings.frontmatter.author_keys)
-        .and_then(frontmatter_string)
+        .and_then(frontmatter_names)
         .or_else(|| body_author.map(|(label, _)| label));
     let mut media = Vec::new();
     if let Some(cover) = first_frontmatter_value(&frontmatter, &settings.frontmatter.cover_keys)
@@ -522,6 +522,23 @@ fn frontmatter_string(value: &serde_yaml::Value) -> Option<String> {
     }
 }
 
+/// Reads a name or, as Obsidian list properties store several, a list of names joined by
+/// commas. Entries that are not text or numbers are skipped.
+fn frontmatter_names(value: &serde_yaml::Value) -> Option<String> {
+    match value {
+        serde_yaml::Value::Sequence(values) => {
+            let names: Vec<String> = values
+                .iter()
+                .filter_map(frontmatter_string)
+                .map(|name| name.trim().to_owned())
+                .filter(|name| !name.is_empty())
+                .collect();
+            (!names.is_empty()).then(|| names.join(", "))
+        }
+        value => frontmatter_string(value),
+    }
+}
+
 fn split_frontmatter(input: &str) -> Result<(&str, &str), ParseError> {
     let rest = input
         .strip_prefix("---\n")
@@ -735,18 +752,29 @@ fn extract_sections(body: &str, settings: &NoteStructureSettings) -> Sections {
             .take_while(|ch| matches!(ch, ' ' | '\t'))
             .map(|ch| if ch == '\t' { 4 } else { 1 })
             .sum::<usize>();
-        let mut line = line.trim_start();
-        while let Some(quoted) = line.strip_prefix('>') {
-            line = quoted.trim_start();
+        // The UI does not render Markdown, so a quote keeps its `>` marker as written; a
+        // line holding only quote markers, or a quoted media embed, is dropped.
+        let line = line.trim_start();
+        let mut quoted = line;
+        while let Some(rest) = quoted.strip_prefix('>') {
+            quoted = rest.trim_start();
         }
-        let (line, is_bullet) = strip_list_marker(line);
-        let line = line.trim();
-        if line.is_empty()
-            || is_media_embed(line)
-            || line.chars().all(|ch| matches!(ch, '-' | '*' | '+' | ' '))
+        let is_quote = quoted.len() != line.len();
+        let (content, is_bullet) = if is_quote {
+            (quoted, false)
+        } else {
+            strip_list_marker(line)
+        };
+        let content = content.trim();
+        if content.is_empty()
+            || is_media_embed(content)
+            || content
+                .chars()
+                .all(|ch| matches!(ch, '-' | '*' | '+' | ' '))
         {
             continue;
         }
+        let line = if is_quote { line.trim_end() } else { content };
         match section {
             "memo" => {
                 sections.memo.push(tokenize_inline(line));
@@ -1244,6 +1272,24 @@ mod tests {
     }
 
     #[test]
+    fn author_list_joins_its_names() {
+        let settings = NoteStructureSettings::default();
+        let listed = parse_note_with_settings(
+            "---\nauthor:\n  - First fictional author\n  - \"\"\n  - 2\n  - [nested]\ntags: [source/example]\n---\n# Fictional title\n",
+            &settings,
+        )
+        .expect("note with an author list");
+        assert_eq!(listed.author.as_deref(), Some("First fictional author, 2"));
+
+        let empty = parse_note_with_settings(
+            "---\nauthor: []\ntags: [source/example]\n---\n# Fictional title\n",
+            &settings,
+        )
+        .expect("note with an empty author list");
+        assert_eq!(empty.author, None);
+    }
+
+    #[test]
     fn author_uses_configured_frontmatter_alias_and_can_be_disabled() {
         let default_note = parse_note(
             "---\nauthor: Fictional author\ntags: [source/example]\n---\n# Fictional title\n",
@@ -1408,7 +1454,7 @@ mod tests {
 
     #[test]
     fn memo_and_related_capture_all_content_at_any_heading_depth() {
-        let input = "---\ntags: [source/example]\n---\n# Title\nPost\n\n## 覚書\nplain memo\n> quoted memo\n```text\ncode memo\n```\n\n### 関連\nplain related\n- [related note](./other.md)\n";
+        let input = "---\ntags: [source/example]\n---\n# Title\nPost\n\n## 覚書\nplain memo\n> quoted memo\n>\n> > ![[quoted.png]]\n```text\ncode memo\n```\n\n### 関連\nplain related\n- [related note](./other.md)\n";
         let settings = parse_note_structure_settings(
             r#"{"noteStructure":{"memoHeadingLevel":3,"relatedHeadingLevel":2,"memoBulletsRequired":true,"relatedBulletsRequired":true}}"#,
         )
@@ -1419,7 +1465,7 @@ mod tests {
             note.memo_lines,
             [
                 vec![InlineToken::Text("plain memo".to_owned())],
-                vec![InlineToken::Text("quoted memo".to_owned())],
+                vec![InlineToken::Text("> quoted memo".to_owned())],
                 vec![InlineToken::Text("code memo".to_owned())],
             ]
         );

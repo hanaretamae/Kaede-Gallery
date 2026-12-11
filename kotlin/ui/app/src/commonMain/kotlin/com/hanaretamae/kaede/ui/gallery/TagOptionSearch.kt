@@ -9,8 +9,9 @@ internal fun tagOptionMatches(
     query: String,
     fuzzySearchEnabled: Boolean = true,
 ): Boolean {
-    val text = "$category $name $fullTag".takeCodePoints(MAX_SEARCH_CODE_POINTS).lowercase()
-    val terms = query.trim().split(WHITESPACE).filter(String::isNotEmpty)
+    val text = foldWidth("$category $name $fullTag".takeCodePoints(MAX_SEARCH_CODE_POINTS))
+        .lowercase()
+    val terms = foldWidth(query).trim().split(WHITESPACE).filter(String::isNotEmpty)
     return terms.any { rawTerm ->
         val term = rawTerm.takeCodePoints(MAX_SEARCH_CODE_POINTS).lowercase()
         if (text.contains(term)) return@any true
@@ -106,6 +107,22 @@ private fun StringBuilder.appendCodePoint(codePoint: Int) {
 }
 
 private fun String.codePointCount(): Int = unicodeCodePoints().size
+
+/**
+ * Folds full-width ASCII forms, as typed by a Japanese input method, to ASCII and the
+ * ideographic space to a space, matching the note search in the core.
+ */
+internal fun foldWidth(text: String): String = buildString(text.length) {
+    text.forEach { character ->
+        append(
+            when (character) {
+                in '\uFF01'..'\uFF5E' -> character - 0xFEE0
+                '\u3000' -> ' '
+                else -> character
+            },
+        )
+    }
+}
 
 private val WHITESPACE = Regex("\\s+")
 private val WORD_BOUNDARY = Regex("[\\s/_-]+")
