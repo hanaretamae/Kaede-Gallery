@@ -302,7 +302,8 @@ internal fun DetailLines(
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     shape = MaterialTheme.shapes.large,
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
+                    // Nested frames run to the card's end edge, so only the lines keep an end inset.
+                    Column(modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 16.dp)) {
                         DetailLineBlocks(
                             section,
                             depth = 0,
@@ -349,13 +350,22 @@ private fun DetailLineBlocks(
 ) {
     blocks.forEach { block ->
         when (block) {
-            is DetailLineBlock.Line ->
-                DetailLine(block.line, Modifier, onExternalLink, onOpenNote, openLinkLabel)
+            is DetailLineBlock.Line -> DetailLine(
+                block.line,
+                Modifier.padding(end = if (depth == 0) 16.dp else 12.dp),
+                onExternalLink,
+                onOpenNote,
+                openLinkLabel,
+            )
             is DetailLineBlock.Nested -> {
                 val colors = MaterialTheme.colorScheme
+                // A frame is inset only at its start and joins its parent's end edge, where it
+                // takes small corners as connected shapes do, so deep nesting stays compact and
+                // every level keeps the same reading edge on the left.
+                val corner = MaterialTheme.shapes.medium
+                val joined = MaterialTheme.shapes.extraSmall
                 Surface(
-                    modifier = Modifier.fillMaxWidth()
-                        .padding(start = 8.dp, top = 4.dp, bottom = 4.dp),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                     color = when (depth) {
                         0 -> colors.surfaceContainer
                         1 -> colors.surfaceContainerHigh
@@ -364,9 +374,9 @@ private fun DetailLineBlocks(
                         else colors.surfaceContainerHigh
                     },
                     contentColor = colors.onSurface,
-                    shape = MaterialTheme.shapes.medium,
+                    shape = corner.copy(topEnd = joined.topEnd, bottomEnd = joined.bottomEnd),
                 ) {
-                    Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    Column(modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp)) {
                         DetailLineBlocks(
                             block.blocks,
                             depth + 1,

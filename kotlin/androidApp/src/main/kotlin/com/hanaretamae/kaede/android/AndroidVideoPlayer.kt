@@ -61,13 +61,18 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Tracks
 import androidx.media3.exoplayer.ExoPlayer
 import com.hanaretamae.kaede.ui.gallery.KaedeTooltip
 import com.hanaretamae.kaede.ui.gallery.GalleryPlaybackActions
 import com.hanaretamae.kaede.ui.gallery.GalleryPlaybackStrings
 import com.hanaretamae.kaede.ui.gallery.GalleryPlaybackSpeedChoices
+import com.hanaretamae.kaede.ui.gallery.GalleryVideoUnavailable
+import com.hanaretamae.kaede.ui.gallery.LocalGalleryPlatformStrings
 import kotlinx.coroutines.delay
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
@@ -78,8 +83,11 @@ internal fun AndroidVideoPlayer(
     onToggleFullscreen: (() -> Unit)?,
     playbackStrings: GalleryPlaybackStrings,
     onPlaybackOverlayVisibilityChanged: ((Boolean) -> Unit)?,
+    openMediaLabel: String,
+    onOpenMedia: (() -> Unit)?,
 ) {
     val context = LocalContext.current
+    val platformStrings = LocalGalleryPlatformStrings.current
     val currentOnToggleFullscreen by rememberUpdatedState(onToggleFullscreen)
     var looping by remember(uri) { mutableStateOf(false) }
     var muted by remember { mutableStateOf(false) }
@@ -92,8 +100,24 @@ internal fun AndroidVideoPlayer(
         }
     }
     var videoAspectRatio by remember(player) { mutableFloatStateOf(0f) }
+    var problem by remember(player) { mutableStateOf(AndroidVideoProblem.NONE) }
+    var firstFrameRendered by remember(player) { mutableStateOf(false) }
     DisposableEffect(player) {
         val listener = object : Player.Listener {
+            override fun onPlayerError(error: PlaybackException) {
+                problem = AndroidVideoProblem.PLAYBACK_FAILED
+            }
+
+            override fun onTracksChanged(tracks: Tracks) {
+                if (tracks.hasUnsupportedVideo() && problem == AndroidVideoProblem.NONE) {
+                    problem = AndroidVideoProblem.PICTURE_UNSUPPORTED
+                }
+            }
+
+            override fun onRenderedFirstFrame() {
+                firstFrameRendered = true
+            }
+
             override fun onVideoSizeChanged(videoSize: VideoSize) {
                 if (videoSize.width > 0 && videoSize.height > 0) {
                     videoAspectRatio =
@@ -152,6 +176,13 @@ internal fun AndroidVideoPlayer(
                 player.currentPosition.coerceAtLeast(0L)
             }
             isPlaying = player.isPlaying
+            if (
+                problem == AndroidVideoProblem.NONE && !firstFrameRendered &&
+                player.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO) &&
+                player.currentPosition >= FIRST_FRAME_TIMEOUT_MILLIS
+            ) {
+                problem = AndroidVideoProblem.PICTURE_UNSUPPORTED
+            }
             delay(200)
         }
     }
@@ -211,6 +242,15 @@ internal fun AndroidVideoPlayer(
                     onRelease = player::clearVideoTextureView,
                     modifier = Modifier.size(width = fittedWidth, height = fittedHeight),
                 )
+                val problemMessage = when (problem) {
+                    AndroidVideoProblem.NONE -> null
+                    AndroidVideoProblem.PLAYBACK_FAILED -> platformStrings.videoPlaybackFailed
+                    AndroidVideoProblem.PICTURE_UNSUPPORTED ->
+                        platformStrings.videoPictureUnsupported
+                }
+                if (problemMessage != null) {
+                    GalleryVideoUnavailable(problemMessage, openMediaLabel, onOpenMedia)
+                }
             }
             AnimatedVisibility(
                 visible = controlsVisible,
@@ -449,6 +489,21 @@ internal fun PlaybackPill(
 
 internal val PLAYBACK_SPEEDS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
 internal const val PLAYER_CONTROLS_TIMEOUT_MILLIS = 3_500L
+
+/** Why the player cannot show a video, if it cannot. */
+private enum class AndroidVideoProblem { NONE, PLAYBACK_FAILED, PICTURE_UNSUPPORTED }
+
+/** Whether the media has a video track that no decoder on the device supports. */
+private fun Tracks.hasUnsupportedVideo(): Boolean =
+    containsType(C.TRACK_TYPE_VIDEO) &&
+        !isTypeSupported(C.TRACK_TYPE_VIDEO, /* allowExceedsCapabilities = */ true)
+
+/**
+ * Some decoders accept a video format and then fail on every frame without reporting an error,
+ * so the audio plays over a black picture. Playback past this position without a single frame
+ * shown is treated as an unsupported picture.
+ */
+private const val FIRST_FRAME_TIMEOUT_MILLIS = 2_000L
 
 internal fun Float.toPlaybackSpeedLabel(): String =
     if (this * 10f % 1f == 0f) "%.1f".format(this) else "%.2f".format(this)

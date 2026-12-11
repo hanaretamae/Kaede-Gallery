@@ -132,7 +132,11 @@ a frame, Media3 `FrameExtractor` is the final fallback, with a 10-second wait
 limit and a `Presentation` effect that bounds output dimensions without
 cropping. Video previews fall back across multiple sync-frame timestamps when
 the first MP4 frame cannot be decoded. Unsupported codecs depend on the device's
-media decoders.
+media decoders. The player shows a message and an Open media button over the
+video area when playback fails, when no decoder supports the video track, or
+when playback passes 2 seconds with the video track selected but no frame
+drawn, because some decoders accept a format and then fail on every frame
+without reporting an error while the audio keeps playing.
 
 **Desktop** (`desktopApp`) provides Linux and Windows/JVM entrypoints, directory
 selection, private settings persistence, Rust filesystem indexing, index reuse
@@ -870,7 +874,10 @@ from the post text before the `文書`/`関連`/`覚書` section;
 unordered/ordered list markers and two-space indentation levels are retained
 for memo and related-list presentation without drawing bullet glyphs. Each first-level
 memo line starts its own card with the lines indented below it; those sit in a
-framed block inside their parent, one frame per nesting level. Related lines
+framed block inside their parent, one frame per nesting level. A frame is inset
+only at its start and runs to its parent's end edge, where its corners are
+small, so each level adds 12dp of indentation and every level reads from the
+left. Related lines
 keep an indentation offset. The viewer
 shows the author directly below the note title, with profile, source-page, and
 copy-link actions on that same row; the author and profile action follow the

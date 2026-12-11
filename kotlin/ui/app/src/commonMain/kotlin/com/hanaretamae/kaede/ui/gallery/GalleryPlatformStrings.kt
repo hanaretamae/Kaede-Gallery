@@ -63,6 +63,8 @@ data class GalleryPlatformStrings(
     val videoPlayerNotStarted: String,
     val videoPlaybackNotStarted: String,
     val videoPlaybackFailed: String,
+    /** The video plays, but its picture format cannot be decoded on this device. */
+    val videoPictureUnsupported: String,
 ) {
     fun repositoryError(error: RepositoryError): String = when (error) {
         RepositoryError.VAULT_UNAVAILABLE -> vaultUnavailable
@@ -136,6 +138,7 @@ val EnglishGalleryPlatformStrings = GalleryPlatformStrings(
     videoPlayerNotStarted = "The in-app video player could not be started.",
     videoPlaybackNotStarted = "Video playback could not be started.",
     videoPlaybackFailed = "Video playback failed.",
+    videoPictureUnsupported = "This device cannot show this video's picture.",
 )
 
 val JapaneseGalleryPlatformStrings = GalleryPlatformStrings(
@@ -199,6 +202,7 @@ val JapaneseGalleryPlatformStrings = GalleryPlatformStrings(
     videoPlayerNotStarted = "アプリ内の動画プレイヤーを起動できませんでした。",
     videoPlaybackNotStarted = "動画の再生を開始できませんでした。",
     videoPlaybackFailed = "動画の再生に失敗しました。",
+    videoPictureUnsupported = "この端末ではこの動画の映像を表示できません。",
 )
 
 /** Returns the platform messages for [language], resolving [LanguagePreference.SYSTEM]. */

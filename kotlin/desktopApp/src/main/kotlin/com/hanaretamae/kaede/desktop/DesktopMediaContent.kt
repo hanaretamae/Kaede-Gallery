@@ -2,16 +2,12 @@
 
 package com.hanaretamae.kaede.desktop
 
+import com.hanaretamae.kaede.ui.gallery.GalleryVideoUnavailable
 import com.hanaretamae.kaede.ui.gallery.LocalGalleryPlatformStrings
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.runtime.rememberUpdatedState
 import io.github.kdroidfilter.composemediaplayer.VideoPlayerSurface
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -335,7 +331,7 @@ private fun ComposeVideoContent(
             }
             val errorMessage = playback.playbackState.collectAsState().value.errorMessage
             if (errorMessage != null) {
-                VideoUnavailable(errorMessage, mediaState.openMediaLabel, mediaState.onOpenMedia)
+                GalleryVideoUnavailable(errorMessage, mediaState.openMediaLabel, mediaState.onOpenMedia)
             }
         }
         DesktopVideoChrome(mediaState, playback, controlsVisible) { windowFocused }
@@ -382,24 +378,6 @@ internal fun desktopFitSize(ratio: Float, maxWidth: Dp, maxHeight: Dp): Pair<Dp,
     }
 
 /** Shown when the player cannot play the video; the default application may still open it. */
-@Composable
-private fun VideoUnavailable(message: String, openLabel: String, onOpen: (() -> Unit)?) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        modifier = Modifier.padding(24.dp),
-    ) {
-        Text(message, color = Color.White)
-        if (onOpen != null) {
-            FilledTonalButton(onClick = onOpen, shapes = ButtonDefaults.shapes()) {
-                Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
-                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                Text(openLabel)
-            }
-        }
-    }
-}
-
 @Composable
 private fun ColumnScope.DesktopVideoChrome(
     mediaState: GalleryViewerMediaState,

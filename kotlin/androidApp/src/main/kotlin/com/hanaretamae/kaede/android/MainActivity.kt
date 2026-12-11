@@ -652,6 +652,8 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
                     onPlaybackOverlayVisibilityChanged =
                         state.onPlaybackOverlayVisibilityChanged,
                     prefetchLocations = state.prefetchLocations,
+                    openMediaLabel = state.openMediaLabel,
+                    onOpenMedia = state.onOpenMedia,
                 )
             },
             onViewerFullscreenChanged = { fullscreen ->

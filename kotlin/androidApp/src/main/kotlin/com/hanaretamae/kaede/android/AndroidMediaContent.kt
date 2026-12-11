@@ -63,6 +63,8 @@ internal fun AndroidMediaContent(
     playbackStrings: GalleryPlaybackStrings = EnglishGalleryPlaybackStrings,
     onPlaybackOverlayVisibilityChanged: ((Boolean) -> Unit)? = null,
     prefetchLocations: List<String> = emptyList(),
+    openMediaLabel: String = "Open media",
+    onOpenMedia: (() -> Unit)? = null,
 ) {
     if (isVideo) {
         val mediaState by produceState<AndroidResolvedMediaState>(
@@ -92,6 +94,8 @@ internal fun AndroidMediaContent(
                 onToggleFullscreen,
                 playbackStrings,
                 onPlaybackOverlayVisibilityChanged,
+                openMediaLabel,
+                onOpenMedia,
             )
             AndroidResolvedMediaState.Unavailable -> Box(
                 Modifier.fillMaxSize(),

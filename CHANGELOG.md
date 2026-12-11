@@ -7,7 +7,7 @@ Release history before the English changelog began is in the Git history of `CHA
 
 ### Changed
 
-- Viewer: each first-level memo item gets its own card, and indented memo lines appear in nested frames, one inside another for each deeper level, instead of only being indented.
+- Viewer: each first-level memo item gets its own card, and indented memo lines appear in nested frames, one inside another for each deeper level, instead of only being indented. The frames are inset only on the leading side, so deep nesting stays compact.
 - The Android start screen uses the same card layout as the desktop one.
 - Faster indexing and gallery paging: a full scan of a large Vault takes about a third less time, and loading a gallery page is several times faster. Desktop packages now include the optimized build of the Rust core, which indexes about twice as fast as before.
 - Desktop: the app starts faster. Linux packages include a JDK AOT cache, and the first window appears in about half the time; on Windows the JVM keeps a class archive after the first launch. The packaged app classes are shrunk with ProGuard.
@@ -15,6 +15,7 @@ Release history before the English changelog began is in the Git history of `CHA
 
 ### Fixed
 
+- Android: a video whose picture the device cannot decode, or whose playback fails, now shows a message and an Open media button instead of a black screen while only the audio plays.
 - Start screen: in Japanese, show why a Vault could not be opened (for example, that no folder was selected) instead of a generic message, as the English screen already did.
 - Android 7.0–9: exporting settings no longer closes the app. On these versions, a folder from the same document provider as the Vault is accepted only when it is provably outside the Vault, as on internal and SD-card storage.
 - Viewer: a post whose text is only empty quote markers (`>`) no longer shows a stray `>`; it shows no post text. Elsewhere, empty quote lines become one blank line, so quoted paragraphs stay separated.
