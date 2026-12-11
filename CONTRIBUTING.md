@@ -60,8 +60,20 @@ cargo deny check advisories bans licenses sources
 
 # Linux Compose Desktop tests and local distribution
 ./gradlew :desktopApp:test
-./gradlew :desktopApp:createDistributable
+./gradlew :desktopApp:createReleaseDistributable
 ```
+
+The release build type packages the app: ProGuard shrinks its classes without
+obfuscating them (rules in `kotlin/desktopApp/proguard-rules.pro`), and the JDK
+AOT cache speeds up startup. On Linux and macOS, packaging records the cache by
+starting the packaged app once with `-Dcompose.aot.training-run=true`; the app
+then uses a temporary data directory and a fictional Vault, walks through its
+first screens, and exits, so it needs a display. Pass
+`-Pkaede.desktop.aot=false` to skip the cache, as the Nix build does: it records
+the cache with its own launcher under Xvfb instead. On Windows the JVM writes a
+class archive on first launch, because the ZIP release does not keep the file
+times a prebuilt cache checks. `createDistributable` still builds an unshrunk
+package without the cache for debugging.
 
 Desktop packaging tasks requested by their full names (`createDistributable`,
 `packageDistributionForCurrentOS` and the other Compose `package*` format tasks,

@@ -221,6 +221,7 @@
               cargo
               rustc
               makeWrapper
+              xvfb
             ];
             buildInputs = with pkgs; [
               fontconfig
@@ -245,8 +246,11 @@
               "-Porg.gradle.java.installations.auto-detect=false"
               "-Pkaede.uniffi.bindgenSource=../uniffi-bindgen-source"
               "--no-configuration-cache"
+              # The launcher below runs a different Java runtime than the one Gradle packages, so
+              # installPhase records the AOT cache with the final launcher instead.
+              "-Pkaede.desktop.aot=false"
             ];
-            gradleBuildTask = ":desktopApp:createDistributable";
+            gradleBuildTask = ":desktopApp:createReleaseDistributable";
             gradleUpdateTask = finalAttrs.gradleBuildTask;
             enableParallelUpdating = false;
 
@@ -283,7 +287,7 @@
               runHook preInstall
               app_dir="$out/share/kaede-gallery"
               mkdir -p "$app_dir"
-              cp -a desktopApp/build/compose/binaries/main/app/desktopApp/. "$app_dir/"
+              cp -a desktopApp/build/compose/binaries/main-release/app/desktopApp/. "$app_dir/"
               rm -rf "$app_dir/lib/runtime"
               rm -f "$app_dir/lib/libapplauncher.so" "$app_dir/lib/app/.jpackage.xml"
 
@@ -317,6 +321,8 @@
               export GST_PLUGIN_SYSTEM_PATH_1_0="${gstreamerPluginPath pkgs}"
               export GSETTINGS_SCHEMA_DIR="''${GSETTINGS_SCHEMA_DIR:-${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/gsettings-desktop-schemas-${pkgs.gsettings-desktop-schemas.version}/glib-2.0/schemas}"
               export GIO_EXTRA_MODULES="${pkgs.dconf}/lib/gio/modules''${GIO_EXTRA_MODULES:+:$GIO_EXTRA_MODULES}"
+              aot_args=()
+              [[ ! -f $app_dir/app.aot ]] || aot_args=("-XX:AOTCache=$app_dir/app.aot")
               exec ${linuxJlinkRuntime}/bin/java \
                 --enable-native-access=ALL-UNNAMED \
                 -Djpackage.app-version=${version} \
@@ -324,12 +330,28 @@
                 -Dcompose.application.resources.dir="$app_dir/resources" \
                 -Dcompose.application.configure.swing.globals=true \
                 -Dskiko.library.path="$app_dir" \
+                "''${aot_args[@]}" \
                 -cp "$app_dir/*" \
                 com.hanaretamae.kaede.desktop.MainKt "$@"
               EOF
               chmod 755 "$app_dir/bin/desktopApp"
               mkdir -p "$out/bin"
               ln -s "$app_dir/bin/desktopApp" "$out/bin/kaede-gallery"
+
+              # Record the JDK AOT cache: the app opens a fictional Vault in a temporary
+              # directory, walks through its first screens, and exits.
+              Xvfb :97 -screen 0 1280x800x24 -nolisten tcp &
+              xvfb_pid=$!
+              for _ in $(seq 50); do [[ -S /tmp/.X11-unix/X97 ]] && break; sleep 0.2; done
+              # The cache records each JAR's modification time; match the time the store sets.
+              find "$app_dir/lib/app" -name "*.jar" -exec touch -d @1 {} +
+              mkdir -p "$NIX_BUILD_TOP/aot-tmp"
+              DISPLAY=:97 SKIKO_RENDER_API=SOFTWARE \
+                JAVA_TOOL_OPTIONS="-XX:AOTCacheOutput=$app_dir/lib/app/app.aot -Dcompose.aot.training-run=true -Djava.io.tmpdir=$NIX_BUILD_TOP/aot-tmp" \
+                timeout 300 "$app_dir/bin/desktopApp" >"$NIX_BUILD_TOP/aot-training.log" 2>&1 ||
+                { tail -40 "$NIX_BUILD_TOP/aot-training.log"; kill "$xvfb_pid"; exit 1; }
+              kill "$xvfb_pid"
+              test -s "$app_dir/lib/app/app.aot"
 
               install -Dm644 \
                 ${self}/kotlin/shared-assets/branding/kaede-gallery-icon.png \
@@ -411,7 +433,7 @@
                     machine=$(od -An -tu2 -j18 -N2 "$native_library" | tr -d '[:space:]')
                     test "$machine" = 183
 
-                    app_lib="$PWD/desktopApp/build/compose/binaries/main/app/desktopApp/lib/app"
+                    app_lib="$PWD/desktopApp/build/compose/binaries/main-release/app/desktopApp/lib/app"
                     mapfile -t rust_jars < <(find "$app_lib" -maxdepth 1 -type f -name 'rust-jvm-*.jar' -print)
                     test "''${#rust_jars[@]}" -eq 1
                     rust_jar="''${rust_jars[0]}"
@@ -430,7 +452,7 @@
                   installPhase = ''
                     runHook preInstall
                     app_dir="$out/share/kaede-gallery"
-                    app_image="$PWD/desktopApp/build/compose/binaries/main/app/desktopApp"
+                    app_image="$PWD/desktopApp/build/compose/binaries/main-release/app/desktopApp"
                     mkdir -p "$app_dir"
                     cp -a "$app_image/." "$app_dir/"
 
@@ -463,6 +485,8 @@
                     export GST_PLUGIN_SYSTEM_PATH_1_0="${gstreamerPluginPath targetPkgs}"
                     export GSETTINGS_SCHEMA_DIR="''${GSETTINGS_SCHEMA_DIR:-${targetPkgs.gsettings-desktop-schemas}/share/gsettings-schemas/gsettings-desktop-schemas-${targetPkgs.gsettings-desktop-schemas.version}/glib-2.0/schemas}"
                     export GIO_EXTRA_MODULES="${targetPkgs.dconf}/lib/gio/modules''${GIO_EXTRA_MODULES:+:$GIO_EXTRA_MODULES}"
+                    aot_args=()
+                    [[ ! -f $app_dir/app.aot ]] || aot_args=("-XX:AOTCache=$app_dir/app.aot")
                     exec ${aarch64JlinkRuntime}/bin/java \
                       --enable-native-access=ALL-UNNAMED \
                       -Djpackage.app-version=${version} \
@@ -470,6 +494,7 @@
                       -Dcompose.application.resources.dir="$app_dir/resources" \
                       -Dcompose.application.configure.swing.globals=true \
                       -Dskiko.library.path="$app_dir" \
+                      "''${aot_args[@]}" \
                       -cp "$app_dir/*" \
                       com.hanaretamae.kaede.desktop.MainKt "$@"
                     EOF

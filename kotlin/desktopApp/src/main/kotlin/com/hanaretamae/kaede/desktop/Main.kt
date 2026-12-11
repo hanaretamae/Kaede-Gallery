@@ -90,6 +90,13 @@ private const val DESKTOP_LAYOUT_DEBUG_PROPERTY = "kaede.debugLayout"
 private const val PORTAL_REFRESH_INTERVAL_MILLIS = 15_000L
 private const val DESKTOP_SETTINGS_FILE_NAME = "settings.properties"
 
+/**
+ * Set by the Compose Gradle plugin while packaging runs the app once to record its AOT cache.
+ * The run uses a throwaway directory and a fictional Vault, so it never reads the user's data.
+ */
+private val desktopAotTrainingRun = System.getProperty("compose.aot.training-run") == "true"
+private val aotTrainingRoot: Path by lazy { Files.createTempDirectory("kaede-aot-training") }
+
 fun main() {
     System.setProperty("awtAppClassName", "com.hanaretamae.kaede")
     if (System.getProperty("os.name").startsWith("Linux", ignoreCase = true)) {
@@ -449,6 +456,20 @@ private fun DesktopApplication(
         }
     }
 
+    if (desktopAotTrainingRun) {
+        LaunchedEffect(Unit) {
+            // Walk through the screens a session loads first, then exit so the JVM writes the cache.
+            delay(AOT_TRAINING_STEP_MILLIS)
+            showWelcomeExample = true
+            delay(AOT_TRAINING_STEP_MILLIS)
+            showWelcomeExample = false
+            openVault(writeAotTrainingVault(aotTrainingRoot.resolve("vault")).toString())
+            delay(AOT_TRAINING_STEP_MILLIS * 2)
+            aotTrainingRoot.toFile().deleteRecursively()
+            exitProcess(0)
+        }
+    }
+
     val activeSession = session
     DisposableEffect(activeSession) {
         onDispose { activeSession?.close() }
@@ -729,6 +750,7 @@ private fun DesktopApplication(
 }
 
 private fun privateDataDirectory(): Path {
+    if (desktopAotTrainingRun) return aotTrainingRoot.resolve("data")
     val os = System.getProperty("os.name").lowercase()
     val base = if (os.contains("win")) {
         System.getenv("LOCALAPPDATA")
@@ -816,3 +838,24 @@ private suspend fun persistRustTagSettings(
         RepositoryResult.Failure(RepositoryError.STORAGE_UNAVAILABLE)
     }
 }
+
+private const val AOT_TRAINING_STEP_MILLIS = 2_500L
+
+/** Writes a small fictional Vault for the AOT training run. */
+private fun writeAotTrainingVault(root: Path): Path {
+    Files.createDirectories(root.resolve("media"))
+    Files.write(root.resolve("media/pixel.png"), AOT_TRAINING_PNG)
+    for (index in 1..12) {
+        Files.writeString(
+            root.resolve("note-$index.md"),
+            "---\ntags:\n  - source/art/fictional\ncreated: 2026-01-${"%02d".format(index)}\n" +
+                "cover: media/pixel.png\n---\n# Fictional note $index\n\nSynthetic training content.\n",
+        )
+    }
+    return root
+}
+
+/** A 1x1 PNG. */
+private val AOT_TRAINING_PNG = java.util.Base64.getDecoder().decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+)

@@ -806,6 +806,11 @@ scans. A bad note is a warning, not a reason to abort the whole scan.
 Appearance preferences are stored as a small JSON file in the same private
 application-support directory; they never modify the Vault.
 
+Desktop packaging starts the packaged app once to record a JDK AOT cache. In
+that run (`-Dcompose.aot.training-run=true`) the app uses a temporary data
+directory and a fictional Vault it writes there, never the builder's settings,
+index, or selected Vault, then deletes the directory and exits.
+
 Do not follow symlinks while walking. Canonicalize media paths and reject
 anything outside the canonical Vault root. Reject an index path inside the
 Vault and hard-linked database files. Unix index data is owner-only. Do not

@@ -47,7 +47,7 @@ jobs:
           :core:settings:jvmTest
           :ui:app:jvmTest
           :desktopApp:test
-          :desktopApp:createDistributable
+          :desktopApp:createReleaseDistributable
           --no-configuration-cache
       - name: Show native test failures
         if: failure()
@@ -61,7 +61,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $bundle = 'kotlin/desktopApp/build/compose/binaries/main/app/desktopApp'
+          $bundle = 'kotlin/desktopApp/build/compose/binaries/main-release/app/desktopApp'
           ./tools/prepare-windows-distribution.ps1 -Bundle $bundle
           ./tools/prepare-windows-media.ps1 -Bundle $bundle -Arch '${{ matrix.arch }}'
       # CI only verifies the build; download artifacts only from manual runs.
@@ -69,6 +69,6 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         with:
           name: kaede-gallery-kotlin-windows-${{ matrix.arch }}
-          path: kotlin/desktopApp/build/compose/binaries/main/app/desktopApp
+          path: kotlin/desktopApp/build/compose/binaries/main-release/app/desktopApp
           if-no-files-found: error
           retention-days: 3

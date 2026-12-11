@@ -69,7 +69,7 @@ jobs:
           :core:settings:jvmTest
           :ui:app:jvmTest
           :desktopApp:test
-          :desktopApp:createDistributable
+          :desktopApp:createReleaseDistributable
           --no-configuration-cache
 
       - name: Assemble Windows release archive
@@ -78,7 +78,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $version = (Get-Content VERSION -Raw).Trim()
-          $distributionRoot = 'kotlin/desktopApp/build/compose/binaries/main/app'
+          $distributionRoot = 'kotlin/desktopApp/build/compose/binaries/main-release/app'
           $launchers = @(Get-ChildItem -LiteralPath $distributionRoot -Filter '*.exe' -File -Recurse)
           if ($launchers.Count -ne 1) {
             Get-ChildItem -LiteralPath $distributionRoot -Recurse | Select-Object -ExpandProperty FullName
