@@ -15,9 +15,7 @@ impl Gallery {
             .connection
             .transaction()
             .map_err(|_| CoreError::Database)?;
-        transaction
-            .execute("DELETE FROM warnings", [])
-            .map_err(|_| CoreError::Database)?;
+        execute_cached(&transaction, "DELETE FROM warnings", [])?;
 
         let mut existing = BTreeMap::new();
         {
@@ -58,9 +56,11 @@ impl Gallery {
             let metadata = match fs::metadata(&path) {
                 Ok(metadata) => metadata,
                 Err(_) => {
-                    transaction
-                        .execute("INSERT INTO warnings(category) VALUES ('read')", [])
-                        .map_err(|_| CoreError::Database)?;
+                    execute_cached(
+                        &transaction,
+                        "INSERT INTO warnings(category) VALUES ('read')",
+                        [],
+                    )?;
                     warnings += 1;
                     continue;
                 }
@@ -92,12 +92,16 @@ impl Gallery {
             {
                 continue;
             }
-            transaction
-                .execute("DELETE FROM notes WHERE path=?1", [&relative_string])
-                .map_err(|_| CoreError::Database)?;
-            transaction
-                .execute("DELETE FROM scan_state WHERE path=?1", [&relative_string])
-                .map_err(|_| CoreError::Database)?;
+            execute_cached(
+                &transaction,
+                "DELETE FROM notes WHERE path=?1",
+                [&relative_string],
+            )?;
+            execute_cached(
+                &transaction,
+                "DELETE FROM scan_state WHERE path=?1",
+                [&relative_string],
+            )?;
             pending.push(ScanItem {
                 path,
                 relative: relative_string,
@@ -151,12 +155,11 @@ impl Gallery {
                 let item = pending.get(index).ok_or(CoreError::Worker)?;
                 match result {
                     Ok(parsed) => {
-                        transaction
-                            .execute(
-                                "INSERT INTO scan_state(path,mtime,size) VALUES (?1,?2,?3)",
-                                params![item.relative, item.mtime, item.size],
-                            )
-                            .map_err(|_| CoreError::Database)?;
+                        execute_cached(
+                            &transaction,
+                            "INSERT INTO scan_state(path,mtime,size) VALUES (?1,?2,?3)",
+                            params![item.relative, item.mtime, item.size],
+                        )?;
                         let eligible = parsed.tags.iter().any(|tag| {
                             self.note_structure
                                 .gallery_tag_prefixes
@@ -180,9 +183,11 @@ impl Gallery {
                         }
                     }
                     Err(category) => {
-                        transaction
-                            .execute("INSERT INTO warnings(category) VALUES (?1)", [category])
-                            .map_err(|_| CoreError::Database)?;
+                        execute_cached(
+                            &transaction,
+                            "INSERT INTO warnings(category) VALUES (?1)",
+                            [category],
+                        )?;
                         warnings += 1;
                     }
                 }
@@ -194,17 +199,19 @@ impl Gallery {
         })?;
         if traversal_complete {
             for old_path in existing.keys().filter(|path| !seen.contains(*path)) {
-                transaction
-                    .execute("DELETE FROM notes WHERE path=?1", [old_path])
-                    .map_err(|_| CoreError::Database)?;
-                transaction
-                    .execute("DELETE FROM scan_state WHERE path=?1", [old_path])
-                    .map_err(|_| CoreError::Database)?;
+                execute_cached(&transaction, "DELETE FROM notes WHERE path=?1", [old_path])?;
+                execute_cached(
+                    &transaction,
+                    "DELETE FROM scan_state WHERE path=?1",
+                    [old_path],
+                )?;
             }
         }
-        transaction
-            .execute("DELETE FROM tags WHERE NOT EXISTS (SELECT 1 FROM note_tags WHERE note_tags.tag_id=tags.id)", [])
-            .map_err(|_| CoreError::Database)?;
+        execute_cached(
+            &transaction,
+            "DELETE FROM tags WHERE NOT EXISTS (SELECT 1 FROM note_tags WHERE note_tags.tag_id=tags.id)",
+            [],
+        )?;
         transaction.commit().map_err(|_| CoreError::Database)?;
         Ok(ScanReport {
             notes_indexed,
@@ -316,9 +323,11 @@ impl Gallery {
             }
             let Some(relative) = normalize_note_path(&document.path) else {
                 warnings += 1;
-                transaction
-                    .execute("INSERT INTO warnings(category) VALUES ('read')", [])
-                    .map_err(|_| CoreError::Database)?;
+                execute_cached(
+                    &transaction,
+                    "INSERT INTO warnings(category) VALUES ('read')",
+                    [],
+                )?;
                 continue;
             };
             if relative_path_is_ignored(&relative) {
@@ -329,16 +338,20 @@ impl Gallery {
             }
             let Some(content) = document.content else {
                 warnings += 1;
-                transaction
-                    .execute("INSERT INTO warnings(category) VALUES ('read')", [])
-                    .map_err(|_| CoreError::Database)?;
+                execute_cached(
+                    &transaction,
+                    "INSERT INTO warnings(category) VALUES ('read')",
+                    [],
+                )?;
                 continue;
             };
             if document.size > 0 && usize::try_from(document.size).ok() != Some(content.len()) {
                 warnings += 1;
-                transaction
-                    .execute("INSERT INTO warnings(category) VALUES ('read')", [])
-                    .map_err(|_| CoreError::Database)?;
+                execute_cached(
+                    &transaction,
+                    "INSERT INTO warnings(category) VALUES ('read')",
+                    [],
+                )?;
                 continue;
             }
             if content.len() > MAX_SAF_NOTE_BYTES {
@@ -354,12 +367,11 @@ impl Gallery {
             let parsed = parse_note_bytes(&content, &self.note_structure);
             match parsed {
                 Ok(parsed) => {
-                    transaction
-                        .execute(
-                            "INSERT INTO scan_state(path,mtime,size) VALUES (?1,?2,?3)",
-                            params![relative, document.modified_nanos, size],
-                        )
-                        .map_err(|_| CoreError::Database)?;
+                    execute_cached(
+                        &transaction,
+                        "INSERT INTO scan_state(path,mtime,size) VALUES (?1,?2,?3)",
+                        params![relative, document.modified_nanos, size],
+                    )?;
                     let eligible = parsed.tags.iter().any(|tag| {
                         self.note_structure
                             .gallery_tag_prefixes
@@ -381,9 +393,11 @@ impl Gallery {
                     notes_indexed += usize::from(eligible);
                 }
                 Err(category) => {
-                    transaction
-                        .execute("INSERT INTO warnings(category) VALUES (?1)", [category])
-                        .map_err(|_| CoreError::Database)?;
+                    execute_cached(
+                        &transaction,
+                        "INSERT INTO warnings(category) VALUES (?1)",
+                        [category],
+                    )?;
                     warnings += 1;
                 }
             }

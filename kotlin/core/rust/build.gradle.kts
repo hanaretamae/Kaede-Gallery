@@ -46,6 +46,30 @@ tasks.matching { it.name.startsWith("cargoBuild") && it.name.contains("Android")
     }
 }
 
+// The desktop app bundles the host library from OxiKT's debug-named cargo task, which builds with
+// Cargo's unoptimized dev profile; indexing then runs about twice as slowly. Build that library
+// with the release profile whenever a desktop package is requested, or when
+// `-Pkaede.rust.release=true` asks for it; tests and `run` keep the faster-compiling dev profile.
+val desktopPackagingTask = Regex(
+    "(create(Release)?Distributable|run(Release)?Distributable|" +
+        "package(Release)?(DistributionForCurrentOS|UberJarForCurrentOS|AppImage|Deb|Rpm|Msi|Exe|Dmg|Pkg))",
+)
+// Task names are matched in full; abbreviated names (`cD`) need `-Pkaede.rust.release=true`.
+val desktopPackagingRequested = gradle.startParameter.taskNames.any { requested ->
+    desktopPackagingTask.matches(requested.substringAfterLast(':'))
+}
+val rustReleaseForJvm = providers.gradleProperty("kaede.rust.release")
+    .map(String::toBoolean)
+    .orElse(desktopPackagingRequested)
+// OxiKT sets each task's profile while registering it, so override it after evaluation.
+afterEvaluate {
+    tasks.withType<dev.oxikt.gradle.plugin.tasks.CargoBuildTask>().configureEach {
+        if (name.endsWith("Debug") && !name.contains("Android")) {
+            release.set(rustReleaseForJvm)
+        }
+    }
+}
+
 kotlin {
     android {
         namespace = "com.hanaretamae.kaede.core.rust"

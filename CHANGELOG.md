@@ -5,6 +5,10 @@ Release history before the English changelog began is in the Git history of `CHA
 
 ## [Unreleased]
 
+### Changed
+
+- Faster indexing and gallery paging: a full scan of a large Vault takes about a third less time, and loading a gallery page is several times faster. Desktop packages now include the optimized build of the Rust core, which indexes about twice as fast as before.
+
 ### Fixed
 
 - Viewer: a post whose text is only empty quote markers (`>`) no longer shows a stray `>`; it shows no post text. Elsewhere, empty quote lines become one blank line, so quoted paragraphs stay separated.

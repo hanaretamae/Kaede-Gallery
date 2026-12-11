@@ -1,7 +1,7 @@
 use gallery_core::{
     Category as CoreCategory, CoreError, DetailLine as CoreDetailLine, Gallery,
     MAX_SAF_SCAN_NOTE_BYTES, MediaSummary as CoreMediaSummary, NoteDetail as CoreNoteDetail,
-    NoteSort, NoteSortField, NoteSummary as CoreNoteSummary, SafNoteDocument,
+    NoteQuery, NoteSort, NoteSortField, NoteSummary as CoreNoteSummary, SafNoteDocument,
     ScanReport as CoreScanReport, SortDirection as CoreSortDirection,
     VirtualFilter as CoreVirtualFilter, forget_selected_vault, load_selected_vault,
     prepare_private_app_directory, prepare_private_app_directory_for_saf, save_selected_vault,
@@ -629,64 +629,29 @@ impl GallerySession {
             .gallery
             .lock()
             .map_err(|_| GalleryError::OperationFailed)?;
+        let core_query = NoteQuery {
+            include_tags: &query.include_tags,
+            and_tags: &query.and_tags,
+            excluded_tags: &query.excluded_tags,
+            virtual_filters: &virtual_filters,
+            search_text: &query.search_text,
+            sort,
+            fuzzy_search: query.fuzzy_search,
+        };
         let (notes, media, count) = match query.content {
             GalleryContent::Notes => {
-                let notes = gallery
-                    .query_filtered_page_search_with_all_and_sort_fuzzy(
-                        &query.include_tags,
-                        &query.and_tags,
-                        &query.excluded_tags,
-                        &virtual_filters,
-                        &query.search_text,
-                        sort,
-                        query.fuzzy_search,
-                        offset,
-                        limit,
-                    )
-                    .map_err(GalleryError::from)?
-                    .into_iter()
-                    .map(to_note_summary)
-                    .collect();
-                let count = gallery
-                    .count_filtered_notes_with_all_fuzzy(
-                        &query.include_tags,
-                        &query.and_tags,
-                        &query.excluded_tags,
-                        &virtual_filters,
-                        &query.search_text,
-                        query.fuzzy_search,
-                    )
+                let page = gallery
+                    .query_notes(&core_query, offset, limit)
                     .map_err(GalleryError::from)?;
-                (notes, Vec::new(), count)
+                let notes = page.items.into_iter().map(to_note_summary).collect();
+                (notes, Vec::new(), page.total)
             }
             GalleryContent::Media => {
-                let media = gallery
-                    .query_media_filtered_page_search_with_all_and_sort_fuzzy(
-                        &query.include_tags,
-                        &query.and_tags,
-                        &query.excluded_tags,
-                        &virtual_filters,
-                        &query.search_text,
-                        sort,
-                        query.fuzzy_search,
-                        offset,
-                        limit,
-                    )
-                    .map_err(GalleryError::from)?
-                    .into_iter()
-                    .map(to_media_summary)
-                    .collect();
-                let count = gallery
-                    .count_filtered_media_with_all_fuzzy(
-                        &query.include_tags,
-                        &query.and_tags,
-                        &query.excluded_tags,
-                        &virtual_filters,
-                        &query.search_text,
-                        query.fuzzy_search,
-                    )
+                let page = gallery
+                    .query_media(&core_query, offset, limit)
                     .map_err(GalleryError::from)?;
-                (Vec::new(), media, count)
+                let media = page.items.into_iter().map(to_media_summary).collect();
+                (Vec::new(), media, page.total)
             }
         };
         Ok(GalleryPage {

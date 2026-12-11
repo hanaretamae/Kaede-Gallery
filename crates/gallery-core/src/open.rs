@@ -33,6 +33,8 @@ impl Gallery {
         database_path: PathBuf,
     ) -> Result<Self, CoreError> {
         let mut connection = Connection::open(&database_path).map_err(|_| CoreError::Database)?;
+        // A scan reuses about a dozen statements per note; keep them all cached.
+        connection.set_prepared_statement_cache_capacity(32);
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
@@ -116,6 +118,7 @@ impl Gallery {
                    category TEXT NOT NULL
                  );
                  CREATE INDEX IF NOT EXISTS idx_note_tags_tag ON note_tags(tag_id);
+                 CREATE INDEX IF NOT EXISTS idx_media_note ON media(note_id, ord);
                  CREATE INDEX IF NOT EXISTS idx_notes_eligible_id ON notes(id) WHERE eligible=1;
                  CREATE INDEX IF NOT EXISTS idx_notes_filename ON notes(filename);
                  CREATE INDEX IF NOT EXISTS idx_notes_title_lower ON notes(lower(title));

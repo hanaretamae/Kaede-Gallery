@@ -63,6 +63,14 @@ cargo deny check advisories bans licenses sources
 ./gradlew :desktopApp:createDistributable
 ```
 
+Desktop packaging tasks requested by their full names (`createDistributable`,
+`packageDistributionForCurrentOS` and the other Compose `package*` format tasks,
+`runDistributable`, and their `Release` variants) build the bundled Rust
+library with Cargo's release profile; tests and `run` use the faster-compiling
+dev profile. Pass `-Pkaede.rust.release=true` or `false` to choose the profile
+explicitly, for example with abbreviated task names or to profile `run` with
+release Rust.
+
 Changes to the Linux bundle launcher (`packaging/`), its flake outputs, or the
 release packaging need `tools/test-linux-bundle.sh` run on built Linux
 artifacts (`.AppImage` or `.tar.zst`). `tools/release.sh` runs it before

@@ -3,135 +3,54 @@
 use super::*;
 
 impl Gallery {
-    /// Flattens every (not just representative) media item belonging to the
-    /// notes matching `filters`/`virtual_filters`, ordered the same way as
-    /// `query_filtered_page` (newest `published` first, then media
-    /// appearance order within a note), then paginates across that flat list.
-    pub fn query_media_filtered_page(
+    /// Flattens every (not just representative) media item belonging to the notes matching
+    /// `query`, in the notes' order and then their appearance order within a note, and returns
+    /// the items from `offset` to `offset + limit` with the number of items across all pages.
+    pub fn query_media(
         &self,
-        filters: &[String],
-        virtual_filters: &[VirtualFilter],
+        query: &NoteQuery<'_>,
         offset: usize,
         limit: usize,
-    ) -> Result<Vec<MediaSummary>, CoreError> {
-        self.query_media_filtered_page_search(filters, &[], virtual_filters, "", offset, limit)
-    }
-
-    pub fn query_media_filtered_page_search(
-        &self,
-        filters: &[String],
-        excluded_filters: &[String],
-        virtual_filters: &[VirtualFilter],
-        search_query: &str,
-        offset: usize,
-        limit: usize,
-    ) -> Result<Vec<MediaSummary>, CoreError> {
-        self.query_media_filtered_page_search_with_all(
-            filters,
-            &[],
-            excluded_filters,
-            virtual_filters,
-            search_query,
-            offset,
-            limit,
-        )
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    pub fn query_media_filtered_page_search_with_all(
-        &self,
-        filters: &[String],
-        all_filters: &[String],
-        excluded_filters: &[String],
-        virtual_filters: &[VirtualFilter],
-        search_query: &str,
-        offset: usize,
-        limit: usize,
-    ) -> Result<Vec<MediaSummary>, CoreError> {
-        self.query_media_filtered_page_search_with_all_and_sort(
-            filters,
-            all_filters,
-            excluded_filters,
-            virtual_filters,
-            search_query,
-            NoteSort::default(),
-            offset,
-            limit,
-        )
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    pub fn query_media_filtered_page_search_with_all_and_sort(
-        &self,
-        filters: &[String],
-        all_filters: &[String],
-        excluded_filters: &[String],
-        virtual_filters: &[VirtualFilter],
-        search_query: &str,
-        sort: NoteSort,
-        offset: usize,
-        limit: usize,
-    ) -> Result<Vec<MediaSummary>, CoreError> {
-        self.query_media_filtered_page_search_with_all_and_sort_fuzzy(
-            filters,
-            all_filters,
-            excluded_filters,
-            virtual_filters,
-            search_query,
-            sort,
-            true,
-            offset,
-            limit,
-        )
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    pub fn query_media_filtered_page_search_with_all_and_sort_fuzzy(
-        &self,
-        filters: &[String],
-        all_filters: &[String],
-        excluded_filters: &[String],
-        virtual_filters: &[VirtualFilter],
-        search_query: &str,
-        sort: NoteSort,
-        fuzzy_search: bool,
-        offset: usize,
-        limit: usize,
-    ) -> Result<Vec<MediaSummary>, CoreError> {
-        let ordered = self.sorted_note_ids_with_all_and_sort(
-            filters,
-            all_filters,
-            excluded_filters,
-            virtual_filters,
-            search_query,
-            sort,
-            fuzzy_search,
-        )?;
-        let mut result = Vec::new();
-        let mut skipped = 0usize;
+    ) -> Result<QueryPage<MediaSummary>, CoreError> {
+        let ordered = self.sorted_note_ids(query)?;
+        let mut items = Vec::new();
+        let mut total = 0usize;
         for note_id in ordered {
-            if result.len() >= limit {
-                break;
+            let note_media = self
+                .connection
+                .prepare_cached("SELECT COUNT(*) FROM media WHERE note_id=?1")
+                .and_then(|mut statement| {
+                    statement.query_row([note_id], |row| row.get::<_, i64>(0))
+                })
+                .map_err(|_| CoreError::Database)? as usize;
+            let first = total;
+            total = total.saturating_add(note_media);
+            // Read the media rows only for notes that overlap the requested page.
+            if items.len() >= limit || total <= offset {
+                continue;
             }
             let (note_path, media_count, memo_count, related_count) = self
                 .connection
-                .query_row(
+                .prepare_cached(
                     "SELECT path, media_count, memo_count, related_count
                      FROM notes WHERE id=?1",
-                    [note_id],
-                    |row| {
+                )
+                .and_then(|mut statement| {
+                    statement.query_row([note_id], |row| {
                         Ok((
                             row.get::<_, String>(0)?,
                             row.get::<_, i64>(1)? as usize,
                             row.get::<_, i64>(2)? as usize,
                             row.get::<_, i64>(3)? as usize,
                         ))
-                    },
-                )
+                    })
+                })
                 .map_err(|_| CoreError::Database)?;
             let mut statement = self
                 .connection
-                .prepare("SELECT id, kind, exists_flag FROM media WHERE note_id=?1 ORDER BY ord")
+                .prepare_cached(
+                    "SELECT id, kind, exists_flag FROM media WHERE note_id=?1 ORDER BY ord",
+                )
                 .map_err(|_| CoreError::Database)?;
             let rows = statement
                 .query_map([note_id], |row| {
@@ -142,16 +61,15 @@ impl Gallery {
                     ))
                 })
                 .map_err(|_| CoreError::Database)?;
-            for row in rows {
+            for (position, row) in (first..).zip(rows) {
                 let (media_id, kind, exists_flag) = row.map_err(|_| CoreError::Database)?;
-                if skipped < offset {
-                    skipped += 1;
+                if position < offset {
                     continue;
                 }
-                if result.len() >= limit {
+                if items.len() >= limit {
                     break;
                 }
-                result.push(MediaSummary {
+                items.push(MediaSummary {
                     id: media_id,
                     note_id,
                     note_path: note_path.clone(),
@@ -163,53 +81,6 @@ impl Gallery {
                 });
             }
         }
-        Ok(result)
-    }
-
-    pub fn count_filtered_media_with_all(
-        &self,
-        filters: &[String],
-        all_filters: &[String],
-        excluded_filters: &[String],
-        virtual_filters: &[VirtualFilter],
-        search_query: &str,
-    ) -> Result<usize, CoreError> {
-        self.count_filtered_media_with_all_fuzzy(
-            filters,
-            all_filters,
-            excluded_filters,
-            virtual_filters,
-            search_query,
-            true,
-        )
-    }
-
-    pub fn count_filtered_media_with_all_fuzzy(
-        &self,
-        filters: &[String],
-        all_filters: &[String],
-        excluded_filters: &[String],
-        virtual_filters: &[VirtualFilter],
-        search_query: &str,
-        fuzzy_search: bool,
-    ) -> Result<usize, CoreError> {
-        let note_ids = self.sorted_note_ids_with_all_fuzzy(
-            filters,
-            all_filters,
-            excluded_filters,
-            virtual_filters,
-            search_query,
-            fuzzy_search,
-        )?;
-        let mut statement = self
-            .connection
-            .prepare("SELECT COUNT(*) FROM media WHERE note_id=?1")
-            .map_err(|_| CoreError::Database)?;
-        note_ids.into_iter().try_fold(0usize, |count, note_id| {
-            let note_media_count = statement
-                .query_row([note_id], |row| row.get::<_, i64>(0))
-                .map_err(|_| CoreError::Database)?;
-            Ok(count.saturating_add(note_media_count as usize))
-        })
+        Ok(QueryPage { items, total })
     }
 }

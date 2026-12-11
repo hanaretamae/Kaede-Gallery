@@ -252,6 +252,19 @@ pub(crate) fn parse_note_content(
     })
 }
 
+/// Runs a statement from the connection's statement cache. A scan runs the same few statements
+/// for every note, and compiling them each time took most of the indexing thread's time.
+pub(crate) fn execute_cached<P: rusqlite::Params>(
+    transaction: &Transaction<'_>,
+    sql: &str,
+    params: P,
+) -> Result<usize, CoreError> {
+    transaction
+        .prepare_cached(sql)
+        .and_then(|mut statement| statement.execute(params))
+        .map_err(|_| CoreError::Database)
+}
+
 pub(crate) fn insert_note(
     transaction: &Transaction<'_>,
     note: &ParsedNote,
@@ -274,30 +287,26 @@ pub(crate) fn insert_note(
         .iter()
         .filter(|media| media.kind == MediaKind::Video)
         .count();
-    transaction
-        .execute(
-            "INSERT INTO notes(path,title,url,published,created,updated,media_count,video_count,has_memo,has_related,memo_count,related_count,mtime,size,eligible,filename)
+    execute_cached(transaction, "INSERT INTO notes(path,title,url,published,created,updated,media_count,video_count,has_memo,has_related,memo_count,related_count,mtime,size,eligible,filename)
              VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16)",
-            params![relative, note.title, note.url, note.published, note.created, note.updated, note.media.len() as i64, videos as i64, !note.memo_lines.is_empty(), !note.related_lines.is_empty(), note.memo_lines.len() as i64, note.related_lines.len() as i64, mtime, size, eligible, filename],
-        )
-        .map_err(|_| CoreError::Database)?;
+            params![relative, note.title, note.url, note.published, note.created, note.updated, note.media.len() as i64, videos as i64, !note.memo_lines.is_empty(), !note.related_lines.is_empty(), note.memo_lines.len() as i64, note.related_lines.len() as i64, mtime, size, eligible, filename])?;
     let note_id = transaction.last_insert_rowid();
     if eligible {
         for tag in expanded_tags(&note.tags) {
-            transaction
-                .execute("INSERT OR IGNORE INTO tags(name) VALUES (?1)", [&tag])
-                .map_err(|_| CoreError::Database)?;
+            execute_cached(
+                transaction,
+                "INSERT OR IGNORE INTO tags(name) VALUES (?1)",
+                [&tag],
+            )?;
             let tag_id: i64 = transaction
-                .query_row("SELECT id FROM tags WHERE name=?1", [&tag], |row| {
-                    row.get(0)
-                })
+                .prepare_cached("SELECT id FROM tags WHERE name=?1")
+                .and_then(|mut statement| statement.query_row([&tag], |row| row.get(0)))
                 .map_err(|_| CoreError::Database)?;
-            transaction
-                .execute(
-                    "INSERT INTO note_tags(note_id,tag_id) VALUES (?1,?2)",
-                    params![note_id, tag_id],
-                )
-                .map_err(|_| CoreError::Database)?;
+            execute_cached(
+                transaction,
+                "INSERT INTO note_tags(note_id,tag_id) VALUES (?1,?2)",
+                params![note_id, tag_id],
+            )?;
         }
     }
     if eligible {
@@ -308,22 +317,21 @@ pub(crate) fn insert_note(
             } else {
                 safe_media_exists(root, relative, &media.path)
             };
-            transaction
-                .execute(
-                    "INSERT INTO media(note_id,ord,rel_path,kind,exists_flag) VALUES (?1,?2,?3,?4,?5)",
-                    params![
-                        note_id,
-                        ordinal as i64,
-                        media.path,
-                        if media.kind == MediaKind::Video {
-                            "video"
-                        } else {
-                            "image"
-                        },
-                        exists
-                    ],
-                )
-                .map_err(|_| CoreError::Database)?;
+            execute_cached(
+                transaction,
+                "INSERT INTO media(note_id,ord,rel_path,kind,exists_flag) VALUES (?1,?2,?3,?4,?5)",
+                params![
+                    note_id,
+                    ordinal as i64,
+                    media.path,
+                    if media.kind == MediaKind::Video {
+                        "video"
+                    } else {
+                        "image"
+                    },
+                    exists
+                ],
+            )?;
         }
     }
     Ok(())

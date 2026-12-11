@@ -137,18 +137,18 @@ fn categories_return_tags_for_user_configurable_visibility() {
     assert_eq!(unmatched_copyright.count, 0);
     assert!(unmatched_copyright.disabled);
     let both_copyrights = gallery
-        .query_filtered_page_search_with_all(
-            &[],
-            &[
-                "copyright/pretty-series".into(),
-                "copyright/onepeace".into(),
-            ],
-            &[],
-            &[],
-            "",
+        .query_notes(
+            &NoteQuery {
+                and_tags: &[
+                    "copyright/pretty-series".into(),
+                    "copyright/onepeace".into(),
+                ],
+                ..NoteQuery::default()
+            },
             0,
             10,
         )
+        .map(|page| page.items)
         .expect("AND tags")
         .into_iter()
         .map(|note| note.path)
@@ -217,7 +217,15 @@ fn note_structure_settings_reparse_custom_headings_and_virtual_filters() {
     assert!(detail.post_text_end_lines[0].is_bullet);
 
     let memo_notes = gallery
-        .query_filtered_page(&[], &[VirtualFilter::HasMemo], 0, 10)
+        .query_notes(
+            &NoteQuery {
+                virtual_filters: &[VirtualFilter::HasMemo],
+                ..NoteQuery::default()
+            },
+            0,
+            10,
+        )
+        .map(|page| page.items)
         .expect("memo filter");
     assert_eq!(memo_notes.len(), 1);
 
@@ -237,7 +245,15 @@ fn note_structure_settings_reparse_custom_headings_and_virtual_filters() {
     assert!(detail.memo_lines.is_empty());
     assert_eq!(
         gallery
-            .query_filtered_page(&[], &[VirtualFilter::HasMemo], 0, 10)
+            .query_notes(
+                &NoteQuery {
+                    virtual_filters: &[VirtualFilter::HasMemo],
+                    ..NoteQuery::default()
+                },
+                0,
+                10
+            )
+            .map(|page| page.items)
             .expect("updated memo filter")
             .len(),
         0
@@ -774,96 +790,205 @@ fn supports_excluded_tags_fuzzy_note_names_and_note_badges() {
     assert_eq!(report.notes_indexed, 2);
 
     let fuzzy = gallery
-        .query_filtered_page_search(&[], &[], &[], "fictinal", 0, 10)
+        .query_notes(
+            &NoteQuery {
+                search_text: "fictinal",
+                ..NoteQuery::default()
+            },
+            0,
+            10,
+        )
+        .map(|page| page.items)
         .expect("fuzzy name search");
     assert_eq!(fuzzy.len(), 1);
     assert_eq!(fuzzy[0].title, "Fictional Portrait");
     assert_eq!(
         gallery
-            .count_filtered_notes_with_all_fuzzy(&[], &[], &[], &[], "~fictinal", false)
+            .query_notes(
+                &NoteQuery {
+                    search_text: "~fictinal",
+                    fuzzy_search: false,
+                    ..NoteQuery::default()
+                },
+                0,
+                0
+            )
+            .map(|page| page.total)
             .expect("explicit fuzzy search while disabled"),
         1
     );
     assert_eq!(
         gallery
-            .count_filtered_notes_with_all_fuzzy(&[], &[], &[], &[], "=Portrait", false)
+            .query_notes(
+                &NoteQuery {
+                    search_text: "=Portrait",
+                    fuzzy_search: false,
+                    ..NoteQuery::default()
+                },
+                0,
+                0
+            )
+            .map(|page| page.total)
             .expect("exact whole-word search"),
         1
     );
     assert_eq!(
         gallery
-            .count_filtered_notes_with_all_fuzzy(&[], &[], &[], &[], "=trait", false)
+            .query_notes(
+                &NoteQuery {
+                    search_text: "=trait",
+                    fuzzy_search: false,
+                    ..NoteQuery::default()
+                },
+                0,
+                0
+            )
+            .map(|page| page.total)
             .expect("partial words do not match exact-word syntax"),
         0
     );
     let tag_name_search = gallery
-        .query_filtered_page_search(&[], &[], &[], "hidamari", 0, 10)
+        .query_notes(
+            &NoteQuery {
+                search_text: "hidamari",
+                ..NoteQuery::default()
+            },
+            0,
+            10,
+        )
+        .map(|page| page.items)
         .expect("plain-text tag-name search");
     assert_eq!(tag_name_search.len(), 1);
     assert_eq!(tag_name_search[0].title, "Fictional Portrait");
     let fuzzy_tag_name_search = gallery
-        .query_filtered_page_search(&[], &[], &[], "hidamri", 0, 10)
+        .query_notes(
+            &NoteQuery {
+                search_text: "hidamri",
+                ..NoteQuery::default()
+            },
+            0,
+            10,
+        )
+        .map(|page| page.items)
         .expect("fuzzy plain-text tag-name search");
     assert_eq!(fuzzy_tag_name_search.len(), 1);
     assert_eq!(fuzzy_tag_name_search[0].title, "Fictional Portrait");
     let tag_search = gallery
-        .query_filtered_page_search(&[], &[], &[], "#source/type/animal", 0, 10)
+        .query_notes(
+            &NoteQuery {
+                search_text: "#source/type/animal",
+                ..NoteQuery::default()
+            },
+            0,
+            10,
+        )
+        .map(|page| page.items)
         .expect("tag search");
     assert_eq!(tag_search.len(), 1);
     assert_eq!(tag_search[0].title, "Fictional Portrait");
     let fuzzy_tag_search = gallery
-        .query_filtered_page_search(&[], &[], &[], "#source/type/animl", 0, 10)
+        .query_notes(
+            &NoteQuery {
+                search_text: "#source/type/animl",
+                ..NoteQuery::default()
+            },
+            0,
+            10,
+        )
+        .map(|page| page.items)
         .expect("fuzzy tag search");
     assert_eq!(fuzzy_tag_search.len(), 1);
     assert_eq!(fuzzy_tag_search[0].title, "Fictional Portrait");
     let fuzzy_excluded_tag_search = gallery
-        .query_filtered_page_search(&[], &[], &[], "-#source/type/animl", 0, 10)
+        .query_notes(
+            &NoteQuery {
+                search_text: "-#source/type/animl",
+                ..NoteQuery::default()
+            },
+            0,
+            10,
+        )
+        .map(|page| page.items)
         .expect("fuzzy excluded tag search");
     assert_eq!(fuzzy_excluded_tag_search.len(), 1);
     assert_eq!(fuzzy_excluded_tag_search[0].title, "Other Artwork");
     let fuzzy_all_tag_search = gallery
-        .query_filtered_page_search(&[], &[], &[], "&#source/type/animl", 0, 10)
+        .query_notes(
+            &NoteQuery {
+                search_text: "&#source/type/animl",
+                ..NoteQuery::default()
+            },
+            0,
+            10,
+        )
+        .map(|page| page.items)
         .expect("fuzzy all-tags search");
     assert_eq!(fuzzy_all_tag_search.len(), 1);
     assert_eq!(fuzzy_all_tag_search[0].title, "Fictional Portrait");
     let media_search = gallery
-        .query_media_filtered_page_search(&[], &[], &[], "#source/type/animl", 0, 10)
+        .query_media(
+            &NoteQuery {
+                search_text: "#source/type/animl",
+                ..NoteQuery::default()
+            },
+            0,
+            10,
+        )
+        .map(|page| page.items)
         .expect("fuzzy tag media search");
     assert_eq!(media_search.len(), 1);
     assert_eq!(media_search[0].media_count, 1);
     assert_eq!(media_search[0].memo_count, 2);
     assert_eq!(media_search[0].related_count, 6);
     let excluded_tag_search = gallery
-        .query_filtered_page_search(&[], &[], &[], "-#source/type/animal", 0, 10)
+        .query_notes(
+            &NoteQuery {
+                search_text: "-#source/type/animal",
+                ..NoteQuery::default()
+            },
+            0,
+            10,
+        )
+        .map(|page| page.items)
         .expect("excluded tag search");
     assert_eq!(excluded_tag_search.len(), 1);
     assert_eq!(excluded_tag_search[0].title, "Other Artwork");
     let all_tag_search = gallery
-        .query_filtered_page_search(
-            &[],
-            &[],
-            &[],
-            "&#source/type/animal &#source/service/pixiv",
+        .query_notes(
+            &NoteQuery {
+                search_text: "&#source/type/animal &#source/service/pixiv",
+                ..NoteQuery::default()
+            },
             0,
             10,
         )
+        .map(|page| page.items)
         .expect("AND tag search");
     assert_eq!(all_tag_search.len(), 1);
     assert_eq!(all_tag_search[0].title, "Fictional Portrait");
     let plus_all_tag_search = gallery
-        .query_filtered_page_search(
-            &[],
-            &[],
-            &[],
-            "+#source/type/animal +#source/service/pixiv",
+        .query_notes(
+            &NoteQuery {
+                search_text: "+#source/type/animal +#source/service/pixiv",
+                ..NoteQuery::default()
+            },
             0,
             10,
         )
+        .map(|page| page.items)
         .expect("plus-prefixed AND tag search");
     assert_eq!(plus_all_tag_search.len(), 1);
     assert_eq!(plus_all_tag_search[0].title, "Fictional Portrait");
     let combined_search = gallery
-        .query_filtered_page_search(&[], &[], &[], "Fictional #source/type/animal", 0, 10)
+        .query_notes(
+            &NoteQuery {
+                search_text: "Fictional #source/type/animal",
+                ..NoteQuery::default()
+            },
+            0,
+            10,
+        )
+        .map(|page| page.items)
         .expect("combined title and tag search");
     assert_eq!(combined_search.len(), 1);
     assert_eq!(combined_search[0].title, "Fictional Portrait");
@@ -895,7 +1020,15 @@ fn supports_excluded_tags_fuzzy_note_names_and_note_badges() {
         detail.related_lines[1].linked_note_id,
         Some(
             gallery
-                .query_filtered_page_search(&[], &[], &[], "Other Artwork", 0, 10)
+                .query_notes(
+                    &NoteQuery {
+                        search_text: "Other Artwork",
+                        ..NoteQuery::default()
+                    },
+                    0,
+                    10
+                )
+                .map(|page| page.items)
                 .expect("query linked note")[0]
                 .id
         )
@@ -929,14 +1062,23 @@ fn supports_excluded_tags_fuzzy_note_names_and_note_badges() {
     assert_eq!(detail.related_lines[3].urls, ["private%20note.md"]);
     assert!(
         gallery
-            .query_filtered_page_search(&[], &[], &[], "", 0, 10)
+            .query_notes(&NoteQuery::default(), 0, 10)
+            .map(|page| page.items)
             .expect("gallery excludes link-only note")
             .iter()
             .all(|note| note.path != "private note.md")
     );
 
     let excluded = gallery
-        .query_filtered_page_search(&[], &["source/type/animal".to_owned()], &[], "", 0, 10)
+        .query_notes(
+            &NoteQuery {
+                excluded_tags: &["source/type/animal".to_owned()],
+                ..NoteQuery::default()
+            },
+            0,
+            10,
+        )
+        .map(|page| page.items)
         .expect("negative tag search");
     assert_eq!(excluded.len(), 1);
     assert_eq!(excluded[0].path, "other.md");
@@ -1445,7 +1587,15 @@ fn virtual_content_filters_are_first_class_options() {
     assert_eq!(memo.count, 1);
     assert_eq!(
         gallery
-            .query_filtered_page(&[], &[VirtualFilter::MultipleMedia], 0, 10)
+            .query_notes(
+                &NoteQuery {
+                    virtual_filters: &[VirtualFilter::MultipleMedia],
+                    ..NoteQuery::default()
+                },
+                0,
+                10
+            )
+            .map(|page| page.items)
             .expect("filtered query")
             .len(),
         1
@@ -1485,102 +1635,134 @@ fn query_media_flattens_every_media_item_across_notes() {
         .collect::<Vec<_>>();
     assert_eq!(default_order, ["single.md", "many.md"]);
     let created_ascending = gallery
-        .query_filtered_page_search_with_all_and_sort(
-            &[],
-            &[],
-            &[],
-            &[],
-            "",
-            NoteSort {
-                field: NoteSortField::Created,
-                direction: SortDirection::Ascending,
+        .query_notes(
+            &NoteQuery {
+                sort: NoteSort {
+                    field: NoteSortField::Created,
+                    direction: SortDirection::Ascending,
+                },
+                ..NoteQuery::default()
             },
             0,
             10,
         )
+        .map(|page| page.items)
         .expect("created date ascending")
         .into_iter()
         .map(|note| note.path)
         .collect::<Vec<_>>();
     assert_eq!(created_ascending, ["many.md", "single.md"]);
     let created_descending = gallery
-        .query_filtered_page_search_with_all_and_sort(
-            &[],
-            &[],
-            &[],
-            &[],
-            "",
-            NoteSort {
-                field: NoteSortField::Created,
-                direction: SortDirection::Descending,
+        .query_notes(
+            &NoteQuery {
+                sort: NoteSort {
+                    field: NoteSortField::Created,
+                    direction: SortDirection::Descending,
+                },
+                ..NoteQuery::default()
             },
             0,
             10,
         )
+        .map(|page| page.items)
         .expect("created date descending")
         .into_iter()
         .map(|note| note.path)
         .collect::<Vec<_>>();
     assert_eq!(created_descending, ["single.md", "many.md"]);
     let published_ascending_first_page = gallery
-        .query_filtered_page_search_with_all_and_sort(
-            &[],
-            &[],
-            &[],
-            &[],
-            "",
-            NoteSort {
-                field: NoteSortField::Published,
-                direction: SortDirection::Ascending,
+        .query_notes(
+            &NoteQuery {
+                sort: NoteSort {
+                    field: NoteSortField::Published,
+                    direction: SortDirection::Ascending,
+                },
+                ..NoteQuery::default()
             },
             0,
             1,
         )
+        .map(|page| page.items)
         .expect("published date ascending first page");
     assert_eq!(published_ascending_first_page[0].path, "single.md");
     let published_ascending_second_page = gallery
-        .query_filtered_page_search_with_all_and_sort(
-            &[],
-            &[],
-            &[],
-            &[],
-            "",
-            NoteSort {
-                field: NoteSortField::Published,
-                direction: SortDirection::Ascending,
+        .query_notes(
+            &NoteQuery {
+                sort: NoteSort {
+                    field: NoteSortField::Published,
+                    direction: SortDirection::Ascending,
+                },
+                ..NoteQuery::default()
             },
             1,
             1,
         )
+        .map(|page| page.items)
         .expect("published date ascending second page");
     assert_eq!(published_ascending_second_page[0].path, "many.md");
     assert_eq!(
         gallery
-            .count_filtered_notes_with_all(&[], &[], &[], &[], "")
+            .query_notes(&NoteQuery::default(), 0, 0)
+            .map(|page| page.total)
             .expect("count all notes"),
         2
     );
     assert_eq!(
         gallery
-            .count_filtered_notes_with_all(&["source/rating/safe".into()], &[], &[], &[], "Many",)
+            .query_notes(
+                &NoteQuery {
+                    include_tags: &["source/rating/safe".into()],
+                    search_text: "Many",
+                    ..NoteQuery::default()
+                },
+                0,
+                0
+            )
+            .map(|page| page.total)
             .expect("count filtered notes"),
         1
     );
     assert_eq!(
         gallery
-            .count_filtered_notes_with_all_fuzzy(&[], &[], &[], &[], "Mny", true)
+            .query_notes(
+                &NoteQuery {
+                    search_text: "Mny",
+                    ..NoteQuery::default()
+                },
+                0,
+                0
+            )
+            .map(|page| page.total)
             .expect("fuzzy title search"),
         1
     );
     assert_eq!(
         gallery
-            .count_filtered_notes_with_all_fuzzy(&[], &[], &[], &[], "Mny", false)
+            .query_notes(
+                &NoteQuery {
+                    search_text: "Mny",
+                    fuzzy_search: false,
+                    ..NoteQuery::default()
+                },
+                0,
+                0
+            )
+            .map(|page| page.total)
             .expect("exact title search"),
         0
     );
     assert_eq!(
         gallery
-            .count_filtered_notes_with_all_fuzzy(&[], &[], &[], &[], "+#source/rating/saf", false,)
+            .query_notes(
+                &NoteQuery {
+                    search_text: "+#source/rating/saf",
+                    fuzzy_search: false,
+                    ..NoteQuery::default()
+                },
+                0,
+                0
+            )
+            .map(|page| page.total)
             .expect("exact tag search"),
         0
     );
@@ -1588,18 +1770,29 @@ fn query_media_flattens_every_media_item_across_notes() {
     // Flattened: three media items total (two from "many", one from "single"),
     // newest-created note first, in appearance order within a note.
     let media = gallery
-        .query_media_filtered_page(&[], &[], 0, 10)
+        .query_media(&NoteQuery::default(), 0, 10)
+        .map(|page| page.items)
         .expect("media");
     assert_eq!(media.len(), 3);
     assert_eq!(
         gallery
-            .count_filtered_media_with_all(&[], &[], &[], &[], "")
+            .query_media(&NoteQuery::default(), 0, 0)
+            .map(|page| page.total)
             .expect("count all media"),
         3
     );
     assert_eq!(
         gallery
-            .count_filtered_media_with_all(&["source/rating/safe".into()], &[], &[], &[], "Many",)
+            .query_media(
+                &NoteQuery {
+                    include_tags: &["source/rating/safe".into()],
+                    search_text: "Many",
+                    ..NoteQuery::default()
+                },
+                0,
+                0
+            )
+            .map(|page| page.total)
             .expect("count filtered media"),
         2
     );
@@ -1615,19 +1808,18 @@ fn query_media_flattens_every_media_item_across_notes() {
     assert_ne!(media[0].note_id, media[1].note_id);
     assert_eq!(media[1].note_id, media[2].note_id);
     let created_media = gallery
-        .query_media_filtered_page_search_with_all_and_sort(
-            &[],
-            &[],
-            &[],
-            &[],
-            "",
-            NoteSort {
-                field: NoteSortField::Created,
-                direction: SortDirection::Ascending,
+        .query_media(
+            &NoteQuery {
+                sort: NoteSort {
+                    field: NoteSortField::Created,
+                    direction: SortDirection::Ascending,
+                },
+                ..NoteQuery::default()
             },
             0,
             10,
         )
+        .map(|page| page.items)
         .expect("created date media order");
     assert_eq!(created_media.len(), 3);
     assert_eq!(created_media[0].note_id, created_media[1].note_id);
@@ -1635,14 +1827,23 @@ fn query_media_flattens_every_media_item_across_notes() {
 
     // Pagination across the flattened list works like the note-level one.
     let first_page = gallery
-        .query_media_filtered_page(&[], &[], 0, 2)
+        .query_media(&NoteQuery::default(), 0, 2)
+        .map(|page| page.items)
         .expect("first page");
     let second_page = gallery
-        .query_media_filtered_page(&[], &[], 2, 2)
+        .query_media(&NoteQuery::default(), 2, 2)
+        .map(|page| page.items)
         .expect("second page");
     assert_eq!(first_page.len(), 2);
     assert_eq!(second_page.len(), 1);
     assert_eq!(second_page[0].id, media[2].id);
+    // A page that starts inside a note skips that note's earlier media and reports the total.
+    let middle_page = gallery
+        .query_media(&NoteQuery::default(), 1, 1)
+        .expect("page starting inside a note");
+    assert_eq!(middle_page.total, 3);
+    assert_eq!(middle_page.items.len(), 1);
+    assert_eq!(middle_page.items[0].id, media[1].id);
 
     fs::remove_file(&database).expect("remove index");
     fs::remove_dir_all(root).expect("remove vault");
@@ -1672,19 +1873,18 @@ fn date_sort_keeps_missing_values_last_and_breaks_ties_by_path() {
     gallery.scan().expect("scan");
     for direction in [SortDirection::Ascending, SortDirection::Descending] {
         let paths = gallery
-            .query_filtered_page_search_with_all_and_sort(
-                &[],
-                &[],
-                &[],
-                &[],
-                "",
-                NoteSort {
-                    field: NoteSortField::Created,
-                    direction,
+            .query_notes(
+                &NoteQuery {
+                    sort: NoteSort {
+                        field: NoteSortField::Created,
+                        direction,
+                    },
+                    ..NoteQuery::default()
                 },
                 0,
                 10,
             )
+            .map(|page| page.items)
             .expect("sort notes")
             .into_iter()
             .map(|note| note.path)
@@ -1713,7 +1913,8 @@ fn video_source_path_is_only_returned_for_existing_vault_video_media() {
     let mut gallery = open_gallery(&root, &database).expect("open");
     gallery.scan().expect("scan");
     let media = gallery
-        .query_media_filtered_page(&[], &[], 0, 10)
+        .query_media(&NoteQuery::default(), 0, 10)
+        .map(|page| page.items)
         .expect("query media");
     assert_eq!(media.len(), 2);
     assert!(media[0].is_video);
@@ -1954,7 +2155,8 @@ fn saf_scans_in_memory_documents_without_copying_vault_data() {
     assert_eq!(notes.len(), 1);
     assert_eq!(notes[0].path, "sample.md");
     let media = gallery
-        .query_media_filtered_page(&[], &[], 0, 10)
+        .query_media(&NoteQuery::default(), 0, 10)
+        .map(|page| page.items)
         .expect("query SAF media");
     assert_eq!(media.len(), 2);
     assert!(media[0].exists);
@@ -1997,4 +2199,82 @@ fn saf_rejects_invalid_tree_uris_and_unbounded_scans() {
     );
     drop(gallery);
     fs::remove_dir_all(app_data).expect("remove private data directory");
+}
+
+#[test]
+fn broad_and_narrow_matches_sort_the_same_way() {
+    let root = temp_dir();
+    fs::create_dir_all(&root).expect("create vault");
+    // More notes than the direct sort-key lookups cover, so the broad pass is used.
+    let notes = 300;
+    for index in 0..notes {
+        let created = if index % 7 == 0 {
+            String::new()
+        } else {
+            format!(
+                "created: 2026-01-01T{:02}:{:02}:00\n",
+                index / 60,
+                index % 60
+            )
+        };
+        fs::write(
+            root.join(format!("note-{index:03}.md")),
+            format!(
+                "---\ntags: [source/rating/safe{}]\n{created}cover: pixel.png\n---\n# Fictional {index}\n",
+                if index % 2 == 0 { ", source/type/even" } else { "" }
+            ),
+        )
+        .expect("write fictional note");
+    }
+    let database = root.parent().expect("parent").join(format!(
+        "gallery-{}.sqlite",
+        root.file_name().expect("name").to_string_lossy()
+    ));
+    let mut gallery = open_gallery(&root, &database).expect("open");
+    gallery.scan().expect("scan");
+
+    let all = gallery
+        .query_notes(&NoteQuery::default(), 0, notes)
+        .expect("broad query");
+    assert_eq!(all.total, notes);
+    let even_tag = ["source/type/even".to_owned()];
+    let even = gallery
+        .query_notes(
+            &NoteQuery {
+                include_tags: &even_tag,
+                ..NoteQuery::default()
+            },
+            0,
+            notes,
+        )
+        .expect("narrow query");
+    assert_eq!(even.total, notes / 2);
+    assert!(even.total <= 256, "narrow query should use direct lookups");
+    // The narrow result keeps the broad order: newest first, undated notes last by path.
+    let expected = all
+        .items
+        .iter()
+        .filter(|note| {
+            note.path
+                .trim_start_matches("note-")
+                .trim_end_matches(".md")
+                .parse::<usize>()
+                .expect("fixture index")
+                % 2
+                == 0
+        })
+        .map(|note| note.path.clone())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        even.items
+            .iter()
+            .map(|note| note.path.clone())
+            .collect::<Vec<_>>(),
+        expected
+    );
+    assert_eq!(all.items[0].path, "note-299.md");
+    assert_eq!(all.items.last().expect("last note").path, "note-294.md");
+
+    fs::remove_file(&database).expect("remove index");
+    fs::remove_dir_all(root).expect("remove vault");
 }

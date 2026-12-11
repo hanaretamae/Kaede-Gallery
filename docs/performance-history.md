@@ -658,3 +658,25 @@ Per-thumbnail CPU cost on the same host was about 3.4 ms to decode the JPEG,
 1.9 ms to resize, and 0.6 ms to encode PNG. Windows and real Vault media were
 not measured; these figures do not establish performance on other hosts,
 filesystems, or media sizes.
+
+## Rust indexing and page-query measurements recorded 2026-12-11
+
+Measured on Linux x86_64 with 20,000 generated fictional notes (79 MB) and a
+warm page cache, comparing builds of the same working tree back to back. Times
+are wall-clock medians of three runs; page queries are 50 note pages plus 50
+media pages of 60 items each, measured in-process after opening the index.
+
+| Change | Full scan | Unchanged scan | 100 page queries |
+|---|---:|---:|---:|
+| Before (every statement compiled per note; no `media(note_id)` index) | 0.82 s | 0.10 s | 9.0 s |
+| Scan statements served from the statement cache | 0.56 s | 0.10 s | — |
+| Plus `media(note_id, ord)` index | 0.48–0.58 s | 0.10 s | 2.7 s |
+| Plus cached per-row read statements and one-pass sort keys | — | — | 1.15 s |
+
+Scan time stopped improving beyond two worker threads (four workers: 0.80 s,
+eleven: 0.80 s before the change) because one thread writes the SQLite
+transaction; caching removed most of that thread's SQL compilation. Before the
+change, the desktop bundles shipped the unoptimized dev-profile Rust library,
+which scanned about 2.2 times slower than the release profile (1.2 s versus
+0.55 s); desktop packaging now builds the release profile. Fat LTO measured no
+difference from the configured thin LTO (0.72 s full scan for both).

@@ -89,6 +89,44 @@ pub struct Category {
     pub count: usize,
 }
 
+/// What a gallery request matches and how its notes are ordered. The default matches every
+/// eligible note, newest first, with fuzzy tag matching in the search text.
+#[derive(Debug, Clone, Copy)]
+pub struct NoteQuery<'a> {
+    /// A note must carry at least one of these tags (ignored when empty).
+    pub include_tags: &'a [String],
+    /// A note must carry every one of these tags.
+    pub and_tags: &'a [String],
+    /// A note must carry none of these tags.
+    pub excluded_tags: &'a [String],
+    pub virtual_filters: &'a [VirtualFilter],
+    /// Search text, which may also contain tag terms.
+    pub search_text: &'a str,
+    pub sort: NoteSort,
+    pub fuzzy_search: bool,
+}
+
+impl Default for NoteQuery<'_> {
+    fn default() -> Self {
+        Self {
+            include_tags: &[],
+            and_tags: &[],
+            excluded_tags: &[],
+            virtual_filters: &[],
+            search_text: "",
+            sort: NoteSort::default(),
+            fuzzy_search: true,
+        }
+    }
+}
+
+/// One page of query results and the number of results across all pages.
+#[derive(Debug, Clone)]
+pub struct QueryPage<T> {
+    pub items: Vec<T>,
+    pub total: usize,
+}
+
 #[derive(Debug, Clone)]
 pub struct NoteSummary {
     pub id: i64,

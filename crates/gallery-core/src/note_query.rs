@@ -2,143 +2,59 @@
 
 use super::*;
 
+/// Up to this many matching notes, sort keys are read by primary key instead of in one pass
+/// over all eligible notes.
+const DIRECT_SORT_KEY_LOOKUPS: usize = 256;
+
 impl Gallery {
-    pub fn query(&self, filters: &[String], limit: usize) -> Result<Vec<NoteSummary>, CoreError> {
-        self.query_page(filters, 0, limit)
-    }
-
-    pub fn query_page(
+    /// The first `limit` notes carrying any of `include_tags`, newest first.
+    pub fn query(
         &self,
-        filters: &[String],
-        offset: usize,
+        include_tags: &[String],
         limit: usize,
     ) -> Result<Vec<NoteSummary>, CoreError> {
-        self.query_filtered_page(filters, &[], offset, limit)
+        let query = NoteQuery {
+            include_tags,
+            ..NoteQuery::default()
+        };
+        Ok(self.query_notes(&query, 0, limit)?.items)
     }
 
-    pub fn query_filtered_page(
+    /// Returns the notes from `offset` to `offset + limit` of those matching `query`, and the
+    /// number of matching notes.
+    pub fn query_notes(
         &self,
-        filters: &[String],
-        virtual_filters: &[VirtualFilter],
+        query: &NoteQuery<'_>,
         offset: usize,
         limit: usize,
-    ) -> Result<Vec<NoteSummary>, CoreError> {
-        self.query_filtered_page_search(filters, &[], virtual_filters, "", offset, limit)
-    }
-
-    pub fn query_filtered_page_search(
-        &self,
-        filters: &[String],
-        excluded_filters: &[String],
-        virtual_filters: &[VirtualFilter],
-        search_query: &str,
-        offset: usize,
-        limit: usize,
-    ) -> Result<Vec<NoteSummary>, CoreError> {
-        self.query_filtered_page_search_with_all(
-            filters,
-            &[],
-            excluded_filters,
-            virtual_filters,
-            search_query,
-            offset,
-            limit,
-        )
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    pub fn query_filtered_page_search_with_all(
-        &self,
-        filters: &[String],
-        all_filters: &[String],
-        excluded_filters: &[String],
-        virtual_filters: &[VirtualFilter],
-        search_query: &str,
-        offset: usize,
-        limit: usize,
-    ) -> Result<Vec<NoteSummary>, CoreError> {
-        self.query_filtered_page_search_with_all_and_sort(
-            filters,
-            all_filters,
-            excluded_filters,
-            virtual_filters,
-            search_query,
-            NoteSort::default(),
-            offset,
-            limit,
-        )
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    pub fn query_filtered_page_search_with_all_and_sort(
-        &self,
-        filters: &[String],
-        all_filters: &[String],
-        excluded_filters: &[String],
-        virtual_filters: &[VirtualFilter],
-        search_query: &str,
-        sort: NoteSort,
-        offset: usize,
-        limit: usize,
-    ) -> Result<Vec<NoteSummary>, CoreError> {
-        self.query_filtered_page_search_with_all_and_sort_fuzzy(
-            filters,
-            all_filters,
-            excluded_filters,
-            virtual_filters,
-            search_query,
-            sort,
-            true,
-            offset,
-            limit,
-        )
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    pub fn query_filtered_page_search_with_all_and_sort_fuzzy(
-        &self,
-        filters: &[String],
-        all_filters: &[String],
-        excluded_filters: &[String],
-        virtual_filters: &[VirtualFilter],
-        search_query: &str,
-        sort: NoteSort,
-        fuzzy_search: bool,
-        offset: usize,
-        limit: usize,
-    ) -> Result<Vec<NoteSummary>, CoreError> {
-        let ordered = self.sorted_note_ids_with_all_and_sort(
-            filters,
-            all_filters,
-            excluded_filters,
-            virtual_filters,
-            search_query,
-            sort,
-            fuzzy_search,
-        )?;
-        let mut result = Vec::new();
+    ) -> Result<QueryPage<NoteSummary>, CoreError> {
+        let ordered = self.sorted_note_ids(query)?;
+        let total = ordered.len();
+        let mut items = Vec::new();
         for id in ordered.into_iter().skip(offset).take(limit) {
             let summary = self
                 .connection
-                .query_row(
+                .prepare_cached(
                     "SELECT path, title, media_count, video_count, memo_count, related_count
                      FROM notes WHERE id=?1",
-                    [id],
-                    |row| {
+                )
+                .and_then(|mut statement| {
+                    statement.query_row([id], |row| {
                         let representative_media = self
                             .connection
-                            .query_row(
+                            .prepare_cached(
                                 "SELECT id, kind, exists_flag FROM media
                                  WHERE note_id=?1 ORDER BY ord LIMIT 1",
-                                [id],
-                                |media_row| {
+                            )
+                            .and_then(|mut statement| {
+                                statement.query_row([id], |media_row| {
                                     Ok((
                                         media_row.get::<_, i64>(0)?,
                                         media_row.get::<_, String>(1)? == "video",
                                         media_row.get::<_, bool>(2)?,
                                     ))
-                                },
-                            )
+                                })
+                            })
                             .optional()?;
                         Ok(NoteSummary {
                             id,
@@ -156,84 +72,24 @@ impl Gallery {
                                 .map(|(_, _, exists)| exists)
                                 .unwrap_or(false),
                         })
-                    },
-                )
+                    })
+                })
                 .map_err(|_| CoreError::Database)?;
-            result.push(summary);
+            items.push(summary);
         }
-        Ok(result)
+        Ok(QueryPage { items, total })
     }
 
-    pub fn count_filtered_notes_with_all(
-        &self,
-        filters: &[String],
-        all_filters: &[String],
-        excluded_filters: &[String],
-        virtual_filters: &[VirtualFilter],
-        search_query: &str,
-    ) -> Result<usize, CoreError> {
-        self.count_filtered_notes_with_all_fuzzy(
-            filters,
-            all_filters,
-            excluded_filters,
+    pub(crate) fn sorted_note_ids(&self, query: &NoteQuery<'_>) -> Result<Vec<i64>, CoreError> {
+        let NoteQuery {
+            include_tags: filters,
+            and_tags: all_filters,
+            excluded_tags: excluded_filters,
             virtual_filters,
-            search_query,
-            true,
-        )
-    }
-
-    pub fn count_filtered_notes_with_all_fuzzy(
-        &self,
-        filters: &[String],
-        all_filters: &[String],
-        excluded_filters: &[String],
-        virtual_filters: &[VirtualFilter],
-        search_query: &str,
-        fuzzy_search: bool,
-    ) -> Result<usize, CoreError> {
-        Ok(self
-            .sorted_note_ids_with_all_fuzzy(
-                filters,
-                all_filters,
-                excluded_filters,
-                virtual_filters,
-                search_query,
-                fuzzy_search,
-            )?
-            .len())
-    }
-
-    pub(crate) fn sorted_note_ids_with_all_fuzzy(
-        &self,
-        filters: &[String],
-        all_filters: &[String],
-        excluded_filters: &[String],
-        virtual_filters: &[VirtualFilter],
-        search_query: &str,
-        fuzzy_search: bool,
-    ) -> Result<Vec<i64>, CoreError> {
-        self.sorted_note_ids_with_all_and_sort(
-            filters,
-            all_filters,
-            excluded_filters,
-            virtual_filters,
-            search_query,
-            NoteSort::default(),
+            search_text: search_query,
+            sort,
             fuzzy_search,
-        )
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    pub(crate) fn sorted_note_ids_with_all_and_sort(
-        &self,
-        filters: &[String],
-        all_filters: &[String],
-        excluded_filters: &[String],
-        virtual_filters: &[VirtualFilter],
-        search_query: &str,
-        sort: NoteSort,
-        fuzzy_search: bool,
-    ) -> Result<Vec<i64>, CoreError> {
+        } = *query;
         let (search_terms, query_filters, query_all_filters, query_excluded_filters) =
             parse_note_search_query(search_query);
         let mut filters = filters.to_vec();
@@ -271,8 +127,11 @@ impl Gallery {
             for id in ids {
                 let (title, path) = self
                     .connection
-                    .query_row("SELECT title, path FROM notes WHERE id=?1", [id], |row| {
-                        Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+                    .prepare_cached("SELECT title, path FROM notes WHERE id=?1")
+                    .and_then(|mut statement| {
+                        statement.query_row([id], |row| {
+                            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+                        })
                     })
                     .map_err(|_| CoreError::Database)?;
                 let tags = tag_statement
@@ -308,21 +167,51 @@ impl Gallery {
             }
             ids = searched_ids;
         }
+        let date_column = match sort.field {
+            NoteSortField::Published => "published",
+            NoteSortField::Created => "created",
+        };
         let mut with_date = Vec::with_capacity(ids.len());
-        for id in ids {
-            let (published, created, path): (Option<String>, Option<String>, String) = self
+        let read_row = |row: &rusqlite::Row<'_>| {
+            Ok((
+                row.get::<_, i64>(0)?,
+                row.get::<_, Option<String>>(1)?,
+                row.get::<_, String>(2)?,
+            ))
+        };
+        if ids.len() <= DIRECT_SORT_KEY_LOOKUPS {
+            // A narrow match reads only its own rows.
+            let mut statement = self
                 .connection
-                .query_row(
-                    "SELECT published, created, path FROM notes WHERE id=?1",
-                    [id],
-                    |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
-                )
+                .prepare_cached(&format!(
+                    "SELECT id, {date_column}, path FROM notes WHERE id=?1"
+                ))
                 .map_err(|_| CoreError::Database)?;
-            let date = match sort.field {
-                NoteSortField::Published => published,
-                NoteSortField::Created => created,
-            };
-            with_date.push((date, path, id));
+            for id in ids {
+                let (id, date, path) = statement
+                    .query_row([id], read_row)
+                    .map_err(|_| CoreError::Database)?;
+                with_date.push((date, path, id));
+            }
+        } else {
+            // A broad match reads every eligible note's sort key in one pass; a lookup per note
+            // re-ran the statement planner for each one and dominated each page request.
+            let wanted = ids.into_iter().collect::<std::collections::HashSet<_>>();
+            let mut statement = self
+                .connection
+                .prepare_cached(&format!(
+                    "SELECT id, {date_column}, path FROM notes WHERE eligible=1"
+                ))
+                .map_err(|_| CoreError::Database)?;
+            let rows = statement
+                .query_map([], read_row)
+                .map_err(|_| CoreError::Database)?;
+            for row in rows {
+                let (id, date, path) = row.map_err(|_| CoreError::Database)?;
+                if wanted.contains(&id) {
+                    with_date.push((date, path, id));
+                }
+            }
         }
         with_date.sort_by(|(left_date, left_path, _), (right_date, right_path, _)| {
             let date_order = match (left_date, right_date) {
