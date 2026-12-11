@@ -32,7 +32,7 @@ jobs:
           cache: gradle
           cache-dependency-path: kotlin/**/*.gradle*
 
-      - uses: dtolnay/rust-toolchain@1.100.1
+      - uses: dtolnay/rust-toolchain@1.120.0
         with:
           targets: aarch64-linux-android,x86_64-linux-android
 
