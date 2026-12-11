@@ -15,6 +15,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -286,9 +287,10 @@ class GalleryFilterSheetTest {
                 RepositoryResult.Success<ByteArray?>(null)
         }
         var settingsOpened = false
+        lateinit var holder: GalleryStateHolder
         compose.setContent {
             val scope = rememberCoroutineScope()
-            val holder = remember { GalleryStateHolder(repository, scope) }
+            holder = remember { GalleryStateHolder(repository, scope) }
             KaedeGalleryTheme(AppearanceSettings()) {
                 Box(Modifier.width(180.dp)) {
                     GalleryScreen(holder, onEntrySelected = {}, onSettings = { settingsOpened = true })
@@ -301,6 +303,12 @@ class GalleryFilterSheetTest {
         compose.onNodeWithContentDescription(strings.moreActions).performClick()
         compose.onNodeWithText(strings.settings).performClick()
         compose.runOnIdle { assertTrue(settingsOpened) }
+
+        // The notes/media switch is overflowed too; its choices are listed in the overflow menu.
+        compose.onNodeWithContentDescription(strings.moreActions).performClick()
+        compose.onNodeWithText(strings.notes).assertIsSelected()
+        compose.onNodeWithText(strings.media).performClick()
+        compose.runOnIdle { assertEquals(GalleryContent.MEDIA, holder.state.value.query.content) }
     }
 
     @Test

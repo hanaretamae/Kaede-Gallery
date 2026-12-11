@@ -85,6 +85,8 @@ import androidx.compose.ui.zIndex
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -409,10 +411,23 @@ fun GalleryScreen(
                                         )
                                     }
                                 },
+                                // The switch's own menu is anchored to its button, which is not
+                                // laid out while the switch is in the overflow menu, so the
+                                // overflow menu lists the choices itself.
                                 menuContent = { menuState ->
-                                    GalleryAppBarMenuItem(contentLabel, contentIcon) {
-                                        menuState.dismiss()
-                                        contentMenuExpanded = true
+                                    for (content in GalleryContent.entries) {
+                                        GalleryAppBarMenuItem(
+                                            text = if (content == GalleryContent.NOTES) strings.notes else strings.media,
+                                            icon = if (content == GalleryContent.NOTES) {
+                                                Icons.AutoMirrored.Filled.StickyNote2
+                                            } else {
+                                                Icons.Filled.Image
+                                            },
+                                            selected = content == state.query.content,
+                                        ) {
+                                            menuState.dismiss()
+                                            stateHolder.setQuery(state.query.copy(content = content))
+                                        }
                                     }
                                 },
                             )
@@ -881,13 +896,20 @@ private fun GalleryAppBarMenuItem(
     text: String,
     icon: ImageVector,
     enabled: Boolean = true,
+    selected: Boolean = false,
     onClick: () -> Unit,
 ) {
     DropdownMenuItem(
         text = { Text(text) },
         leadingIcon = { Icon(icon, contentDescription = null) },
+        trailingIcon = if (selected) {
+            { Icon(Icons.Filled.Check, contentDescription = null) }
+        } else {
+            null
+        },
         enabled = enabled,
         onClick = onClick,
+        modifier = if (selected) Modifier.semantics { this.selected = true } else Modifier,
     )
 }
 

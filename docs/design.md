@@ -405,12 +405,15 @@ list row outside and directly below the sort surface. Date-field and sort-direct
 share one tonal group. Search uses a
 rounded filled field without embedded buttons; the note-search, saved-search,
 and clear actions are right-aligned outside the field in a standard button group,
-with 56dp actions and 28dp icons to match the field height. Text entry uses filled Material 3 `TextField` components
+with 56dp actions and 28dp icons to match the field height. The saved-search menu
+opens from the group, including when its button has moved into the group's
+overflow menu. Text entry uses filled Material 3 `TextField` components
 with expressive theme shapes. Filter actions use icons, and tag-chip rows use
 tight vertical spacing. Vault change and forget
 actions are available only in Settings. The app bar uses icon buttons for
 filters, item jump, the notes/media switch, rescan, and settings; on narrow
-windows the actions that do not fit are listed in its overflow menu. On both platforms the rescan button
+windows the actions that do not fit are listed in its overflow menu, which offers
+the notes and media choices directly. On both platforms the rescan button
 starts a full Vault rescan and is replaced by a loading indicator until the
 rescan finishes.
 Gallery, settings, and detail-view toolbars share the 64dp small top app bar

@@ -3,7 +3,6 @@
 package com.hanaretamae.kaede.desktop
 
 import com.hanaretamae.kaede.ui.gallery.LocalGalleryPlatformStrings
-import com.hanaretamae.kaede.ui.gallery.GalleryPlatformStrings
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.runtime.rememberUpdatedState
