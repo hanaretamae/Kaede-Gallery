@@ -1,5 +1,6 @@
 package com.hanaretamae.kaede.desktop
 
+import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.attribute.PosixFilePermissions
 import kotlin.io.path.createDirectory
@@ -9,6 +10,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import org.junit.Assume.assumeTrue
 
 class LinuxOpenerTest {
     @Test
@@ -47,6 +49,11 @@ class LinuxOpenerTest {
     @OptIn(ExperimentalPathApi::class)
     @Test
     fun findsOnlyExecutableFilesOnThePath() {
+        // The PATH lookup runs only on Linux; the test needs POSIX permissions and ':' separators.
+        assumeTrue(
+            "Requires POSIX file permissions",
+            "posix" in FileSystems.getDefault().supportedFileAttributeViews(),
+        )
         val root = Files.createTempDirectory("kaede-opener")
         try {
             val first = root.resolve("first").createDirectory()
