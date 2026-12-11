@@ -880,7 +880,11 @@ actually overflows, alongside unzoomed vertical drags over media. Inner details 
 content bounds, including when the content does not overflow; a details panel
 with no scrollable overflow cannot resize itself through wheel scrolling.
 A post
-body containing only empty blockquote markers is not displayed. The appearance
+body containing only empty blockquote markers (`>` lines with nothing after the
+marker) is not displayed. Otherwise a run of such lines becomes one blank line in
+the post text, so quoted paragraphs keep their spacing; other blank lines are
+dropped, and the text never starts or ends with a blank line. A blockquote marker
+is `>` alone or `> ` before text; text such as `>>123` is not a quote. The appearance
 settings independently select system/light/dark brightness, use of the OS
 Material You system color, and an optional pure-black dark surface style.
 Windows reads the DWM accent color from the user's registry. On Linux, dynamic

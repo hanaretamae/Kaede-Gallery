@@ -3,6 +3,12 @@
 Release notes are drafted from implementation changes and verified results, then reviewed by the release owner.
 Release history before the English changelog began is in the Git history of `CHANGELOG.ja.md`.
 
+## [Unreleased]
+
+### Fixed
+
+- Viewer: a post whose text is only empty quote markers (`>`) no longer shows a stray `>`; it shows no post text. Elsewhere, empty quote lines become one blank line, so quoted paragraphs stay separated.
+
 ## [2.5.0] - 2026-12-11
 
 ### Changed

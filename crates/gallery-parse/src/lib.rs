@@ -943,9 +943,13 @@ fn push_media(media: &mut Vec<MediaReference>, path: &str) {
     media.push(MediaReference { path, kind });
 }
 
+/// Builds the viewer's post text. A blockquote line holding only its marker (`>`) becomes
+/// a blank line, so quoted paragraphs keep their spacing; other blank lines are dropped. A
+/// body holding nothing but empty markers yields no post text.
 fn clean_markdown_text(body: &str, settings: &NoteStructureSettings) -> String {
     let mut awaiting_author = true;
-    body.lines()
+    let lines = body
+        .lines()
         .filter_map(|line| {
             if heading(line).is_some() || line.trim().starts_with("![") {
                 return None;
@@ -960,26 +964,67 @@ fn clean_markdown_text(body: &str, settings: &NoteStructureSettings) -> String {
                     return None;
                 }
             }
-            if !settings.post_text_include_quote && line.starts_with("> ") {
+            let quoted = strip_quote_marker(line).is_some();
+            if !settings.post_text_include_quote && quoted {
                 return None;
             }
-            while let Some(quoted) = line.strip_prefix("> ") {
-                line = quoted.trim_start();
+            while let Some(rest) = strip_quote_marker(line) {
+                line = rest;
+            }
+            if quoted && line.is_empty() {
+                return Some(PostTextLine::QuoteBreak);
             }
             let (line, _) = strip_list_marker(line);
-            Some(
-                tokenize_inline(line)
-                    .into_iter()
-                    .map(|token| match token {
-                        InlineToken::Text(text) => clean_markdown_markers(&text),
-                        InlineToken::ExternalLink { label, .. } => label,
-                    })
-                    .collect::<String>(),
-            )
+            let text = tokenize_inline(line)
+                .into_iter()
+                .map(|token| match token {
+                    InlineToken::Text(text) => clean_markdown_markers(&text),
+                    InlineToken::ExternalLink { label, .. } => label,
+                })
+                .collect::<String>();
+            (!text.is_empty()).then_some(PostTextLine::Text(text))
         })
-        .filter(|line| !line.is_empty())
+        .collect::<Vec<_>>();
+    let first = lines
+        .iter()
+        .position(|line| matches!(line, PostTextLine::Text(_)));
+    let last = lines
+        .iter()
+        .rposition(|line| matches!(line, PostTextLine::Text(_)));
+    let (Some(first), Some(last)) = (first, last) else {
+        return String::new();
+    };
+    let mut previous_break = false;
+    lines[first..=last]
+        .iter()
+        .filter_map(|line| match line {
+            PostTextLine::Text(text) => {
+                previous_break = false;
+                Some(text.as_str())
+            }
+            // Several empty quote lines in a row still separate paragraphs by one blank line.
+            PostTextLine::QuoteBreak => {
+                (!std::mem::replace(&mut previous_break, true)).then_some("")
+            }
+        })
         .collect::<Vec<_>>()
         .join("\n")
+}
+
+/// Strips one blockquote marker: `>` alone or `> ` before text. Text such as `>>123` is
+/// not a quote.
+fn strip_quote_marker(line: &str) -> Option<&str> {
+    if line == ">" {
+        Some("")
+    } else {
+        line.strip_prefix("> ").map(str::trim_start)
+    }
+}
+
+enum PostTextLine {
+    Text(String),
+    /// A blockquote line with only its marker, shown as a blank line.
+    QuoteBreak,
 }
 
 fn clean_markdown_markers(text: &str) -> String {
@@ -1412,6 +1457,50 @@ mod tests {
             note.related_lines[1],
             vec![InlineToken::Text("not a bullet related".to_owned())]
         );
+    }
+
+    #[test]
+    fn post_text_of_only_empty_quote_markers_is_empty() {
+        for body in [">", "> ", ">\n> \n>", "  >  \n\n>"] {
+            let input = format!("---\ntags: [source/example]\n---\n# Title\n{body}\n");
+            let note = parse_note(&input).expect("valid note");
+            assert_eq!(note.body_text, "", "body {body:?}");
+        }
+    }
+
+    #[test]
+    fn empty_quote_markers_become_blank_lines_between_content() {
+        let input = "---\ntags: [source/example]\n---\n# Title\n>\n> First paragraph\n>\n> Second paragraph\n> \n";
+        let note = parse_note(input).expect("valid note");
+        assert_eq!(note.body_text, "First paragraph\n\nSecond paragraph");
+
+        let input = "---\ntags: [source/example]\n---\n# Title\nPlain line\n>\nAfter quote\n";
+        let note = parse_note(input).expect("valid note");
+        assert_eq!(note.body_text, "Plain line\n\nAfter quote");
+
+        let settings = NoteStructureSettings {
+            post_text_include_quote: false,
+            ..NoteStructureSettings::default()
+        };
+        let note = parse_note_with_settings(input, &settings).expect("valid note");
+        assert_eq!(note.body_text, "Plain line\nAfter quote");
+
+        let input = "---\ntags: [source/example]\n---\n# Title\n> A\n>\n>\n> \n> B\n";
+        let note = parse_note(input).expect("valid note");
+        assert_eq!(note.body_text, "A\n\nB");
+    }
+
+    #[test]
+    fn text_starting_with_a_bare_angle_bracket_is_not_a_quote() {
+        let input = "---\ntags: [source/example]\n---\n# Title\n>>12345 see above\n>.<\n";
+        let expected = ">>12345 see above\n>.<";
+        assert_eq!(parse_note(input).expect("valid note").body_text, expected);
+        let settings = NoteStructureSettings {
+            post_text_include_quote: false,
+            ..NoteStructureSettings::default()
+        };
+        let note = parse_note_with_settings(input, &settings).expect("valid note");
+        assert_eq!(note.body_text, expected);
     }
 
     #[test]
