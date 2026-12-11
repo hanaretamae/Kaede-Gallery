@@ -101,7 +101,9 @@ application data. A versioned `.kgsettings` transfer format supports
 validated import/export on both platforms, with imports capped at 16 KiB and
 persisted through the settings repository. Desktop export rejects destinations
 inside the selected Vault; Android requires choosing an export folder and
-rejects the selected Vault and its descendants before creating a file.
+rejects the selected Vault and its descendants before creating a file. Below
+API 29, which lacks `DocumentsContract.isChildDocument`, it compares document
+IDs on external storage and rejects any other folder from the Vault's provider.
 Settings are not Rust FFI operations and must never be persisted in the Vault.
 
 The Kotlin repository should present operations equivalent to:

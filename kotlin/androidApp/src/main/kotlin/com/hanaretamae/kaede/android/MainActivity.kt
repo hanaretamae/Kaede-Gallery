@@ -7,6 +7,7 @@ import androidx.compose.material3.ButtonDefaults
 import android.content.Intent
 import android.content.Context
 import android.content.ContextWrapper
+import android.os.Build
 import android.provider.DocumentsContract
 import android.net.Uri
 import android.os.Bundle
@@ -21,7 +22,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,6 +47,7 @@ import com.hanaretamae.kaede.core.settings.AndroidSettingsRepository
 import com.hanaretamae.kaede.core.settings.AppearanceSettings
 import com.hanaretamae.kaede.core.settings.PrivateDataFiles
 import com.hanaretamae.kaede.core.settings.SettingsRepository
+import com.hanaretamae.kaede.core.settings.SettingsExportDestination
 import com.hanaretamae.kaede.core.settings.VaultOpenResult
 import com.hanaretamae.kaede.core.settings.VaultSessionOpener
 import com.hanaretamae.kaede.core.settings.readSettingsTransferFile
@@ -242,14 +243,21 @@ private fun AndroidGalleryRoot(onStartupReady: () -> Unit = {}) {
                         val sameVaultRoot = vaultRoot.authority == folderRoot.authority &&
                             DocumentsContract.getDocumentId(vaultRoot) ==
                             DocumentsContract.getDocumentId(folderRoot)
-                        if (
-                            sameVaultRoot ||
+                        val insideVault = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                             DocumentsContract.isChildDocument(
                                 activity.contentResolver,
                                 vaultRoot,
                                 folderRoot,
                             )
-                        ) {
+                        } else {
+                            SettingsExportDestination.mayBeInsideVault(
+                                vaultAuthority = vaultRoot.authority,
+                                vaultDocumentId = DocumentsContract.getDocumentId(vaultRoot),
+                                folderAuthority = folderRoot.authority,
+                                folderDocumentId = DocumentsContract.getDocumentId(folderRoot),
+                            )
+                        }
+                        if (sameVaultRoot || insideVault) {
                             throw IllegalArgumentException("Cannot export settings inside the Vault.")
                         }
                         val target = DocumentsContract.createDocument(

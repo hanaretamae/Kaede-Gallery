@@ -15,6 +15,7 @@ Release history before the English changelog began is in the Git history of `CHA
 ### Fixed
 
 - Start screen: in Japanese, show why a Vault could not be opened (for example, that no folder was selected) instead of a generic message, as the English screen already did.
+- Android 7.0–9: exporting settings no longer closes the app. On these versions, a folder from the same document provider as the Vault is accepted only when it is provably outside the Vault, as on internal and SD-card storage.
 - Viewer: a post whose text is only empty quote markers (`>`) no longer shows a stray `>`; it shows no post text. Elsewhere, empty quote lines become one blank line, so quoted paragraphs stay separated.
 
 ## [2.5.0] - 2026-12-11
