@@ -18,6 +18,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.ScrollWheel
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -515,8 +516,8 @@ class GalleryViewerGestureTest {
         showViewer()
         val toolbar = compose.onNodeWithTag("viewer-details-toolbar")
         val mediaArea = compose.onNodeWithTag("media-area", useUnmergedTree = true)
-        compose.onAllNodesWithTag("viewer-details-toolbar")
-            .fetchSemanticsNodes().isEmpty()
+        // The viewer opens with media only.
+        compose.onAllNodesWithTag("viewer-details-toolbar").assertCountEquals(0)
         mediaArea.performClick()
         compose.waitUntil(5_000) {
             compose.onAllNodesWithTag("viewer-details-toolbar")

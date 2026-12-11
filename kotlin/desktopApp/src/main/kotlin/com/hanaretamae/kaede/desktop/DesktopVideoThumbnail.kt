@@ -91,10 +91,8 @@ internal object DesktopVideoThumbnail {
             synchronized(cache) {
                 cache[canonicalPath] = bytes
                 if (cache.size > CACHE_ENTRIES) {
-                    cache.entries.iterator().run {
-                        next()
-                        remove()
-                    }
+                    // Access order puts the least recently used entry first.
+                    cache.remove(cache.keys.first())
                 }
             }
             return bytes

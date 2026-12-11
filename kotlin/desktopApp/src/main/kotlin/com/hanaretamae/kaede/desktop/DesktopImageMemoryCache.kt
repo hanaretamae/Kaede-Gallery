@@ -14,7 +14,6 @@ import org.jetbrains.skia.Image
 import org.jetbrains.skia.SamplingMode
 import java.io.IOException
 import java.nio.file.Files
-import java.nio.file.LinkOption
 import java.nio.file.Path
 import kotlin.math.roundToInt
 

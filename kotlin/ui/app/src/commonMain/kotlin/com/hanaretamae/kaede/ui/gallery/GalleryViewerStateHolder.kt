@@ -4,7 +4,6 @@ import com.hanaretamae.kaede.core.model.GalleryEntry
 import com.hanaretamae.kaede.core.model.GalleryNoteDetail
 import com.hanaretamae.kaede.core.model.MediaId
 import com.hanaretamae.kaede.core.model.MediaSummary
-import com.hanaretamae.kaede.core.model.NoteId
 import com.hanaretamae.kaede.core.model.NoteSummary
 import com.hanaretamae.kaede.core.repository.GalleryRepository
 import com.hanaretamae.kaede.core.repository.RepositoryError

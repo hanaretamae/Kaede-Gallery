@@ -1,6 +1,5 @@
 package com.hanaretamae.kaede.ui.gallery
 
-import com.hanaretamae.kaede.core.model.GalleryContent
 import com.hanaretamae.kaede.core.model.GalleryPage
 import com.hanaretamae.kaede.core.model.GalleryQuery
 import com.hanaretamae.kaede.core.model.GalleryCategory

@@ -1,6 +1,5 @@
 package com.hanaretamae.kaede.core.rust
 
-import com.hanaretamae.kaede.core.repository.RepositoryError
 import com.hanaretamae.kaede.core.repository.RepositoryResult
 import com.hanaretamae.kaede.core.repository.VaultSelectionRepository
 import kotlinx.coroutines.Dispatchers

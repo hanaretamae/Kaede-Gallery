@@ -2,7 +2,6 @@ package com.hanaretamae.kaede.desktop
 
 import java.io.IOException
 import java.nio.charset.StandardCharsets
-import java.nio.file.Path
 import java.util.Base64
 import java.util.concurrent.TimeUnit
 

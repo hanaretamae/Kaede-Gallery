@@ -61,7 +61,11 @@ internal object LinuxPortalSettings {
         val running = AtomicBoolean(true)
         val callback = PortalSignalCallback { _, _, _, _, _, parameters, _ ->
             if (hasRelevantAppearanceSetting(glib, parameters)) {
-                runCatching(onSettingChanged)
+                // An exception must not cross the native signal callback.
+                try {
+                    onSettingChanged()
+                } catch (_: Throwable) {
+                }
             }
         }
         val worker = thread(name = "kaede-portal-settings", isDaemon = true) {

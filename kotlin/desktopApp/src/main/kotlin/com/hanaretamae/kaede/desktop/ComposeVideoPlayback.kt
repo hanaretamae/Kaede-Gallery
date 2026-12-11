@@ -218,8 +218,10 @@ private object GStreamerConsoleOutput {
     @Synchronized
     fun silence() {
         if (installed) return
-        runCatching {
+        // Silencing GLib is best effort; playback works without it.
+        try {
             Native.load("glib-2.0", GlibPrintApi::class.java).g_set_printerr_handler(discard)
+        } catch (_: Throwable) {
         }
         installed = true
     }

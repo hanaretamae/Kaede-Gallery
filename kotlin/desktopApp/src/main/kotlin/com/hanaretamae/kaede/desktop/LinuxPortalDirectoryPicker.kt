@@ -14,7 +14,6 @@ import java.nio.file.LinkOption
 import java.nio.file.Path
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
-import kotlin.concurrent.thread
 
 internal data class PortalFileChooserResponse(
     val responseCode: Int,
