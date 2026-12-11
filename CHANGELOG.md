@@ -9,7 +9,7 @@ Release history before the English changelog began is in the Git history of `CHA
 
 - Linux releases ship only AppImages; the `.tar.zst` archives, which held the same bundle, are no longer published. On a system without FUSE, start the AppImage with `--appimage-extract-and-run`, or unpack it once with `--appimage-extract`.
 
-## [2.6.0] - Draft
+## [2.6.0] - 2026-12-12
 
 ### Changed
 
