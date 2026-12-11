@@ -3,7 +3,7 @@
 Release notes are drafted from implementation changes and verified results, then reviewed by the release owner.
 Release history before the English changelog began is in the Git history of `CHANGELOG.ja.md`.
 
-## [2.5.0] - Draft
+## [2.5.0] - 2026-12-11
 
 ### Changed
 
