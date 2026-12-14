@@ -345,7 +345,8 @@ for artifact in "$@"; do
     root=$extract
     bundle=$root/usr/lib/kaede-gallery
     for file in AppRun com.hanaretamae.kaede.desktop usr/share/licenses/kaede-gallery/LICENSE \
-      usr/share/licenses/kaede-gallery/THIRD_PARTY_NOTICES.md usr/share/doc/kaede-gallery/README.md; do
+      usr/share/licenses/kaede-gallery/THIRD_PARTY_NOTICES.md \
+      usr/share/doc/kaede-gallery/README.md usr/share/doc/kaede-gallery/README.ja.md; do
       [[ -s $root/$file ]] || fail "$name: missing $file"
     done
     [[ $(readlink -f -- "$root/usr/bin/kaede-gallery") == "$bundle/kaede-gallery" ]] ||

@@ -264,7 +264,7 @@ for arch in x86_64 aarch64; do
   mkdir -p -- "$appdir/usr/share/doc/kaede-gallery"
   license_dir="$appdir/usr/share/licenses/kaede-gallery"
   mkdir -p -- "$license_dir/licenses"
-  cp -- README.md "$appdir/usr/share/doc/kaede-gallery/"
+  cp -- README.md README.ja.md "$appdir/usr/share/doc/kaede-gallery/"
   cp -- THIRD_PARTY_NOTICES.md "$license_dir/"
   install -m 644 LICENSE "$license_dir/LICENSE"
   cp -a kotlin/shared-assets/licenses/. \

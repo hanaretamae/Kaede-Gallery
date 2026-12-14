@@ -13,7 +13,7 @@ content elsewhere.
 
 Repository-level documents:
 
-- [`../README.md`](../README.md): project entry point and usage.
+- Project entry point and usage in [English](../README.md) and [日本語](../README.ja.md).
 - [`../CONTRIBUTING.md`](../CONTRIBUTING.md): development environment and checks.
 - [`../AGENTS.md`](../AGENTS.md): common instructions for AI coding agents.
   Agent-specific files such as

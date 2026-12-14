@@ -94,7 +94,11 @@ jobs:
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           $archive = [System.IO.Compression.ZipFile]::OpenRead($zip)
           try {
-            foreach ($name in 'Kaede-Gallery.exe', 'LICENSE', 'README.md', 'THIRD_PARTY_NOTICES.md') {
+            $required = @('Kaede-Gallery.exe', 'LICENSE', 'README.md', 'THIRD_PARTY_NOTICES.md')
+            if (Test-Path -LiteralPath 'README.ja.md') {
+              $required += 'README.ja.md'
+            }
+            foreach ($name in $required) {
               if (-not ($archive.Entries | Where-Object { $_.FullName -eq $name })) {
                 throw "$name must be in the Windows ZIP root."
               }
