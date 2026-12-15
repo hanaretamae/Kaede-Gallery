@@ -150,7 +150,6 @@ Plans describe the target scope, changes, main dependencies, and completion cond
 - Before adding a new dependency, check whether existing functionality can substitute for it.
 - When introducing a custom wrapper or abstraction, clarify the problem it solves and the maintenance benefits.
 - Do not add behavior not specified in the specification.
-- Read the commit message for wording and content before creating the commit. Reason: after a repository is published, fixing a wrong character requires rewriting published history and repairing the releases attached to it.
 
 ## 4. Tracking Specifications and Changes
 
@@ -200,8 +199,6 @@ Choose verification methods according to the nature and risk of the change.
 - **Mutation testing:** Evaluation of tests' ability to detect defects.
 
 Consider introducing mutation testing or fuzz testing for high-risk processing or complex logic. Do not require them uniformly for every change.
-
-For environments the automated harness cannot drive, such as real devices or mobile browsers, record the required checks in a persistent manual checklist, such as a pre-release checklist, and report them as not performed. Reason: a change that passed every automated check still broke in the environment users actually run, and the defect surfaced only through a manual device check; a persistent checklist keeps such checks from being lost between sessions.
 
 ### 5.4 Verification Results
 
@@ -313,8 +310,6 @@ Limit writes to external services to the scope requested by the user.
 
 For high-impact operations such as merges, deletions, releases, deployments, or sending data externally, confirm the target and effects. If it is unclear whether the request includes permission to execute, confirm before executing.
 
-When rewriting the history of a published repository, re-point its tags to the rewritten commits and confirm that each release remains published and marked as intended. Reason: rewriting published history left a release in draft and moved the latest marker, so the release state required repair after the push.
-
 ## 9. Context Management and Code Search
 
 ### 9.1 Acquiring Information
@@ -323,7 +318,6 @@ When rewriting the history of a published repository, re-point its tags to the r
 - Use text search, file search, LSP, and symbol search according to the task.
 - Investigate related code and dependencies before making changes.
 - Check sources of search results, target versions, and search scope.
-- When a document has an authoritative source, such as a license text, fetch it from that source unchanged and verify the copy matches. Reason: hand-transcribed legal text risks errors whose correction after distribution is costly.
 
 ### 9.2 Choosing Search Means
 
